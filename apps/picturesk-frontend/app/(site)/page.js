@@ -1,17 +1,15 @@
-import HubHero from '../../sections/HubHero';
-import HowItWorks from '../../sections/HowItWorks';
-import ProofStrip from '../../sections/ProofStrip';
-import BeforeAfter from '../../sections/BeforeAfter';
-import Services from '../../sections/Services';
-import Benefits from '../../sections/Benefits';
-import Showcase from '../../sections/Showcase';
-import Testimonials from '../../sections/Testimonials';
-import Faq from '../../sections/Faq';
-import Container from '../../components/Container';
-import SectionHeading from '../../components/SectionHeading';
-import GetStartedButton from '../../components/GetStartedButton';
+import { Instrument_Serif } from 'next/font/google';
+import EditorialHero from '../../sections/home/EditorialHero';
+import StudioPicker from '../../sections/home/StudioPicker';
+import HomeProcess from '../../sections/home/HomeProcess';
+import HomeGallery from '../../sections/home/HomeGallery';
+import HomePricing from '../../sections/home/HomePricing';
+import HomeVoices from '../../sections/home/HomeVoices';
+import HomeFaq from '../../sections/home/HomeFaq';
+import HomeClose from '../../sections/home/HomeClose';
+import { home } from '../../data/home';
 import { hub } from '../../data/hub';
-import { samples, datingSamples, proofShots, beforeAfter } from '../../data/samples';
+import { testimonials } from '../../data/landing';
 import {
   SITE_URL,
   buildMetadata,
@@ -21,6 +19,15 @@ import {
   buildWebPage,
   buildFAQPage,
 } from '../../lib/schema';
+import './home.css';
+
+const display = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--pk-display',
+  display: 'swap',
+});
 
 const CANONICAL = `${SITE_URL}/`;
 
@@ -30,6 +37,12 @@ export const metadata = buildMetadata({
   canonical: CANONICAL,
   type: 'website',
 });
+
+const PRICING_PRODUCTS = home.studios.items.map((studio) => ({
+  id: studio.id,
+  name: studio.name,
+  learn: studio.learn,
+}));
 
 export default function HomePage() {
   const schema = buildGraph([
@@ -61,36 +74,19 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <main>
-        <HubHero {...hub.hero} />
-        <HowItWorks
-          lede="Both services run on the same three steps. You upload once, we train a model on your face, and the set you chose lands in your inbox."
+      <main className={`pk-home ${display.variable}`}>
+        <EditorialHero {...home.hero} />
+        <StudioPicker {...home.studios} />
+        <HomeProcess {...home.process} />
+        <HomeGallery {...home.gallery} />
+        <HomePricing {...home.pricing} products={PRICING_PRODUCTS} />
+        <HomeVoices
+          title="What people say about their set."
+          lede="The test is not whether the photos look good. It is whether the people who know you think they look like you."
+          voices={testimonials}
         />
-        <ProofStrip images={proofShots} caption="Real delivered headshots. Every one came from the phone selfies below." />
-        <BeforeAfter
-          eyebrow="Before and after"
-          title="Five phone selfies in. A set you would actually use out."
-          lede="No studio, no photographer, no retouching by hand. The photos on the left are the whole input; everything on the right came from them."
-          {...beforeAfter}
-        />
-        <Services {...hub.services} />
-        <Benefits />
-        <Showcase
-          title="Real selfies in, real sets out."
-          lede="Every set below started as ordinary phone selfies. Same person, same face, two different briefs."
-          samples={[...samples, ...datingSamples]}
-        />
-        <Testimonials />
-        <Faq {...hub.faq} />
-
-        <section className="section start">
-          <Container>
-            <div className="start__inner">
-              <SectionHeading align="center" eyebrow={hub.cta.eyebrow} title={hub.cta.title} lede={hub.cta.lede} />
-              <GetStartedButton />
-            </div>
-          </Container>
-        </section>
+        <HomeFaq title={hub.faq.title} lede={hub.faq.lede} faqs={hub.faq.faqs} />
+        <HomeClose {...home.close} />
       </main>
     </>
   );
