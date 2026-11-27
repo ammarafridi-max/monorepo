@@ -1,7 +1,7 @@
 import { createBrandSchema } from '@travel-suite/frontend-shared/seo/schema';
 import { brandSiteUrl } from '@travel-suite/frontend-shared/seo/siteUrl';
 import { getBrand } from '@travel-suite/config';
-import { EMAIL, WHATSAPP_NUMBER, POSTAL_ADDRESS, LEGAL_NAME, SOCIALS } from '@/config/contact';
+import { EMAIL, POSTAL_ADDRESS, LEGAL_NAME, SOCIALS } from '@/config/contact';
 
 const brand = getBrand('travl');
 
@@ -28,7 +28,6 @@ export const {
   legalName: LEGAL_NAME,
   logoUrl: `${SITE_URL}/logo.webp`,
   email: EMAIL,
-  telephone: WHATSAPP_NUMBER,
   sameAs: SOCIALS.filter((s) => s.platform !== 'maps').map((s) => s.href),
   address: POSTAL_ADDRESS,
 });

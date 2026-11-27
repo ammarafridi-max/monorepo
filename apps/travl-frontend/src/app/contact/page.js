@@ -1,12 +1,12 @@
 import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
 import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
 import SocialLinks from '@travel-suite/frontend-shared/components/ui/v2/SocialLinks';
-import { EMAIL, WHATSAPP_URL, ADDRESS, GMB_URL, SOCIALS } from '@/config/contact';
+import { EMAIL, ADDRESS, GMB_URL, SOCIALS } from '@/config/contact';
 
 export const metadata = {
-  title: 'Contact Travl | Email, WhatsApp or Visit Our Dubai Office',
+  title: 'Contact Travl | Email Us or Visit Our Dubai Office',
   description:
-    'Get in touch with Travl. Email info@travl.ae, WhatsApp our team, or find us at Regus, DAFZ, Dubai for help with your travel insurance policy.',
+    'Get in touch with Travl. Email info@travl.ae or find us at Regus, DAFZ, Dubai for help with your travel insurance policy.',
   alternates: { canonical: 'https://www.travl.ae/contact' },
 };
 
@@ -19,7 +19,7 @@ export default function ContactPage() {
         </h1>
 
         <p className="text-gray-600 leading-relaxed mb-4">
-          The fastest way to reach us is email or WhatsApp. We answer both.
+          The fastest way to reach us is email. We answer every message.
         </p>
 
         <p className="text-gray-600 leading-relaxed mb-8">
@@ -28,20 +28,12 @@ export default function ContactPage() {
           dates and how many people are travelling, and we&apos;ll send a quote.
         </p>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div>
           <a
             href={`mailto:${EMAIL}`}
             className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-primary-700 hover:bg-primary-800 text-white text-sm font-semibold transition-colors"
           >
             Email {EMAIL}
-          </a>
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center px-5 py-3 rounded-xl border border-gray-200 hover:border-primary-300 text-gray-700 hover:text-primary-700 text-sm font-semibold transition-colors"
-          >
-            WhatsApp us
           </a>
         </div>
 

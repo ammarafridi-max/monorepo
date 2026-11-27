@@ -3,11 +3,13 @@ import airportrides from './brands/airportrides.js';
 import mdt from './brands/mdt.js';
 import thedt from './brands/thedt.js';
 import dt365 from './brands/dt365.js';
+import onward365 from './brands/onward365.js';
 import travl from './brands/travl.js';
+import travelr from './brands/travelr.js';
 import emirateslimo from './brands/emirateslimo.js';
 import visawadi from './brands/visawadi.js';
 
-const brands = { airportrides, dt365, emirateslimo, mdt, thedt, travl, visawadi };
+const brands = { airportrides, dt365, emirateslimo, mdt, onward365, thedt, travelr, travl, visawadi };
 
 for (const config of Object.values(brands)) {
   validateBrand(config);

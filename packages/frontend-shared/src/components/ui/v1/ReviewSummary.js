@@ -328,8 +328,8 @@ export default function ReviewSummary() {
                 <Row label="Start Date" value={formatDate(startDate)} />
               ) : (
                 <>
-                  <Row label="Departure" value={formatDate(startDate)} />
-                  <Row label="Return" value={formatDate(endDate)} />
+                  <Row label="Start Date" value={formatDate(startDate)} />
+                  <Row label="End Date" value={formatDate(endDate)} />
                 </>
               )}
               <Row

@@ -12,6 +12,7 @@ brand.
 | `emirateslimo` | Limo and chauffeur bookings |
 | `mdt` | Dummy tickets and travel documents |
 | `thedt` | Dummy tickets and travel documents |
+| `travelr` | Dummy tickets and travel documents |
 | `travl` | AXA travel insurance, plus travel itineraries |
 | `visawadi` | Visa application assistance |
 
@@ -148,7 +149,7 @@ read them; a brand's product surface is what its backend mounts and what its
 frontend routes. Don't add flags back to gate a feature.
 
 Some frontends also keep a thin local `src/config.js` reading `NEXT_PUBLIC_*`
-vars (backend URL, GA4, TinyMCE): airportrides, mdt and thedt do. The rest
+vars (backend URL, GA4, TinyMCE): airportrides, mdt, thedt and travelr do. The rest
 read the env directly or use a `src/config/` directory, so don't assume one
 exists.
 

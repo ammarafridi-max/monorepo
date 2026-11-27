@@ -13,7 +13,7 @@ import { getOrRegisterModel } from '@travel-suite/utils/model';
 import { logger } from '@travel-suite/utils';
 
 
-export function createTicketsRouter({ db, auth, stripe, paypal, notifications, frontendUrl, AffiliateModel, brevo, reviewListId, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, audienceRecipient = null, brandName = 'Dummy ticket', airlineRules = null }) {
+export function createTicketsRouter({ db, auth, stripe, paypal, notifications, frontendUrl, AffiliateModel, brevo, reviewListId, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, audienceRecipient = null, brandName = 'Dummy ticket', airlineRules = null, fulfillmentEnvironment = null }) {
   if (!AffiliateModel) {
     throw new Error('createTicketsRouter requires AffiliateModel: pass the Affiliate model registered from @travel-suite/affiliates');
   }
@@ -28,7 +28,7 @@ export function createTicketsRouter({ db, auth, stripe, paypal, notifications, f
 
   const paidOrderBus = createPaidOrderBus();
 
-  const service = createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, airlineRules });
+  const service = createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, airlineRules, fulfillmentEnvironment });
   const audienceService = createAudienceService({
     Ticket,
     Currency,
@@ -39,7 +39,7 @@ export function createTicketsRouter({ db, auth, stripe, paypal, notifications, f
   });
 
   const controller = createTicketController({ service, paidOrderBus, audienceService });
-  const router = createTicketRouter({ controller, auth });
+  const router = createTicketRouter({ controller, auth, allowPortalSend: !fulfillmentEnvironment });
 
   const pricingRouter = createPricingRouter({ service: pricingService, auth });
 
@@ -51,3 +51,5 @@ export function createTicketsRouter({ db, auth, stripe, paypal, notifications, f
   };
 }
 
+
+export { uploadReservationPdf } from './reservation-upload.js';

@@ -1,18 +1,7 @@
 import { Router } from 'express';
-import multer from 'multer';
-import { AppError } from '@travel-suite/utils';
+import { uploadReservationPdf } from './reservation-upload.js';
 import { createFixedWindowLimiter } from '@travel-suite/utils/fixed-window-limiter';
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype !== 'application/pdf') {
-      return cb(new AppError('The reservation must be a PDF file', 400));
-    }
-    cb(null, true);
-  },
-});
 
 const createRequestLimiter = createFixedWindowLimiter({
   windowMs: 60 * 60 * 1000,
@@ -24,7 +13,7 @@ const createRequestLimiter = createFixedWindowLimiter({
     }),
 });
 
-export function createTicketRouter({ controller, auth }) {
+export function createTicketRouter({ controller, auth, allowPortalSend = true }) {
   const router = Router();
   const { protect, identify, restrictTo } = auth;
 
@@ -48,7 +37,9 @@ export function createTicketRouter({ controller, auth }) {
   router.get('/', protect, restrictTo('admin', 'agent'), controller.getAllTickets);
   router.patch('/:sessionId/order-status', protect, restrictTo('admin', 'agent'), controller.updateOrderStatus);
   router.patch('/:sessionId/delivery', protect, restrictTo('admin', 'agent'), controller.updateDelivery);
-  router.post('/:sessionId/send-reservation', protect, restrictTo('admin', 'agent'), upload.single('file'), controller.sendReservation);
+  if (allowPortalSend) {
+    router.post('/:sessionId/send-reservation', protect, restrictTo('admin', 'agent'), uploadReservationPdf, controller.sendReservation);
+  }
 
   router.delete('/:sessionId', protect, restrictTo('admin'), controller.deleteTicket);
   router.post('/refund/:transactionId', protect, restrictTo('admin'), controller.refundByTransactionId);

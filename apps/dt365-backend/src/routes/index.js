@@ -47,11 +47,22 @@ import { createOpenAIAdsClient } from "@travel-suite/openai-ads";
 import { createOpenAIAdsRouter } from "@travel-suite/openai-ads-admin";
 import { sendEmail } from "../utils/email.js";
 import config from "../utils/config.js";
+import { createOnwardFulfillmentRouter } from "./fulfillment.js";
 import { logger } from "@travel-suite/utils";
+import { createFulfillmentAdminRouter } from "./fulfillment-admin.js";
 
 const { Affiliate: AffiliateModel } = registerAffiliateModels({ db });
 
 const router = Router();
+
+const onwardFulfillmentToken = process.env.ONWARD365_FULFILLMENT_TOKEN;
+if (onwardFulfillmentToken) {
+  router.use("/internal/fulfillment/onward365", createOnwardFulfillmentRouter({
+    db,
+    token: onwardFulfillmentToken,
+    environment: config.nodeEnv === "production" ? "production" : "development",
+  }));
+}
 
 const storage = createBrandStorage({ config });
 
@@ -82,6 +93,17 @@ const {
 });
 
 router.use("/auth", authRouter);
+
+router.use("/admin/fulfillment", createFulfillmentAdminRouter({
+  db,
+  auth,
+  enabled: Boolean(onwardFulfillmentToken),
+  token: process.env.ONWARD365_FULFILLMENT_READ_TOKEN,
+  sendToken: process.env.ONWARD365_FULFILLMENT_SEND_TOKEN,
+  sourceUrl: process.env.ONWARD365_BACKEND_URL,
+  environment: config.nodeEnv === "production" ? "production" : "development",
+  agentIds: new Set((process.env.ONWARD365_FULFILLMENT_AGENT_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean)),
+}));
 
 router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth }));
 

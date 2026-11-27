@@ -39,6 +39,13 @@ export const aiDatingPhotos = {
       ],
     },
 
+    scenes: {
+      eyebrow: 'The catalogue',
+      title: 'Twelve scenes. Pick the ones that look like your life.',
+      lede: 'Your pack decides how many you get. These are the real scenes in the generator, with the outfits chosen the same way.',
+      note: 'We do not have a sample dating set to show you yet. Rather than pass off professional headshots as dating photos, here is exactly what your set is built from. The free tier gives you one scene and one outfit, once per account, so you can see the style before you pay.',
+    },
+
     pricing: {
       eyebrow: 'Pricing',
       title: 'Three packs. One time.',
@@ -109,30 +116,6 @@ export const aiDatingPhotos = {
         },
       ],
     },
-
-    testimonials: [
-      {
-        quote:
-          'I have been on Hinge for two years with the same four photos. New set went up on a Sunday, I had more likes by Wednesday than the previous month. And they look like me, which was the part I was worried about.',
-        rating: 5,
-        name: 'Daniel Mercer',
-        role: 'Software engineer, 31',
-      },
-      {
-        quote:
-          'I expected the plastic AI face. The coffee shop ones genuinely look like a friend took them. I used three of the sixty and kept the rest for later.',
-        rating: 5,
-        name: 'Priya Raman',
-        role: 'Product designer, 28',
-      },
-      {
-        quote:
-          'I do not have a single friend who can take a photo. This solved that for $39 and I did not have to stand in a park feeling like an idiot.',
-        rating: 5,
-        name: 'Tom Whitaker',
-        role: 'Teacher, 36',
-      },
-    ],
 
     faq: {
       eyebrow: 'FAQ',

@@ -1,7 +1,7 @@
 'use client';
 
 import { BedDouble, ShieldCheck, Clock, FileCheck2 } from 'lucide-react';
-import HotelForm from '../../components/forms/v1/HotelForm';
+import HotelForm from '../../components/forms/v2/HotelForm';
 
 const POINTS = [
   { icon: ShieldCheck, title: 'Booked by our team', body: 'An agent books your room by hand and sends you the confirmation, so a real person checks it.' },

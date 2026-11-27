@@ -1,54 +1,39 @@
-import Shot from '../../components/home/Shot';
+import { ArrowRight, Play, Camera, Layers, ShieldCheck } from 'lucide-react';
+import Shot from '../../components/v4/Shot';
 import GetStartedButton from '../../components/GetStartedButton';
 
-export default function EditorialHero({ eyebrow, titleLead, titleAccent, primary, secondary, marks = [] }) {
+const benefitIcons = { selfies: Camera, quality: Layers, payment: ShieldCheck };
+
+export default function EditorialHero({ eyebrow, titleLead, titleAccent, lede, primary, secondary, marks, portraits }) {
   return (
     <section className="pk-hero" aria-labelledby="home-hero-title">
       <div className="pk-wrap pk-hero__inner">
         <div className="pk-hero__copy">
           <p className="pk-eyebrow">{eyebrow}</p>
           <h1 className="pk-display" id="home-hero-title">
-            {titleLead}
-            <span className="pk-display__accent">{titleAccent}</span>
+            {titleLead}{' '}<em>{titleAccent}</em>
           </h1>
-          <p className="pk-lede">Professional headshots and dating photos, created from your own selfies with AI.</p>
-
+          <p className="pk-lede">{lede}</p>
           <div className="pk-hero__actions">
-            <GetStartedButton className="pk-btn pk-btn--primary" label={primary} />
+            <GetStartedButton className="pk-btn pk-btn--primary" label={<>{primary}<ArrowRight size={18} aria-hidden="true" /></>} />
             <a className="pk-btn pk-btn--ghost" href="#how-it-works">
-              {secondary}
+              <Play size={17} aria-hidden="true" />{secondary}
             </a>
           </div>
-
-          <ul className="pk-marks">
-            {marks.map((mark) => (
-              <li className="pk-mark" key={mark.label}>
-                <span className="pk-mark__label">{mark.label}</span>
-              </li>
-            ))}
+          <ul className="pk-marks" aria-label="Picturesk benefits">
+            {marks.map(({ id, label }) => {
+              const Icon = benefitIcons[id];
+              return <li key={id}><Icon size={21} aria-hidden="true" /><span>{label}</span></li>;
+            })}
           </ul>
         </div>
-
-        <div className="pk-hero__gallery">
-          <Shot
-            src="/work/after-2.jpg"
-            alt="Picturesk portrait with a library backdrop"
-            priority
-            className="pk-hero__shot pk-hero__shot--lead"
-            sizes="(max-width: 700px) 46vw, 34vw"
-          />
-          <Shot
-            src="/work/after-4.jpg"
-            alt="Picturesk portrait in an office"
-            className="pk-hero__shot pk-hero__shot--a"
-            sizes="(max-width: 700px) 25vw, 18vw"
-          />
-          <Shot
-            src="/work/after-1.jpg"
-            alt="Picturesk portrait against greenery"
-            className="pk-hero__shot pk-hero__shot--b"
-            sizes="(max-width: 700px) 25vw, 18vw"
-          />
+        <div className="pk-hero__gallery" aria-label="Three portraits from the same Picturesk sample set">
+          {portraits.map((portrait, index) => (
+            <Shot {...portrait} key={portrait.src} priority={index === 0}
+              className={`pk-hero__shot pk-hero__shot--${index}`}
+              sizes={index === 0 ? '(max-width: 700px) 48vw, (max-width: 1000px) 36vw, 340px' : '(max-width: 700px) 23vw, (max-width: 1000px) 20vw, 210px'} />
+          ))}
+          <p className="pk-hero__caption">Same you.<br />New possibilities.<ArrowRight size={24} aria-hidden="true" /></p>
         </div>
       </div>
     </section>

@@ -91,7 +91,7 @@ export default function AboutPage() {
         </dl>
 
         <p className="text-gray-600 leading-relaxed mb-8">
-          We are a small team and you can reach us directly at {EMAIL} or on WhatsApp. If you have a
+          We are a small team and you can reach us directly at {EMAIL}. If you have a
           question about a policy, a claim or a refund, a person answers.
         </p>
 

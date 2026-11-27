@@ -43,12 +43,6 @@ const PASSENGER_GROUPS = [
 
 const REGIONS = [
   {
-    id: 'gulf',
-    name: 'Gulf',
-    description:
-      'United Arab Emirates, Saudi Arabia, Oman, Kuwait, Jordan, Lebanon, Qatar, Egypt, and Bahrain.',
-  },
-  {
     id: 'europe',
     name: 'Europe',
     description: 'Europe including Schengen countries.',
@@ -127,7 +121,8 @@ export function InsuranceProvider({ children, maxStartDays = null }) {
     if (stored.journeyType) setJourneyType(stored.journeyType);
     if (stored.startDate) setStartDate(stored.startDate);
     if (stored.endDate) setEndDate(stored.endDate);
-    if (stored.region) setRegion(stored.region);
+    const storedRegion = REGIONS.find((item) => item.id === stored.region?.id);
+    if (storedRegion) setRegion(storedRegion);
     if (stored.group) setGroup(stored.group);
     if (stored.quantity) setQuantity(stored.quantity);
     if (stored.passengers?.length) setPassengers(stored.passengers);

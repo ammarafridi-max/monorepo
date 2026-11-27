@@ -1,7 +1,5 @@
 
 export const EMAIL = 'info@travl.ae';
-export const WHATSAPP_NUMBER = '+971569964924';
-export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, '')}`;
 
 export const ADDRESS = 'Regus, DAFZ, Dubai, UAE';
 export const POSTAL_ADDRESS = {

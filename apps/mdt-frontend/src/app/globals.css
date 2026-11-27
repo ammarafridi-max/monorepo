@@ -31,13 +31,11 @@
   --color-accent-200: #ffd0c5;
   --color-accent-300: #ffb3a1;
   --color-accent-400: #ff8f75;
-  /* 500 and darker carry white text on solid CTAs, so each step clears 4.5:1
-     against white. The old #ff603a scored 3.01 and failed WCAG AA. */
-  --color-accent-500: #c9421c;
-  --color-accent-600: #a93617;
-  --color-accent-700: #8a2c12;
-  --color-accent-800: #6d2210;
-  --color-accent-900: #4d180b;
+  --color-accent-500: #ff603a;
+  --color-accent-600: #e7441d;
+  --color-accent-700: #c42700;
+  --color-accent-800: #a12000;
+  --color-accent-900: #701700;
   --color-accent-950: #3d0d00;
 
   --font-sans:         var(--font-commissioner);

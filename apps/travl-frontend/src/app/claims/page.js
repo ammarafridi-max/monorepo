@@ -1,4 +1,4 @@
-import { Mail, MessageCircle } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
 import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
 import SectionTitle from '@travel-suite/frontend-shared/components/shared/layout/SectionTitle';
@@ -13,8 +13,6 @@ import {
 } from '@/lib/schema';
 
 const EMAIL = 'info@travl.ae';
-const WHATSAPP_NUMBER = '+971569964924';
-const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, '')}`;
 
 const steps = [
   {
@@ -27,7 +25,7 @@ const steps = [
     n: '2',
     title: 'Get in touch',
     text:
-      'Email or WhatsApp us with everything you have. There is no online portal here. A real person on the team picks it up and walks you through what AXA needs.',
+      'Email us with everything you have. There is no online portal here. A real person on the team picks it up and walks you through what AXA needs.',
   },
   {
     n: '3',
@@ -59,7 +57,7 @@ const faqs = [
   {
     question: 'How do I start a claim?',
     answer:
-      'Email info@travl.ae or WhatsApp us at +971 56 996 4924. Include your policy number, what happened, the dates involved, and any documents you already have. We will reply with the next steps.',
+      'Email info@travl.ae. Include your policy number, what happened, the dates involved, and any documents you already have. We will reply with the next steps.',
   },
   {
     question: 'How long does a claim take?',
@@ -86,7 +84,7 @@ const faqs = [
 const meta = {
   title: 'Make a Claim | Travl Travel Insurance',
   description:
-    'Need to claim on your AXA travel insurance policy from Travl? Email or WhatsApp our team in Dubai and a real person will walk you through it.',
+    'Need to claim on your AXA travel insurance policy from Travl? Email our team in Dubai and a real person will walk you through it.',
   canonical: 'https://www.travl.ae/claims',
 };
 
@@ -124,8 +122,8 @@ export default function Page() {
           </h1>
           <p className="text-base md:text-lg text-gray-600 leading-relaxed">
             If something happened on your trip and you need to claim on your
-            AXA policy, get in touch. There is no online portal. You email or
-            WhatsApp us and a real person walks you through it.
+            AXA policy, get in touch. There is no online portal. You email us
+            and a real person walks you through it.
           </p>
         </Container>
       </PrimarySection>
@@ -183,8 +181,8 @@ export default function Page() {
               Ready to start your claim?
             </h2>
             <p className="text-sm md:text-base text-gray-600 mb-6 max-w-xl mx-auto">
-              Email or WhatsApp the team with your policy number and what
-              happened. We respond on both.
+              Email the team with your policy number and what happened. We
+              answer every message.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <a
@@ -193,15 +191,6 @@ export default function Page() {
               >
                 <Mail size={16} aria-hidden="true" />
                 Email {EMAIL}
-              </a>
-              <a
-                href={WHATSAPP_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-primary-200 bg-white hover:border-primary-400 text-gray-700 hover:text-primary-700 text-sm font-semibold transition-colors"
-              >
-                <MessageCircle size={16} aria-hidden="true" />
-                WhatsApp us
               </a>
             </div>
             <p className="text-xs text-gray-400 mt-4">

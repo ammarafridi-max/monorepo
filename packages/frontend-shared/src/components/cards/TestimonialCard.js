@@ -2,7 +2,7 @@ export default function TestimonialCard({ quote, name, location, stars, plan }) 
   return (
     <div className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-6 md:p-7 transition-colors duration-200 hover:border-primary-300">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex gap-0.5">
+        <div className="relative flex gap-0.5">
           {Array.from({ length: 5 }).map((_, i) => (
             <svg
               key={i}

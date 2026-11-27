@@ -2,7 +2,7 @@ import Link from "next/link";
 import PrimarySection from "../../shared/layout/PrimarySection.js";
 import Container from "../../shared/layout/Container.js";
 import { HiCheck, HiChevronRight } from "react-icons/hi2";
-import HeroQuoteForm from "../../ui/v2/HeroQuoteForm.js";
+import TravelInsuranceForm from "../../forms/v2/TravelInsuranceForm.js";
 
 export default function Hero({
   title = "Travel the World with Peace of Mind",
@@ -147,7 +147,7 @@ export default function Hero({
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
-          {form ?? <HeroQuoteForm />}
+          {form ?? <TravelInsuranceForm card={false} />}
         </div>
       </Container>
     </PrimarySection>

@@ -1,16 +1,18 @@
-import LandingHero from '../../../sections/LandingHero';
-import HowItWorks from '../../../sections/HowItWorks';
-import Pricing from '../../../sections/Pricing';
-import Benefits from '../../../sections/Benefits';
-import UseCases from '../../../sections/UseCases';
-import Testimonials from '../../../sections/Testimonials';
-import Faq from '../../../sections/Faq';
-import Container from '../../../components/Container';
-import SectionHeading from '../../../components/SectionHeading';
+import { DATING_LOOKS } from '@travel-suite/picturesk-shared/catalog';
+import ProductHero from '../../../sections/v4/ProductHero';
+import Scenes from '../../../sections/v4/Scenes';
+import Steps from '../../../sections/v4/Steps';
+import Reasons from '../../../sections/v4/Reasons';
+import Cases from '../../../sections/v4/Cases';
+import Rates from '../../../sections/v4/Rates';
+import Faq from '../../../sections/v4/Faq';
+import ClosingCta from '../../../sections/v4/ClosingCta';
 import TrackEvent from '../../../components/TrackEvent';
+import { display } from '../../../components/v4/font';
 import { EVENTS } from '../../../lib/analytics';
 import { aiDatingPhotos as page } from '../../../data/pages/ai-dating-photos';
 import { DATING_FUNNEL, ROOTS, landingMetadata, landingSchema } from '../../../lib/landingPage';
+import '../v4.css';
 
 export const metadata = landingMetadata(page);
 
@@ -22,7 +24,7 @@ const schema = landingSchema({
 });
 
 export default function AiDatingPhotosPage() {
-  const { hero, process, pricing, benefits, useCases, testimonials, faq, cta } = page.sections;
+  const { hero, process, scenes, pricing, benefits, useCases, faq, cta } = page.sections;
 
   return (
     <>
@@ -31,10 +33,20 @@ export default function AiDatingPhotosPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
       <TrackEvent event={EVENTS.LANDING_VIEW} props={{ product: 'dating' }} />
-      <main>
-        <LandingHero {...hero} cta="Get my dating photos" href={DATING_FUNNEL} from={19} />
-        <HowItWorks {...process} />
-        <Pricing
+      <main className={`pk-v4 ${display.variable}`}>
+        <ProductHero
+          {...hero}
+          cta="Get my dating photos"
+          href={DATING_FUNNEL}
+          from={19}
+          index={DATING_LOOKS.slice(0, 5)}
+          indexNote={`Five of the ${DATING_LOOKS.length} scenes in the catalogue.`}
+        />
+        <Scenes {...scenes} scenes={DATING_LOOKS} />
+        <section className="pk-wrap pk-sect">
+          <Steps {...process} headingId="dating-process-title" />
+        </section>
+        <Rates
           {...pricing}
           product="dating"
           href={DATING_FUNNEL}
@@ -43,35 +55,13 @@ export default function AiDatingPhotosPage() {
             { before: '', label: 'AI dating photos vs a photographer', href: '/ai-dating-photos-vs-photographer', after: ' before you decide.' },
           ]}
         />
-        <Benefits {...benefits} />
-        <UseCases
-          eyebrow={useCases.eyebrow}
-          title={useCases.title}
-          lede={useCases.lede}
-          useCases={useCases.items}
-          variant="grid"
-        />
-        <Testimonials
-          title="What people say about their set."
-          lede="The test is not whether the photos look good. It is whether the person who turns up looks like the photos."
-          testimonials={testimonials}
-        />
-        <Faq {...faq} />
-
-        <section className="section start">
-          <Container>
-            <div className="start__inner">
-              <SectionHeading
-                align="center"
-                eyebrow={cta.eyebrow}
-                title={cta.title}
-                lede={cta.lede}
-              />
-              <a className="btn btn--primary" href={DATING_FUNNEL}>
-                {cta.button} <span className="btn__price">from $19</span>
-              </a>
-            </div>
-          </Container>
+        <Reasons {...benefits} reasons={benefits.benefits} />
+        <Cases {...useCases} cases={useCases.items} />
+        <section className="pk-wrap pk-sect">
+          <Faq {...faq} split headingId="dating-faq-title" />
+        </section>
+        <section className="pk-wrap pk-sect">
+          <ClosingCta {...cta} cta={cta.button} href={DATING_FUNNEL} from={19} headingId="dating-close-title" />
         </section>
       </main>
     </>

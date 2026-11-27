@@ -1,22 +1,24 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Footer from './Footer';
 import Container from './Container';
 import ProfileMenu from './ProfileMenu';
 import Image from 'next/image';
 import ServicesMenu from './ServicesMenu';
-import { tools } from '../data/services';
+import { services, tools } from '../data/services';
 import ServicePicker from './ServicePicker';
 import { navCtaFor } from '../lib/products';
 
 const FUNNEL_BASES = ['/ai-headshot-generator', '/ai-dating-photos'];
+const V4_ROUTES = new Set(['/', '/ai-headshot-generator', '/ai-dating-photos', '/pricing']);
 
-function Burger({ open, onClick }) {
+function Burger({ open, onClick, buttonRef }) {
   return (
     <button
       type="button"
+      ref={buttonRef}
       className={`burger${open ? ' burger--open' : ''}`}
       aria-label={open ? 'Close menu' : 'Open menu'}
       aria-expanded={open}
@@ -33,9 +35,12 @@ function Burger({ open, onClick }) {
 export default function SiteChrome({ authed, email, children }) {
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
+  const burgerRef = useRef(null);
   const pathname = usePathname();
   const inFunnel = FUNNEL_BASES.some((base) => pathname?.startsWith(`${base}/`));
   const cta = navCtaFor(pathname);
+  const isHome = pathname === '/';
+  const isV4 = V4_ROUTES.has(pathname);
 
   useEffect(() => {
     setOpen(false);
@@ -45,7 +50,10 @@ export default function SiteChrome({ authed, email, children }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        burgerRef.current?.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -58,14 +66,20 @@ export default function SiteChrome({ authed, email, children }) {
 
   const links = (variant) => (
     <>
-      <ServicesMenu variant={variant} />
-      <ServicesMenu variant={variant} label="Tools" groups={tools} />
+      {isHome ? (
+        <>
+          <ServicesMenu variant={variant} label="Headshots" groups={[services[0]]} />
+          <ServicesMenu variant={variant} label="Dating Photos" groups={[services[1]]} />
+        </>
+      ) : <ServicesMenu variant={variant} />}
+      {!isHome && <ServicesMenu variant={variant} label="Tools" groups={tools} />}
       <a className="navlink" href="/pricing">
         Pricing
       </a>
       <a className="navlink" href="/blog">
         Blog
       </a>
+      {isHome && <ServicesMenu variant={variant} label="Tools" groups={tools} />}
       {authed ? (
         <ProfileMenu email={email} />
       ) : (
@@ -117,27 +131,27 @@ export default function SiteChrome({ authed, email, children }) {
 
   return (
     <>
-      <header className="topbar">
+      <header className={`topbar${isV4 ? ' topbar--v4' : ''}`}>
         <Container>
           <div className="topbar__inner">
             <a className="brand" href="/" aria-label="Picturesk.ai home">
-              <Image className="brand__logo" src="/wordmark.png" alt="Picturesk" width={750} height={131} priority />
+              <Image className="brand__logo" src={isV4 ? '/wordmark-v4.png' : '/wordmark.png'} alt="Picturesk" width={750} height={131} priority />
             </a>
-            <nav className="nav nav--desktop">{links('dropdown')}</nav>
-            <Burger open={open} onClick={() => setOpen((v) => !v)} />
+            <nav className="nav nav--desktop" aria-label="Main navigation">{links('dropdown')}</nav>
+            <Burger buttonRef={burgerRef} open={open} onClick={() => setOpen((v) => !v)} />
           </div>
         </Container>
 
         <div id="site-menu" className={`drawer${open ? ' drawer--open' : ''}`} hidden={!open}>
           <Container>
-            <nav className="drawer__nav">{links('list')}</nav>
+            <nav className="drawer__nav" aria-label="Mobile navigation">{links('list')}</nav>
           </Container>
         </div>
       </header>
       {open && <div className="drawer__scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
       <ServicePicker open={picking} onClose={() => setPicking(false)} />
       {children}
-      <Footer />
+      <Footer v4={isV4} />
     </>
   );
 }

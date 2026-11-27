@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A pnpm + Turborepo monorepo ("travel-suite") hosting **seven travel brands**, each a separate business but built from shared code: `airportrides`, `dt365`, `emirateslimo`, `mdt`, `thedt`, `travl`, `visawadi`. Each has a brand config in `packages/shared/config/src/brands/` and a pair of `fly.<brand>-*.toml` files at the repo root.
+A pnpm + Turborepo monorepo ("travel-suite") hosting **eight travel brands**, each a separate business but built from shared code: `airportrides`, `dt365`, `emirateslimo`, `mdt`, `thedt`, `travelr`, `travl`, `visawadi`. Each has a brand config in `packages/shared/config/src/brands/` and a pair of `fly.<brand>-*.toml` files at the repo root.
 
 `travelshield` was discontinued and its apps deleted. The brand config and the registry entry are gone too, so there is nothing live left to trip over. The only remaining mentions are inside dated files under `docs/audits/`, which are historical records and are not describing the current tree.
 
@@ -110,7 +110,7 @@ Brand identity (key, name, domain, currency, timezone, locale, emails, theme col
 There is no longer a `features` block. The flags were removed once it turned out nothing read them, so a brand's product surface is defined by what its backend mounts and what its frontend routes, not by a config flag. Don't reintroduce them to gate a feature.
 
 ### Shared backend app (`packages/shared/backend-app`)
-All seven travel backends are now thin. This package owns the scaffolding they used to each copy:
+All eight travel backends are now thin. This package owns the scaffolding they used to each copy:
 
 - `createApp({ brandKey, config, router, webhooks, staticMounts })` builds the whole Express app: request context and logging, raw-body webhook mounts, helmet/cors/compression/cookie-parser/json, the `/api` rate limit, static mounts, `/health`, and the 404 plus global error handler.
 - `startServer` (the bootstrap) and `createDb` (the Mongoose connection).
@@ -142,13 +142,13 @@ This is where a brand is assembled: it instantiates every domain factory with br
 - **The Stripe webhook handler is exported and passed to `createApp` as a `webhooks` entry, which mounts it with a raw body parser *before* `express.json()`.** Don't move it behind the JSON parser.
 - Where a schema is referenced by another schema, its models have to register first. In practice the only case left is `registerAffiliateModels({ db })`, which dt365, mdt, thedt and travl call at the top of the file before anything that refs an affiliate. Keep that call where it is.
 
-Not every brand mounts every domain, and the sets differ a lot. Read the brand's own `routes/index.js` rather than assuming, and don't take one brand's surface as a template for another. As of now: airportrides is transfers (`transfer-bookings`, currencies, locations); emirateslimo is limos (vehicles, zones, pricing-rules, availability-rules); dt365, mdt and thedt are dummy tickets (`tickets` + `pricing` + `affiliates` + `openai-ads`, with dt365 adding hotel bookings and WhatsApp conversations, and mdt and thedt adding insurance); travl is insurance and itineraries but still mounts tickets, pricing and affiliates; visawadi owns all the visa routes (`visas`, `visa-applications`, `visa-requirements`, `visa-leads`) plus customer `users`.
+Not every brand mounts every domain, and the sets differ a lot. Read the brand's own `routes/index.js` rather than assuming, and don't take one brand's surface as a template for another. As of now: airportrides is transfers (`transfer-bookings`, currencies, locations); emirateslimo is limos (vehicles, zones, pricing-rules, availability-rules); dt365, mdt, thedt and travelr are dummy tickets (`tickets` + `pricing` + `affiliates` + `openai-ads`, with dt365 adding hotel bookings and WhatsApp conversations, and mdt, thedt and travelr adding insurance); travl is insurance and itineraries but still mounts tickets, pricing and affiliates; visawadi owns all the visa routes (`visas`, `visa-applications`, `visa-requirements`, `visa-leads`) plus customer `users`.
 
 ### Frontend-shared (`packages/frontend-shared`)
 A large shared library of React components, hooks, contexts, services, layouts, and full page components consumed by every frontend via **versioned subpath exports**:
 
 ```js
-import HeroQuoteForm from '@travel-suite/frontend-shared/components/ui/v2/HeroQuoteForm';
+import TravelInsuranceForm from '@travel-suite/frontend-shared/components/forms/v2/TravelInsuranceForm';
 import { apiBookings } from '@travel-suite/frontend-shared/services/apiBookings';
 ```
 
@@ -164,7 +164,7 @@ Next.js App Router (`src/app`), an `admin` section (dashboard) alongside the pub
 
 **There is no middleware in any app.** No `proxy.js`, no `middleware.js`. Apex to www and every legacy-path redirect is an `async redirects()` entry in that app's `next.config.mjs`, which is also where new ones go. This is deliberate and worth not undoing: every frontend ships `output: 'standalone'`, under which Next silently ignores middleware, so a reintroduced middleware file would look right and do nothing.
 
-Only some frontends keep a local `src/config.js` reading `NEXT_PUBLIC_*` vars (airportrides, mdt and thedt do; the rest read the env directly or use `src/config/`). Don't assume one exists.
+Only some frontends keep a local `src/config.js` reading `NEXT_PUBLIC_*` vars (airportrides, mdt, thedt and travelr do; the rest read the env directly or use `src/config/`). Don't assume one exists.
 
 ## Working conventions
 

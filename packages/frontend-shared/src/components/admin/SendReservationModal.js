@@ -4,8 +4,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Loader2, Upload, FileText } from 'lucide-react';
 import { useSendReservation } from '../../hooks/dummy-tickets/useSendReservation';
 
-function buildBody({ firstName, agentFirstName, label, website }) {
+function buildBody({ firstName, agentFirstName, label, website, useShortTemplate }) {
   const signOff = [agentFirstName || 'Team', website].filter(Boolean).join('\n');
+  if (useShortTemplate) {
+    return `Hi ${firstName || 'there'},
+
+Thank you for choosing ${label}. Please find your flight reservation attached to this email.
+
+Kind regards,
+${signOff}`;
+  }
   return `Hi ${firstName || 'there'},
 
 Thank you for choosing ${label || 'us'}. Please find your flight reservation attached to this email.
@@ -29,16 +37,17 @@ function bodyToHtml(text, website, websiteUrl) {
   return withBreaks.replace(website, `<a href="${websiteUrl}">${website}</a>`);
 }
 
-export default function SendReservationModal({ open, onClose, ticket, agentName, brand }) {
+export default function SendReservationModal({ open, onClose, ticket, agentName, brand, previewOnly = false, send, onSendSettled }) {
   const firstName = ticket?.passengers?.[0]?.firstName || '';
   const agentFirstName = (agentName || '').trim().split(/\s+/)[0] || '';
   const label = brand?.label || '';
   const website = brand?.website || '';
   const websiteUrl = brand?.websiteUrl || '';
+  const useShortTemplate = Boolean(brand?.senderEmail);
 
   const defaultBody = useMemo(
-    () => buildBody({ firstName, agentFirstName, label, website }),
-    [firstName, agentFirstName, label, website],
+    () => buildBody({ firstName, agentFirstName, label, website, useShortTemplate }),
+    [firstName, agentFirstName, label, website, useShortTemplate],
   );
 
   const subjectLine = label ? `Your Flight Reservation — ${label}` : 'Your Flight Reservation';
@@ -47,7 +56,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
   const [file, setFile] = useState(null);
   const fileInputRef = useRef(null);
 
-  const { sendReservationAsync, isSending } = useSendReservation();
+  const { sendReservationAsync, isSending } = useSendReservation({ send, onSettled: onSendSettled });
 
   useEffect(() => {
     if (open) {
@@ -61,7 +70,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
   if (!open) return null;
 
   const customerEmail = ticket?.email || '';
-  const canSubmit = !isSending && subject.trim() && body.trim() && file && customerEmail;
+  const canSubmit = !previewOnly && !isSending && subject.trim() && body.trim() && file && file.size <= 10 * 1024 * 1024 && customerEmail;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -84,7 +93,10 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h3 className="text-base font-bold text-gray-900">Send Reservation</h3>
+            <h3 className="text-base font-bold text-gray-900">{previewOnly ? 'Reservation email preview' : 'Send Reservation'}</h3>
+            {brand?.senderEmail && (
+              <p className="text-xs text-gray-600 mt-0.5">From: <span className="font-semibold">{brand.senderEmail}</span></p>
+            )}
             <p className="text-xs text-gray-400 mt-0.5">
               To: <span className="font-semibold text-gray-600">{customerEmail || '(no email on file)'}</span>
             </p>
@@ -106,6 +118,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
             </label>
             <input
               type="text"
+              readOnly={previewOnly}
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -118,6 +131,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
               Body
             </label>
             <textarea
+              readOnly={previewOnly}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={14}
@@ -126,7 +140,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
             />
           </div>
 
-          <div>
+          {!previewOnly && <div>
             <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">
               Reservation PDF
             </label>
@@ -151,7 +165,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
             <p className="text-[11px] text-gray-400 mt-1.5">
               Max 10 MB. PDF only. Uploaded to Cloudinary and attached to the email.
             </p>
-          </div>
+          </div>}
         </form>
 
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100 bg-gray-50/50">
@@ -161,9 +175,9 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
             disabled={isSending}
             className="px-3 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl transition disabled:opacity-40"
           >
-            Cancel
+            {previewOnly ? 'Close' : 'Cancel'}
           </button>
-          <button
+          {!previewOnly && <button
             type="button"
             onClick={handleSubmit}
             disabled={!canSubmit}
@@ -171,7 +185,7 @@ export default function SendReservationModal({ open, onClose, ticket, agentName,
           >
             {isSending && <Loader2 size={12} className="animate-spin" />}
             Send Reservation
-          </button>
+          </button>}
         </div>
       </div>
     </div>

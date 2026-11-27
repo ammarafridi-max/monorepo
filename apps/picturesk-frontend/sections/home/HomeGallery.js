@@ -1,49 +1,29 @@
-import Shot from '../../components/home/Shot';
+import { ArrowRight } from 'lucide-react';
+import Shot from '../../components/v4/Shot';
 
-export default function HomeGallery({ title, lede, sourceLabel, resultLabel, before = [], after = [], credit }) {
+function PhotoSet({ photos, label, type }) {
   return (
-    <section className="pk-section pk-gallery" id="work">
-      <div className="pk-wrap">
-        <header className="pk-head">
-          <h2 className="pk-h2">{title}</h2>
-          <p className="pk-head__lede">{lede}</p>
-        </header>
-
-        <div className="pk-gallery__grid">
-          <div className="pk-gallery__source">
-            <h3 className="pk-gallery__label">{sourceLabel}</h3>
-            <div className="pk-strip">
-              {before.map((src, i) => (
-                <Shot
-                  key={src}
-                  src={src}
-                  alt={`Phone selfie ${i + 1} used as input`}
-                  className="pk-strip__shot"
-                  ratio="3 / 4"
-                  sizes="(max-width: 900px) 28vw, 120px"
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="pk-gallery__result">
-            <h3 className="pk-gallery__label">{resultLabel}</h3>
-            <div className="pk-results">
-              {after.map((src, i) => (
-                <Shot
-                  key={src}
-                  src={src}
-                  alt={`Headshot ${i + 1} generated from those selfies`}
-                  className="pk-results__shot"
-                  sizes="(max-width: 900px) 44vw, 24vw"
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <p className="pk-gallery__credit">{credit}</p>
+    <div className={`pk-proof__set pk-proof__set--${type}`}>
+      <div className="pk-proof__photos">
+        {photos.map((photo) => <Shot {...photo} key={photo.src} ratio="4 / 5" sizes="(max-width: 700px) 27vw, (max-width: 900px) 13vw, 120px" />)}
       </div>
+      <p className="pk-proof__label">{label}</p>
+    </div>
+  );
+}
+
+export default function HomeGallery({ title, before, after, credit }) {
+  return (
+    <section className="pk-wrap pk-proof" id="work" aria-labelledby="home-proof-title">
+      <div className="pk-proof__band">
+        <h2 className="pk-h2" id="home-proof-title">{title}</h2>
+        <div className="pk-proof__comparison">
+          <PhotoSet photos={before} label="Your selfies" type="before" />
+          <ArrowRight className="pk-proof__arrow" size={28} aria-hidden="true" />
+          <PhotoSet photos={after} label="Your AI photos" type="after" />
+        </div>
+      </div>
+      <p className="pk-proof__credit">{credit}</p>
     </section>
   );
 }

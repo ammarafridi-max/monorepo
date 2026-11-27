@@ -1,15 +1,12 @@
-import { Instrument_Serif } from 'next/font/google';
 import EditorialHero from '../../sections/home/EditorialHero';
 import StudioPicker from '../../sections/home/StudioPicker';
-import HomeProcess from '../../sections/home/HomeProcess';
+import Steps from '../../sections/v4/Steps';
 import HomeGallery from '../../sections/home/HomeGallery';
 import HomePricing from '../../sections/home/HomePricing';
-import HomeVoices from '../../sections/home/HomeVoices';
-import HomeFaq from '../../sections/home/HomeFaq';
-import HomeClose from '../../sections/home/HomeClose';
+import Faq from '../../sections/v4/Faq';
+import ClosingCta from '../../sections/v4/ClosingCta';
 import { home } from '../../data/home';
 import { hub } from '../../data/hub';
-import { testimonials } from '../../data/landing';
 import {
   SITE_URL,
   buildMetadata,
@@ -19,15 +16,9 @@ import {
   buildWebPage,
   buildFAQPage,
 } from '../../lib/schema';
+import { display } from '../../components/v4/font';
+import './v4.css';
 import './home.css';
-
-const display = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--pk-display',
-  display: 'swap',
-});
 
 const CANONICAL = `${SITE_URL}/`;
 
@@ -37,12 +28,6 @@ export const metadata = buildMetadata({
   canonical: CANONICAL,
   type: 'website',
 });
-
-const PRICING_PRODUCTS = home.studios.items.map((studio) => ({
-  id: studio.id,
-  name: studio.name,
-  learn: studio.learn,
-}));
 
 export default function HomePage() {
   const schema = buildGraph([
@@ -74,19 +59,18 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <main className={`pk-home ${display.variable}`}>
+      <main className={`pk-v4 pk-home ${display.variable}`}>
         <EditorialHero {...home.hero} />
         <StudioPicker {...home.studios} />
-        <HomeProcess {...home.process} />
         <HomeGallery {...home.gallery} />
-        <HomePricing {...home.pricing} products={PRICING_PRODUCTS} />
-        <HomeVoices
-          title="What people say about their set."
-          lede="The test is not whether the photos look good. It is whether the people who know you think they look like you."
-          voices={testimonials}
-        />
-        <HomeFaq title={hub.faq.title} lede={hub.faq.lede} faqs={hub.faq.faqs} />
-        <HomeClose {...home.close} />
+        <div className="pk-wrap pk-details-row">
+          <Steps {...home.process} headingId="home-process-title" />
+          <HomePricing />
+        </div>
+        <div className="pk-wrap pk-closing-row">
+          <ClosingCta {...home.close} headingId="home-close-title" />
+          <Faq title="Frequently asked questions." faqs={hub.faq.faqs} headingId="home-faq-title" />
+        </div>
       </main>
     </>
   );

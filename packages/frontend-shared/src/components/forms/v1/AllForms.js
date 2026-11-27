@@ -3,18 +3,26 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Plane, ShieldPlus, BedDouble } from 'lucide-react';
+import FormSkeleton from '../../form-elements/v2/FormSkeleton';
 
-const FormFallback = () => (
-  <div className="min-h-[420px] w-full animate-pulse rounded-3xl bg-white/10" />
+const TicketFormSkeleton = () => (
+  <FormSkeleton pills={2} fieldRows={[2, 2]} counterRows={3} />
 );
-const TicketForm = dynamic(() => import('./TicketForm'), {
-  loading: FormFallback,
+const InsuranceFormSkeleton = () => (
+  <FormSkeleton pills={3} fieldRows={[1, 2]} counterRows={3} />
+);
+const HotelFormSkeleton = () => (
+  <FormSkeleton fieldRows={[1, 2]} counterRows={2} />
+);
+
+const TicketForm = dynamic(() => import('../v2/TicketForm'), {
+  loading: TicketFormSkeleton,
 });
-const TravelInsuranceForm = dynamic(() => import('./TravelInsuranceForm'), {
-  loading: FormFallback,
+const TravelInsuranceForm = dynamic(() => import('../v2/TravelInsuranceForm'), {
+  loading: InsuranceFormSkeleton,
 });
-const HotelForm = dynamic(() => import('./HotelForm'), {
-  loading: FormFallback,
+const HotelForm = dynamic(() => import('../v2/HotelForm'), {
+  loading: HotelFormSkeleton,
 });
 
 const ALL_TABS = [

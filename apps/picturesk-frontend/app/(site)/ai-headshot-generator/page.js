@@ -1,16 +1,20 @@
-import Hero from '../../../sections/Hero';
-import HowItWorks from '../../../sections/HowItWorks';
-import Benefits from '../../../sections/Benefits';
-import UseCases from '../../../sections/UseCases';
-import Showcase from '../../../sections/Showcase';
-import Testimonials from '../../../sections/Testimonials';
-import Pricing from '../../../sections/Pricing';
-import Faq from '../../../sections/Faq';
-import Container from '../../../components/Container';
-import SectionHeading from '../../../components/SectionHeading';
+import { LOOKS } from '@travel-suite/picturesk-shared/catalog';
+import ProductHero from '../../../sections/v4/ProductHero';
+import Showcase from '../../../sections/v4/Showcase';
+import Steps from '../../../sections/v4/Steps';
+import Looks from '../../../sections/v4/Looks';
+import Reasons from '../../../sections/v4/Reasons';
+import Cases from '../../../sections/v4/Cases';
+import Rates from '../../../sections/v4/Rates';
+import Quotes from '../../../sections/v4/Quotes';
+import Faq from '../../../sections/v4/Faq';
+import ClosingCta from '../../../sections/v4/ClosingCta';
 import TrackEvent from '../../../components/TrackEvent';
+import { display } from '../../../components/v4/font';
 import { EVENTS } from '../../../lib/analytics';
 import { homeFaq } from '../../../data/faq';
+import { steps, benefits, useCases, testimonials } from '../../../data/landing';
+import { aiHeadshotGenerator as page } from '../../../data/pages/ai-headshot-generator';
 import {
   SITE_URL,
   buildMetadata,
@@ -21,11 +25,13 @@ import {
   buildProduct,
   buildFAQPage,
 } from '../../../lib/schema';
+import '../v4.css';
 
 const TITLE = 'AI Headshot Generator | Studio Headshots from Selfies';
 const DESCRIPTION =
   'Picturesk is an AI Headshot Generator that turns a few selfies into studio-quality professional headshots for LinkedIn. One price, delivered in about an hour.';
 const CANONICAL = `${SITE_URL}/ai-headshot-generator`;
+const FUNNEL = '/ai-headshot-generator/about';
 
 export const metadata = buildMetadata({
   title: TITLE,
@@ -61,36 +67,30 @@ export default function AiHeadshotGeneratorPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
       <TrackEvent event={EVENTS.LANDING_VIEW} />
-      <main>
-        <Hero />
-        <HowItWorks />
-        <Pricing
+      <main className={`pk-v4 ${display.variable}`}>
+        <ProductHero {...page.hero} href={FUNNEL} from={9} />
+        <Showcase {...page.showcase} />
+        <section className="pk-wrap pk-sect">
+          <Steps {...page.process} steps={steps} headingId="headshots-process-title" />
+        </section>
+        <Looks {...page.looks} looks={LOOKS.filter((look) => look.image)} />
+        <Reasons {...page.benefits} reasons={benefits} />
+        <Cases {...page.useCases} cases={useCases} />
+        <Rates
+          {...page.pricing}
+          href={FUNNEL}
           related={[
             { before: 'Need it for a profile? ', label: 'LinkedIn headshots', href: '/linkedin-headshots', after: '. Selling property? ' },
             { before: '', label: 'Real estate agent headshots', href: '/real-estate-agent-headshots', after: '. Comparing with a studio? ' },
             { before: '', label: 'AI headshots vs a photographer', href: '/ai-headshots-vs-photographer', after: '.' },
           ]}
         />
-        <Benefits />
-        <UseCases />
-        <Showcase />
-        <Testimonials />
-        <Faq />
-
-        <section className="section start">
-          <Container>
-            <div className="start__inner">
-              <SectionHeading
-                align="center"
-                eyebrow="Ready when you are"
-                title="Your headshots, in about an hour."
-                lede="Pick your looks, upload your photos, pay once. We handle the rest."
-              />
-              <a className="btn btn--primary" href="/ai-headshot-generator/about">
-                Get my headshots <span className="btn__price">from $9</span>
-              </a>
-            </div>
-          </Container>
+        <Quotes {...page.testimonials} quotes={testimonials} />
+        <section className="pk-wrap pk-sect">
+          <Faq {...page.faq} faqs={homeFaq} split headingId="headshots-faq-title" />
+        </section>
+        <section className="pk-wrap pk-sect">
+          <ClosingCta {...page.cta} cta={page.cta.button} href={FUNNEL} from={9} headingId="headshots-close-title" />
         </section>
       </main>
     </>

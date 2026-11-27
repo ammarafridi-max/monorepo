@@ -2,12 +2,12 @@ import Image from 'next/image';
 import Container from './Container';
 import { services, tools } from '../data/services';
 
-export default function Footer() {
+export default function Footer({ v4 = false }) {
   return (
-    <footer className="footer">
+    <footer className={`footer${v4 ? ' footer--v4' : ''}`}>
       <Container className="footer__inner">
         <div className="footer__brand">
-          <Image className="footer__logo" src="/wordmark-light.png" alt="Picturesk.ai" width={750} height={136} />
+          <Image className="footer__logo" src={v4 ? '/wordmark-v4-light.png' : '/wordmark-light.png'} alt="Picturesk.ai" width={750} height={136} />
           <p className="footer__tag">Headshots and dating photos from your selfies.</p>
         </div>
 
@@ -27,6 +27,7 @@ export default function Footer() {
             <a href="/pricing">Pricing</a>
             <a href="/faq">FAQ</a>
             <a href="/contact">Contact</a>
+            {v4 && <a href="/blog">Blog</a>}
             <a href="/login">Log in</a>
           </div>
 

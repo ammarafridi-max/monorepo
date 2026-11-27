@@ -89,7 +89,7 @@ export function createBrevoClient({ apiKey, logger } = {}) {
 const SMTP_URL = 'https://api.brevo.com/v3/smtp/email';
 
 export function createBrevoMailer({ apiKey, sender, logger } = {}) {
-  const sendEmail = async ({ email, name, subject, htmlContent, textContent, attachment }) => {
+  const sendEmail = async ({ email, name, subject, htmlContent, textContent, attachment, signal }) => {
     if (!apiKey) {
       logger?.warn('Email skipped because BREVO_API_KEY is missing', { email, subject });
       return { ok: false, error: 'BREVO_API_KEY is not configured' };
@@ -99,6 +99,7 @@ export function createBrevoMailer({ apiKey, sender, logger } = {}) {
 
     try {
       const res = await fetch(SMTP_URL, {
+        signal,
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -117,10 +118,13 @@ export function createBrevoMailer({ apiKey, sender, logger } = {}) {
 
       if (!res.ok) {
         const body = await res.text();
-        throw new Error(`Brevo email request failed (${res.status}): ${body || 'No response body'}`);
+        const error = `Brevo email request failed (${res.status}): ${body || 'No response body'}`;
+        logger?.error('Email sending failed', { email, subject, error });
+        return { ok: false, status: res.status, error };
       }
 
-      return { ok: true };
+      const result = await res.json().catch(() => null);
+      return { ok: true, messageId: result?.messageId };
     } catch (err) {
       logger?.error('Email sending failed', { email, subject, error: err });
       return { ok: false, error: err?.message ? String(err.message) : String(err) };

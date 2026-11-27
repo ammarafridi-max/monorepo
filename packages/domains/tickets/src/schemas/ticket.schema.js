@@ -46,6 +46,31 @@ const TicketEventSchema = new mongoose.Schema(
 
 const TicketSchema = new mongoose.Schema(
   {
+    fulfillmentHandoff: {
+      type: new mongoose.Schema({
+        environment: String,
+        nextAttemptAt: Date,
+        syncedAt: Date,
+        revision: Number,
+        status: String,
+      }, { _id: false }),
+      select: false,
+    },
+    fulfillmentDelivery: {
+      type: new mongoose.Schema({
+        attemptId: String,
+        status: String,
+        startedAt: Date,
+        leaseUntil: Date,
+        finishedAt: Date,
+        sender: String,
+        agentId: String,
+        agentName: String,
+        providerMessageId: String,
+        file: { publicId: String, format: String, resourceType: String },
+      }, { _id: false }),
+      select: false,
+    },
     sessionId: { type: String, default: uuidv4, unique: true },
     type: { type: String, enum: ['One Way', 'Return'], default: 'One Way' },
     passengers: [PassengerSchema],
@@ -142,5 +167,10 @@ TicketSchema.index({ affiliate: 1 });
 TicketSchema.index({ affiliateCapturedAt: 1 });
 TicketSchema.index({ affiliate: 1, paymentStatus: 1, paidAt: -1 });
 TicketSchema.index({ affiliatePayout: 1 });
+
+TicketSchema.index(
+  { 'fulfillmentHandoff.environment': 1, 'fulfillmentHandoff.nextAttemptAt': 1 },
+  { partialFilterExpression: { 'fulfillmentHandoff.nextAttemptAt': { $exists: true } } },
+);
 
 export default TicketSchema;
