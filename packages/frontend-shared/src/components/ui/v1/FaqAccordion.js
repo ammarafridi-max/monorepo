@@ -9,6 +9,8 @@ export default function FaqAccordion({ question, children }) {
   return (
     <div className="w-full border-b border-gray-100 py-1.5">
       <button
+        type="button"
+        aria-expanded={showAnswer}
         onClick={() => setShowAnswer(prev => !prev)}
         className="w-full flex items-center justify-between text-left py-3 px-2 sm:px-4 transition-all duration-200 cursor-pointer group rounded-xl"
       >
@@ -31,7 +33,8 @@ export default function FaqAccordion({ question, children }) {
       </button>
 
       <div
-        className={`overflow-hidden transition-all duration-300 ease-in-out ${
+        inert={!showAnswer}
+        className={`overflow-hidden transition-all duration-300 ease-in-out motion-reduce:transition-none ${
           showAnswer ? 'max-h-[500px] opacity-100 mt-1' : 'max-h-0 opacity-0'
         }`}
       >

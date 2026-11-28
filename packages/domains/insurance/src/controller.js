@@ -3,6 +3,15 @@ import { AppError, catchAsync, attributionChannelFilter, escapeRegex } from '@tr
 import { normalizeCurrencyCode } from '@travel-suite/utils/currency';
 
 const FALLBACK_PREMIUM_CURRENCY = 'AED';
+const EXCLUDED_PLAN_NAME = /travel secure/i;
+
+function withoutExcludedPlans(data) {
+  if (!data?.quotes || typeof data.quotes !== 'object') return data;
+  const quotes = Object.fromEntries(
+    Object.entries(data.quotes).filter(([, quote]) => !EXCLUDED_PLAN_NAME.test(quote?.name ?? '')),
+  );
+  return { ...data, quotes };
+}
 
 
 function buildApplicationsFilter(query = {}) {
@@ -147,7 +156,7 @@ export function createInsuranceController({ service, wis, WisNationality, Insura
   const getInsuranceQuotes = catchAsync(async (req, res) => {
     service.validateForm(req.body);
     const formattedBody = wis.buildWISQuotePayload(req.body);
-    const data = await wis.fetchWISInsuranceQuotes(formattedBody);
+    const data = withoutExcludedPlans(await wis.fetchWISInsuranceQuotes(formattedBody));
     res.status(200).json({ message: 'Insurance quotes retrieved successfully', data });
   });
 

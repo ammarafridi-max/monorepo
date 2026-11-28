@@ -28,6 +28,8 @@ const TRIGGER = {
     `relative flex min-h-11 items-center gap-2 px-2 py-2 text-[13px] font-medium cursor-pointer transition-colors ${onDark ? 'text-white/85 hover:text-white' : 'text-gray-700 hover:text-gray-900'}`,
   bordered: () =>
     'relative flex items-center text-[12px] gap-2 border border-primary-200 bg-white hover:bg-primary-100 rounded-md px-3 py-1.5 cursor-pointer transition-colors',
+  full: () =>
+    'relative flex w-full items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 cursor-pointer transition-colors [&>svg]:ml-auto',
 };
 
 export default function Currency({ onDark = false, className = '', variant = 'bare' }) {
@@ -133,7 +135,7 @@ export default function Currency({ onDark = false, className = '', variant = 'ba
       {open && (
         <div
           onKeyDown={onKeyDown}
-          className={`absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden z-100 transition duration-150 ease-out ${
+          className={`absolute top-full right-0 mt-2 ${variant === 'full' ? 'w-full origin-top' : 'w-72 max-w-[calc(100vw-2rem)] origin-top-right'} rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden z-100 transition duration-150 ease-out ${
             entered ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
           }`}
         >
@@ -147,7 +149,7 @@ export default function Currency({ onDark = false, className = '', variant = 'ba
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search country or currency"
                 aria-label="Search currencies"
-                className="w-full bg-transparent text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none"
+                className="w-full bg-transparent text-[13px] text-gray-800 placeholder:text-gray-300 focus:outline-none"
               />
               {search && (
                 <button

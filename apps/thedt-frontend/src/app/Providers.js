@@ -21,6 +21,8 @@ const LIGHT_HEADER_ROUTES = [
   '/terms-and-conditions',
 ];
 
+const BOOKING_ROUTES = ['/booking', '/hotel-booking', '/insurance-booking'];
+
 const LOGO_ALT = 'The Dummy Ticket AE Logo';
 const LOGO_SRC = '/logo-dark.png';
 const LOGO_SRC_ON_DARK = '/logo-light.png';
@@ -69,6 +71,7 @@ export default function Providers({ children }) {
   const pathname = usePathname();
   const isAdminRoute = pathname?.startsWith('/admin');
   const headerOnDark = !LIGHT_HEADER_ROUTES.some((route) => pathname?.startsWith(route));
+  const headerSpacer = BOOKING_ROUTES.some((route) => pathname?.startsWith(route));
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -99,7 +102,7 @@ export default function Providers({ children }) {
         <QueryClientProvider client={queryClient}>
           <TicketProvider>
             <InsuranceProvider maxStartDays={270}>
-              <AppLayout logoSrc={LOGO_SRC} logoSrcOnDark={LOGO_SRC_ON_DARK} brandName={BRAND_NAME} pages={flightItineraryPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} copyrightName="The Dummy Ticket AE">
+              <AppLayout logoSrc={LOGO_SRC} logoSrcOnDark={LOGO_SRC_ON_DARK} brandName={BRAND_NAME} pages={flightItineraryPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer} copyrightName="The Dummy Ticket AE">
                 <main>{children}</main>
               </AppLayout>
             </InsuranceProvider>
@@ -117,7 +120,7 @@ export default function Providers({ children }) {
       <QueryClientProvider client={queryClient}>
         <TicketProvider>
           <InsuranceProvider maxStartDays={270}>
-            <AppLayout logoSrc={LOGO_SRC} logoSrcOnDark={LOGO_SRC_ON_DARK} brandName={BRAND_NAME} pages={defaultPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} copyrightName="The Dummy Ticket AE">
+            <AppLayout logoSrc={LOGO_SRC} logoSrcOnDark={LOGO_SRC_ON_DARK} brandName={BRAND_NAME} pages={defaultPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer} copyrightName="The Dummy Ticket AE">
               <main>{children}</main>
             </AppLayout>
           </InsuranceProvider>

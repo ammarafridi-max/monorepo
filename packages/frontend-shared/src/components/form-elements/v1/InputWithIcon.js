@@ -13,7 +13,8 @@ export default function InputWithIcon({
       )}
       <input
         type={type}
-        className={`w-full bg-white text-sm text-gray-900 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 placeholder:text-gray-400 py-2.5 ${icon ? 'pl-11 pr-4' : 'px-4'}`}
+        data-field={icon ? 'icon' : 'plain'}
+        className={`w-full bg-white text-sm text-gray-900 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 placeholder:text-gray-300 py-2.5 ${icon ? 'pl-11 pr-4' : 'px-4'}`}
         {...props}
       />
     </div>

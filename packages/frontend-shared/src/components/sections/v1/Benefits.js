@@ -6,9 +6,11 @@ export default function Benefits({
   title = 'Why Choose Us?',
   subtitle = 'Trusted supplier based in Dubai',
   benefits,
+  sectionId = "benefits",
+  children,
 }) {
   return (
-    <PrimarySection className="py-section bg-gray-50/70" id="benefits">
+    <PrimarySection className="py-section bg-gray-50/70" id={sectionId}>
       <Container>
         <SectionTitle align="center" subtitle={subtitle} className="mb-10 md:mb-12">
           {title}
@@ -29,6 +31,7 @@ export default function Benefits({
             </div>
           ))}
         </div>
+        {children}
       </Container>
     </PrimarySection>
   );

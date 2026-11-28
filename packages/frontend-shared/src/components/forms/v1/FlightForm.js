@@ -14,8 +14,7 @@ import PhoneInput from '../../form-elements/v1/PhoneInput';
 import PrimaryButton from '../../ui/v1/PrimaryButton';
 import FieldError from '../../ui/v1/FieldError';
 import SegmentedRadioGroup from '../../form-elements/v1/SegmentedRadioGroup';
-import { Tooltip } from 'react-tooltip';
-import { FaInfo } from 'react-icons/fa';
+import { Baby, CalendarClock, CalendarRange, CheckCircle2, Mail, MessageSquareText, Phone, Send, TriangleAlert, User, Zap } from 'lucide-react';
 
 import { useDummyTicketPricing } from '../../../hooks/pricing/useDummyTicketPricing';
 import { trackAddToCart } from '../../../utils/analytics';
@@ -23,7 +22,7 @@ import { newEventKey, pixelLead } from '../../../utils/pixel';
 import { normalizePricingOptions } from '../../../utils/dummyTicketPricing';
 import { useCurrency } from '../../../contexts/CurrencyContext.js';
 import { normalizeAmount } from '../../../utils/currency';
-import { todayDateOnlyDubai, compareDateOnly } from '../../../utils/dates';
+import { todayDateOnlyDubai, compareDateOnly, addDaysDateOnly, formatDateShort } from '../../../utils/dates';
 
 const validityDays = (value) => parseInt(String(value), 10) || 0;
 
@@ -51,7 +50,7 @@ const FormRow = ({ children }) => (
   <div className="block lg:grid lg:grid-cols-2 lg:gap-2.5">{children}</div>
 );
 const FormItem = ({ children }) => (
-  <div className="w-full flex flex-col gap-1.5 mb-3 lg:mb-5">{children}</div>
+  <div className="w-full flex flex-col gap-1.5 mb-5">{children}</div>
 );
 
 export default function FlightForm() {
@@ -264,7 +263,7 @@ export default function FlightForm() {
     <form
       ref={formRef}
       noValidate
-      className="flex flex-col mt-2.5 p-6 lg:p-6.25 rounded-xl bg-gray-100"
+      className="flex flex-col mt-4 px-2 pt-5 pb-2 border-t border-gray-200 lg:mt-2.5 lg:p-6.25 lg:border-0 lg:rounded-xl lg:bg-gray-100 [&_[data-field]]:bg-transparent [&_[data-field]]:rounded-none [&_[data-field]]:border-0 [&_[data-field]]:border-b [&_[data-field]]:border-gray-400 [&_[data-field]]:py-2 [&_[data-field=plain]]:px-1 [&_[data-field]:focus]:ring-0 [&_[data-field]:focus]:border-primary-600 [&_textarea[data-field]]:bg-gray-100 [&_textarea[data-field]]:px-3 lg:[&_textarea[data-field]]:bg-white [&_textarea[data-field]]:rounded-lg"
       onSubmit={handleSubmit}
     >
       {passengers.length > 0 && (
@@ -297,6 +296,7 @@ export default function FlightForm() {
         deliveryDate={deliveryDate}
         setDeliveryDate={setDeliveryDate}
         departureDate={departureDate}
+        ticketValidity={ticketValidity}
         error={errors.deliveryDate}
       />
 
@@ -310,7 +310,8 @@ export default function FlightForm() {
       )}
 
       <PrimaryButton
-        className="w-full mt-5"
+        size="large"
+        className="w-full font-medium"
         disabled={isSavingDummyTicket || isLoadingPricing || pricingUnavailable}
       >
         {isSavingDummyTicket ? 'Processing...' : 'Review Your Information'}
@@ -337,8 +338,8 @@ function PassengerData({ passengers, updatePassengerData, errors }) {
         return (
           <FormItem key={index}>
             <div data-error-key={`passenger-${index}`} className="flex flex-col gap-1.5">
-            <Label htmlFor={`passenger-${index}-firstName`}>{label}</Label>
-            <div className="w-full flex gap-1.25">
+            <Label htmlFor={`passenger-${index}-firstName`} icon={passenger.type === 'Infant' ? <Baby /> : <User />}>{label}</Label>
+            <div className="w-full flex gap-2.5">
               <SelectTitle
                 ariaLabel={`${label} title`}
                 value={passenger.title}
@@ -383,14 +384,14 @@ function ContactDetails({ email, setEmail, phoneNumber, setPhoneNumber, errors }
     <FormRow>
       <FormItem>
         <div data-error-key="email" className="flex flex-col gap-1.5">
-          <Label htmlFor="email">Email Address</Label>
-          <Email email={email} onChange={(e) => setEmail(e.target.value)} />
+          <Label htmlFor="email" icon={<Mail />}>Email Address</Label>
+          <Email email={email} onChange={(e) => setEmail(e.target.value)} icon={null} />
           {errors.email && <FieldError>{errors.email}</FieldError>}
         </div>
       </FormItem>
       <FormItem>
         <div data-error-key="phone" className="flex flex-col gap-1.5">
-          <Label htmlFor="phone">Phone Number</Label>
+          <Label htmlFor="phone" icon={<Phone />}>Phone Number</Label>
           <PhoneInput value={phoneNumber} onChange={setPhoneNumber} inputId="phone" />
           {errors.phone && <FieldError>{errors.phone}</FieldError>}
         </div>
@@ -416,7 +417,7 @@ function TicketValidityOptions({
 
   return (
     <FormItem>
-      <Label>Choose Ticket Validity</Label>
+      <Label icon={<CalendarRange />}>Choose Ticket Validity</Label>
       <SegmentedRadioGroup
         name="ticketValidity"
         options={options}
@@ -425,25 +426,65 @@ function TicketValidityOptions({
         currencyCode={currencyCode}
       />
       {blocked.length > 0 && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-          You fly in {daysToDeparture} day{daysToDeparture === 1 ? '' : 's'}, so the{' '}
+        <p className="flex items-start gap-1.5 text-xs leading-5 text-amber-800">
+          <TriangleAlert size={14} className="mt-0.75 shrink-0" />
+          <span>You fly in {daysToDeparture} day{daysToDeparture === 1 ? '' : 's'}, so the{' '}
           {blocked.map((o) => o.label).join(' and ')} option
           {blocked.length === 1 ? '' : 's'} would outlast your flight and{' '}
-          {blocked.length === 1 ? 'is' : 'are'} not available.
+          {blocked.length === 1 ? 'is' : 'are'} not available.</span>
         </p>
       )}
       {shortNotice && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-          Your departure is within 30 days, so we cannot guarantee a 14 day reservation on this
-          flight. We will book the best option available for the validity you choose.
+        <p className="flex items-start gap-1.5 text-xs leading-5 text-amber-800">
+          <TriangleAlert size={14} className="mt-0.75 shrink-0" />
+          <span>
+            Your departure is within 30 days, so we cannot guarantee a 14 day reservation on this
+            flight. We will book the best option available for the validity you choose.
+          </span>
         </p>
       )}
     </FormItem>
   );
 }
 
-const DELIVERY_TOOLTIP =
-  'Your validity period starts when the ticket is delivered. Choose now and it starts today. Choose a later date and it starts on that date.';
+function DeliveryOption({ name, checked, onChange, icon, title, text, children }) {
+  return (
+    <label
+      className={`flex flex-col gap-2 rounded-xl border-2 p-3.5 cursor-pointer transition-colors ${
+        checked ? 'border-primary-500 bg-primary-50' : 'border-gray-200 bg-white hover:border-gray-300'
+      }`}
+    >
+      <span className="flex items-start gap-3">
+        <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+        <span
+          className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border-2 ${
+            checked ? 'border-primary-600' : 'border-gray-300'
+          }`}
+        >
+          {checked && <span className="h-2 w-2 rounded-full bg-primary-600" />}
+        </span>
+        <span className="flex flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-[15px] font-semibold text-gray-900">
+            <span className="text-primary-600 [&>svg]:size-4">{icon}</span>
+            {title}
+          </span>
+          <span className="text-[13px] leading-5 text-gray-600">{text}</span>
+        </span>
+      </span>
+      {checked && children}
+    </label>
+  );
+}
+
+function validityWindow({ receiveNow, deliveryDate, ticketValidity, departureDate }) {
+  const start = receiveNow ? todayDateOnlyDubai() : deliveryDate;
+  const days = validityDays(ticketValidity);
+  if (!start || !days) return null;
+  const fullEnd = addDaysDateOnly(start, days);
+  const coversFlight = departureDate ? compareDateOnly(departureDate, fullEnd) <= 0 : null;
+  const end = coversFlight ? departureDate : fullEnd;
+  return { start, end, coversFlight };
+}
 
 function TicketDelivery({
   receiveNow,
@@ -451,57 +492,41 @@ function TicketDelivery({
   setReceiveNow,
   setDeliveryDate,
   departureDate,
+  ticketValidity,
   error,
 }) {
+  const window = validityWindow({ receiveNow, deliveryDate, ticketValidity, departureDate });
+  const days = validityDays(ticketValidity);
+
+  function chooseLater() {
+    setReceiveNow(false);
+    if (deliveryDate || !departureDate || !days) return;
+    const latestStart = addDaysDateOnly(departureDate, -days);
+    const today = todayDateOnlyDubai();
+    setDeliveryDate(compareDateOnly(latestStart, today) > 0 ? latestStart : today);
+  }
+
   return (
-    <FormRow>
-      <FormItem>
-        <div className="flex items-center gap-1.5">
-          <Label>Ticket Delivery Type</Label>
-          <span
-            data-tooltip-id="delivery-tooltip"
-            data-tooltip-content={DELIVERY_TOOLTIP}
-            aria-label={DELIVERY_TOOLTIP}
-            className="w-4 h-4 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center cursor-pointer transition-colors shrink-0"
-          >
-            <FaInfo className="text-gray-500" style={{ fontSize: '8px' }} />
-          </span>
-          <Tooltip
-            id="delivery-tooltip"
-            place="top"
-            style={{
-              maxWidth: '220px',
-              fontSize: '12px',
-              lineHeight: '1.5',
-              borderRadius: '8px',
-            }}
-          />
-        </div>
-        <div>
-          <label className="block font-light text-[14.5px] cursor-pointer">
-            <input
-              type="radio"
-              name="ticketDelivery"
-              checked={receiveNow}
-              onChange={() => setReceiveNow(true)}
-            />{' '}
-            <span className="ml-3">I need it now</span>
-          </label>
-          <label className="block font-light text-[14.5px] cursor-pointer">
-            <input
-              type="radio"
-              name="ticketDelivery"
-              checked={!receiveNow}
-              onChange={() => setReceiveNow(false)}
-            />{' '}
-            <span className="ml-3">I need it on a later date</span>
-          </label>
-        </div>
-      </FormItem>
-      {!receiveNow && (
-        <FormItem>
-          <div data-error-key="deliveryDate" className="flex flex-col gap-1.5">
-            <Label>Deliver Ticket On</Label>
+    <FormItem>
+      <Label icon={<Send />}>Ticket Delivery</Label>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <DeliveryOption
+          name="ticketDelivery"
+          checked={receiveNow}
+          onChange={() => setReceiveNow(true)}
+          icon={<Zap />}
+          title="Send it now"
+          text="Arrives by email in minutes. Validity starts today."
+        />
+        <DeliveryOption
+          name="ticketDelivery"
+          checked={!receiveNow}
+          onChange={chooseLater}
+          icon={<CalendarClock />}
+          title="Send it on a date"
+          text="Pick when it should land. Validity starts that day."
+        >
+          <div data-error-key="deliveryDate" className="flex flex-col gap-1.5 pl-7.5">
             <DatePicker
               value={deliveryDate}
               onChange={setDeliveryDate}
@@ -512,16 +537,36 @@ function TicketDelivery({
             />
             {error && <FieldError>{error}</FieldError>}
           </div>
-        </FormItem>
+        </DeliveryOption>
+      </div>
+      {window && (
+        <p
+          className={`flex items-start gap-1.5 text-xs leading-5 ${
+            window.coversFlight === false ? 'text-amber-800' : 'text-green-700'
+          }`}
+        >
+          {window.coversFlight === false ? (
+            <TriangleAlert size={14} className="mt-0.75 shrink-0" />
+          ) : (
+            <CheckCircle2 size={14} className="mt-0.75 shrink-0" />
+          )}
+          <span>
+            {window.coversFlight
+              ? `Your ticket will be valid from ${formatDateShort(window.start)} until your flight on ${formatDateShort(window.end)}.`
+              : window.coversFlight === false
+                ? `Your ticket will be valid from ${formatDateShort(window.start)} to ${formatDateShort(window.end)}, which ends before your ${formatDateShort(departureDate)} flight.`
+                : `Your ticket will be valid from ${formatDateShort(window.start)} to ${formatDateShort(window.end)}.`}
+          </span>
+        </p>
       )}
-    </FormRow>
+    </FormItem>
   );
 }
 
 function Message({ message, setMessage }) {
   return (
     <FormItem>
-      <Label optional>Special Requests</Label>
+      <Label optional icon={<MessageSquareText />}>Special Requests</Label>
       <TextArea value={message} onChange={(e) => setMessage(e.target.value)} />
     </FormItem>
   );

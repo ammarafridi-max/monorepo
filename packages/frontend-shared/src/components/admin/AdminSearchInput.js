@@ -19,7 +19,7 @@ export default function AdminSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full pl-7 ${value ? 'pr-7' : 'pr-2'} py-1.5 text-sm bg-transparent text-gray-900 border-0 rounded-none focus:outline-none placeholder:text-gray-500`}
+        className={`w-full pl-7 ${value ? 'pr-7' : 'pr-2'} py-1.5 text-sm bg-transparent text-gray-900 border-0 rounded-none focus:outline-none placeholder:text-gray-300`}
       />
       {value && (
         <button

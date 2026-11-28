@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOutsideClick } from '../../../hooks/general/useOutsideClick';
 import { defaultPages as travlDefaultPages } from './Navigation';
 import { HiOutlineEnvelope, HiOutlineXMark } from 'react-icons/hi2';
@@ -13,16 +13,40 @@ import Container from './Container';
 import Currency from '../Currency';
 import BrandMark from './BrandMark';
 
-export default function MobileNavigation({ pages = travlDefaultPages, logoAlt = 'Logo', onDark = false, logoSrc, logoSrcOnDark, brandName }) {
+export default function MobileNavigation({ pages = travlDefaultPages, logoAlt = 'Logo', onDark = false, logoSrc, logoSrcOnDark, brandName, inFlow = false, menuDescription = "Find tickets, insurance, and support.", menuHeader = false }) {
   const pathname = usePathname();
   const wrapperRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openIndex, setOpenIndex] = useState(null);
+  const [rendered, setRendered] = useState(false);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    if (menuOpen) {
+      setRendered(true);
+      return undefined;
+    }
+    setEntered(false);
+    const timer = setTimeout(() => setRendered(false), 250);
+    return () => clearTimeout(timer);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!rendered || !menuOpen) return undefined;
+    let inner;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      if (inner) cancelAnimationFrame(inner);
+    };
+  }, [rendered, menuOpen]);
 
   useOutsideClick(wrapperRef, () => setMenuOpen(false));
 
   return (
-    <nav className="block lg:hidden absolute top-0 left-0 right-0 z-9999 bg-transparent py-3">
+    <nav className={`block lg:hidden z-9999 bg-transparent py-3 ${inFlow ? "relative" : "absolute top-0 left-0 right-0"}`}>
       <Container className="flex justify-between items-center">
         {brandName ? (
           <BrandMark
@@ -63,26 +87,28 @@ export default function MobileNavigation({ pages = travlDefaultPages, logoAlt = 
         </button>
       </Container>
 
-      {menuOpen && (
+      {rendered && (
         <>
-          <div className="fixed inset-0 bg-black/60 z-9998" />
+          <div className={`fixed inset-0 bg-black/60 z-9998 transition-opacity duration-250 ease-out ${entered ? 'opacity-100' : 'opacity-0'}`} />
           <div className="fixed inset-0 z-9999 flex">
             <div
               ref={wrapperRef}
-              className="w-[82%] max-w-[360px] h-dvh overflow-y-auto overscroll-contain bg-white shadow-2xl border-r border-gray-200 px-5 pt-5 pb-8"
+              className={`w-[88%] max-w-[400px] h-dvh overflow-y-auto overscroll-contain bg-white shadow-2xl border-r border-gray-200 px-5 pt-5 pb-8 transition-transform duration-250 ease-out ${entered ? 'translate-x-0' : '-translate-x-full'}`}
             >
               <div className="mb-5 pb-4 border-b border-gray-100">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-primary-600 font-semibold">
-                      Menu
-                    </p>
-                    <p className="text-sm text-gray-500 mt-1">
-                      Find tickets, insurance, and support.
-                    </p>
+                {menuHeader ? (
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.14em] text-primary-600 font-semibold">
+                        Menu
+                      </p>
+                      {menuDescription && <p className="text-sm text-gray-500 mt-1">{menuDescription}</p>}
+                    </div>
+                    <Currency />
                   </div>
-                  <Currency />
-                </div>
+                ) : (
+                  <Currency variant="full" className="w-full" />
+                )}
               </div>
 
               {pages.map((page, i) => {

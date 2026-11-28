@@ -13,7 +13,7 @@ const HOTEL_STEPS = [
 
 export default function HotelLayout({ children }) {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50 text-gray-900 font-sans mt-17 lg:mt-20">
+    <div className="flex flex-col min-h-screen bg-gray-50 text-gray-900 font-sans">
       <div className="bg-white border-b border-gray-200 shadow-sm">
         <StepperDesktop />
         <BookingStepperMobile steps={HOTEL_STEPS} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useOutsideClick } from '../../../hooks/general/useOutsideClick';
 
 export default function SelectTitle({ value, onChange, className = '', placeholder = 'Title', ariaLabel = 'Title' }) {
@@ -19,14 +20,15 @@ export default function SelectTitle({ value, onChange, className = '', placehold
   const isEmpty = !value;
 
   return (
-    <div className={`relative bg-white rounded-xl cursor-pointer ${className}`}>
+    <div className={`relative cursor-pointer ${className}`}>
       <div
         role="button"
         tabIndex={0}
         aria-haspopup="listbox"
         aria-expanded={showTitles}
         aria-label={ariaLabel}
-        className="flex items-center text-sm text-left px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500"
+        data-field="plain"
+        className="flex items-center justify-between gap-2 text-sm text-left px-4 py-2.5 bg-white rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500"
         onClick={() => setShowTitles(!showTitles)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -36,9 +38,10 @@ export default function SelectTitle({ value, onChange, className = '', placehold
           if (e.key === 'Escape') setShowTitles(false);
         }}
       >
-        <span className={isEmpty ? 'text-gray-400' : 'text-gray-900'}>
+        <span className={isEmpty ? 'text-gray-300' : 'text-gray-900'}>
           {isEmpty ? placeholder : value}
         </span>
+        <ChevronDown size={15} className={`text-gray-400 shrink-0 transition-transform ${showTitles ? 'rotate-180' : ''}`} />
       </div>
 
       {showTitles && (

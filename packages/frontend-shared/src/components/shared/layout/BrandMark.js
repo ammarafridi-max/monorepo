@@ -17,7 +17,7 @@ export default function BrandMark({
 
   return (
     <Link href={href} className={`flex items-center gap-2 no-underline ${className}`}>
-      <Image
+      {src && <Image
         src={src}
         alt={altText}
         title={altText}
@@ -26,7 +26,7 @@ export default function BrandMark({
         priority={priority}
         className="rounded-full object-contain shrink-0"
         style={{ width: size, height: size }}
-      />
+      />}
       <span
         className={`font-outfit font-semibold tracking-tight whitespace-nowrap text-[15px] md:text-base ${
           onDark ? 'text-white' : 'text-primary-700'

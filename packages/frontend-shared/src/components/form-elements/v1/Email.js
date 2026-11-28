@@ -3,7 +3,7 @@
 import { FaEnvelope } from 'react-icons/fa';
 import InputWithIcon from './InputWithIcon';
 
-export default function Email({ email, onChange }) {
+export default function Email({ email, onChange, icon = <FaEnvelope /> }) {
   return (
     <InputWithIcon
       type="email"
@@ -13,7 +13,7 @@ export default function Email({ email, onChange }) {
       name="email"
       id="email"
       autoComplete="on"
-      icon={<FaEnvelope />}
+      icon={icon}
       placeholder="Enter email address"
     />
   );

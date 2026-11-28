@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+import { scrollFieldIntoView } from '../../../utils/scrollFieldIntoView.js';
 
 const MONTHS = [
   'January','February','March','April','May','June',
@@ -77,7 +78,8 @@ export default function DatePicker({
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
-  function openPicker() {
+  function openPicker(e) {
+    scrollFieldIntoView(e?.currentTarget);
     const base = selected || minD || new Date();
     setViewYear(base.getFullYear());
     setViewMonth(base.getMonth());
@@ -158,12 +160,13 @@ export default function DatePicker({
       <button
         ref={inputRef}
         type="button"
+        data-field="plain"
         onClick={openPicker}
         aria-invalid={error ? 'true' : undefined}
         className={`flex items-center justify-between gap-2 text-left ${inputCls}`}
         suppressHydrationWarning
       >
-        <span suppressHydrationWarning>{selected ? formatDisplay(selected) : placeholder}</span>
+        <span suppressHydrationWarning className={selected ? undefined : 'text-gray-300'}>{selected ? formatDisplay(selected) : placeholder}</span>
         <CalendarDays size={15} className="text-gray-400 shrink-0" />
       </button>
 

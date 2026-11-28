@@ -674,6 +674,49 @@ importers:
         specifier: ^9.0.2
         version: 9.4.1(socks@2.8.9)
 
+  apps/onward365-frontend:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: ^5.95.2
+        version: 5.99.2(react@19.2.5)
+      '@travel-suite/config':
+        specifier: workspace:*
+        version: link:../../packages/shared/config
+      '@travel-suite/frontend-shared':
+        specifier: workspace:*
+        version: link:../../packages/frontend-shared
+      '@travel-suite/utils':
+        specifier: workspace:*
+        version: link:../../packages/shared/utils
+      lucide-react:
+        specifier: ^0.511.0
+        version: 0.511.0(react@19.2.5)
+      next:
+        specifier: 16.3.0
+        version: 16.3.0(@babel/core@7.29.0)(@opentelemetry/api@1.9.1)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+      react:
+        specifier: 19.2.5
+        version: 19.2.5
+      react-dom:
+        specifier: 19.2.5
+        version: 19.2.5(react@19.2.5)
+      react-hot-toast:
+        specifier: ^2.6.0
+        version: 2.6.0(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+      react-icons:
+        specifier: ^5.6.0
+        version: 5.6.0(react@19.2.5)
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4
+        version: 4.2.2
+      eslint:
+        specifier: ^9
+        version: 9.39.4(jiti@2.6.1)
+      tailwindcss:
+        specifier: ^4
+        version: 4.2.2
+
   apps/picturesk-backend:
     dependencies:
       '@sentry/node':

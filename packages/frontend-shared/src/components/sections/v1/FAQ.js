@@ -8,6 +8,8 @@ export default function FAQ({
   title = 'Frequently Asked Questions',
   subtitle = 'Common questions answered',
   faqs,
+  faqHref = "/faq",
+  faqLinkLabel = "Read all FAQs",
 }) {
   return (
     <PrimarySection id="faq" className="py-section">
@@ -27,10 +29,10 @@ export default function FAQ({
         <p className="mt-8 text-center text-[15px] text-gray-600">
           Still have questions?{' '}
           <Link
-            href="/faq"
+            href={faqHref}
             className="text-primary-700 font-medium hover:underline"
           >
-            Read all FAQs
+            {faqLinkLabel}
           </Link>
         </p>
       </Container>

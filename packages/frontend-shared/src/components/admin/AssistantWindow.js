@@ -456,7 +456,7 @@ export default function AssistantWindow({ open, onClose, nav, meta }) {
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Ask about orders, revenue, customers, or where to find a page"
-                  className="max-h-40 flex-1 resize-none bg-transparent px-1.5 py-1 text-[13px] text-gray-900 placeholder:text-gray-400 focus:outline-none"
+                  className="max-h-40 flex-1 resize-none bg-transparent px-1.5 py-1 text-[13px] text-gray-900 placeholder:text-gray-300 focus:outline-none"
                 />
 
                 {streaming ? (

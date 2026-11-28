@@ -13,7 +13,7 @@ import { getOrRegisterModel } from '@travel-suite/utils/model';
 import { logger } from '@travel-suite/utils';
 
 
-export function createTicketsRouter({ db, auth, stripe, paypal, notifications, frontendUrl, AffiliateModel, brevo, reviewListId, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, audienceRecipient = null, brandName = 'Dummy ticket', airlineRules = null, fulfillmentEnvironment = null }) {
+export function createTicketsRouter({ db, auth, stripe, paypal, notifications, frontendUrl, AffiliateModel, brevo, reviewListId, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, audienceRecipient = null, brandName = 'Dummy ticket', airlineRules = null, fulfillmentEnvironment = null, defaultPriceBook }) {
   if (!AffiliateModel) {
     throw new Error('createTicketsRouter requires AffiliateModel: pass the Affiliate model registered from @travel-suite/affiliates');
   }
@@ -23,8 +23,8 @@ export function createTicketsRouter({ db, auth, stripe, paypal, notifications, f
   const TicketPricing = getOrRegisterModel(db, 'dummy-ticket-pricing', TicketPricingSchema);
   const Currency = getOrRegisterModel(db, 'currency', CurrencySchema);
 
-  const currencyService = createCurrencyConversionService({ Currency });
-  const pricingService = createPricingService({ TicketPricing, Currency, conversionService: currencyService });
+  const currencyService = createCurrencyConversionService({ Currency, fallbackBaseCode: defaultPriceBook?.currency });
+  const pricingService = createPricingService({ TicketPricing, Currency, conversionService: currencyService, defaultPriceBook });
 
   const paidOrderBus = createPaidOrderBus();
 

@@ -139,11 +139,11 @@ export default function PhoneInput({ value, onChange, required, inputId, default
     <div className="flex gap-0 relative" ref={dropdownRef}>
       <button
         type="button"
+        data-field="plain"
         onClick={() => setOpen((p) => !p)}
         className="flex items-center gap-1.5 px-3 py-2.5 bg-white border border-gray-200 border-r-0 rounded-l-xl text-sm text-gray-700 hover:bg-gray-50 transition-colors shrink-0 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:z-10"
       >
-        <Flag code={selected.code} />
-        <span className="font-medium text-gray-600 text-xs">
+        <span className="font-medium text-gray-600 text-sm">
           {selected.dial}
         </span>
         <ChevronDown
@@ -161,6 +161,7 @@ export default function PhoneInput({ value, onChange, required, inputId, default
         placeholder="50 123 4567"
         value={value?.digits ?? ''}
         onChange={handleDigits}
+        data-field="plain"
         className="flex-1 min-w-0 border border-gray-200 rounded-r-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:z-10 placeholder:text-gray-300"
       />
 
@@ -175,7 +176,7 @@ export default function PhoneInput({ value, onChange, required, inputId, default
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search country or code…"
-                className="flex-1 bg-transparent text-sm text-gray-700 focus:outline-none placeholder:text-gray-400"
+                className="flex-1 bg-transparent text-sm text-gray-700 focus:outline-none placeholder:text-gray-300"
               />
               {query && (
                 <button type="button" onClick={() => setQuery('')}>

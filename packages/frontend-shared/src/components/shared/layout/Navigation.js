@@ -31,11 +31,11 @@ export const defaultPages = [
 
 ];
 
-export default function Navigation({ pages = defaultPages, logoAlt = 'Logo', onDark = false, logoSrc, logoSrcOnDark, brandName }) {
+export default function Navigation({ pages = defaultPages, logoAlt = 'Logo', onDark = false, logoSrc, logoSrcOnDark, brandName, inFlow = false }) {
   const pathname = usePathname();
 
   return (
-    <header className="hidden lg:block absolute top-0 left-0 right-0 z-50 bg-transparent">
+    <header className={`hidden lg:block z-50 bg-transparent ${inFlow ? "relative" : "absolute top-0 left-0 right-0"}`}>
       <Container>
         <nav className="relative flex items-center justify-between py-3 font-outfit">
           {brandName ? (

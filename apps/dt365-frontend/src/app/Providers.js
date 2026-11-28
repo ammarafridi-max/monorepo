@@ -24,6 +24,8 @@ const LIGHT_HEADER_ROUTES = [
   '/terms-and-conditions',
 ];
 
+const BOOKING_ROUTES = ['/booking', '/hotel-booking', '/insurance-booking'];
+
 const LOGO_ALT = 'DT365 Logo';
 const LOGO_SRC = '/logo-icon.png';
 const BRAND_NAME = 'Dummy Ticket 365';
@@ -112,6 +114,7 @@ export default function Providers({ children }) {
   const isAdminRoute = pathname?.startsWith('/admin');
   const defaultCurrency = localeCurrency(pathname);
   const headerOnDark = !LIGHT_HEADER_ROUTES.some((route) => pathname?.startsWith(route));
+  const headerSpacer = BOOKING_ROUTES.some((route) => pathname?.startsWith(route));
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -144,7 +147,7 @@ export default function Providers({ children }) {
             <TicketProvider>
             <HotelProvider>
                 <InsuranceProvider>
-                  <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={flightItineraryPages} footerLinkGroups={footerLinkGroups} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark}>
+                  <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={flightItineraryPages} footerLinkGroups={footerLinkGroups} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer}>
                     <main>{children}</main>
                   </AppLayout>
                 </InsuranceProvider>
@@ -165,7 +168,7 @@ export default function Providers({ children }) {
           <TicketProvider>
             <HotelProvider>
               <InsuranceProvider>
-                <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={defaultPages} footerLinkGroups={footerLinkGroups} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark}>
+                <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={defaultPages} footerLinkGroups={footerLinkGroups} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer}>
                   <main>{children}</main>
                 </AppLayout>
               </InsuranceProvider>

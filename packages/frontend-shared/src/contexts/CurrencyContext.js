@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { useGetCurrencies } from '../hooks/currencies/useGetCurrencies.js';
 import { guessVisitorCurrency } from '../utils/geoCurrency.js';
 
+const EMPTY_CURRENCIES = [];
 const SELECTED_CURRENCY_KEY = 'selectedCurrencyCode';
 
 export const CurrencyContext = createContext(null);
@@ -21,8 +22,10 @@ export function CurrencyProvider({
   children,
   defaultCode,
   detectCurrency = false,
+  fallbackCurrencies = EMPTY_CURRENCIES,
 }) {
-  const { currencies: apiCurrencies = [] } = useGetCurrencies();
+  const { currencies } = useGetCurrencies();
+  const apiCurrencies = currencies?.length ? currencies : fallbackCurrencies;
   const [selectedCurrencyCode, setSelectedCurrencyCode] = useState(null);
   const chosenCodeRef = useRef(null);
   const detectedCode = useMemo(

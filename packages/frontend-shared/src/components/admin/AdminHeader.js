@@ -170,7 +170,7 @@ function GlobalSearch({ categories, useSearchResults, placeholder }) {
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => { if (searched) setOpen(true); }}
           placeholder={placeholder}
-          className="w-full h-9 pl-7 pr-7 bg-transparent text-sm text-gray-900 placeholder:text-gray-500 border-0 rounded-none focus:outline-none"
+          className="w-full h-9 pl-7 pr-7 bg-transparent text-sm text-gray-900 placeholder:text-gray-300 border-0 rounded-none focus:outline-none"
         />
 
         <div className="absolute right-1 top-1/2 -translate-y-1/2">

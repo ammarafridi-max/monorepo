@@ -55,7 +55,7 @@ export default function SelectDate({
           </label>
           <input
             readOnly
-            className="bg-transparent border-0 outline-none w-full text-[15.5px] font-light text-primary-900 placeholder:text-primary-300 cursor-pointer"
+            className="bg-transparent border-0 outline-none w-full text-[15.5px] font-light text-primary-900 placeholder:text-gray-300 cursor-pointer"
             placeholder={placeholder}
             value={date ? format(new Date(date), 'dd LLLL yyyy') : ''}
           />

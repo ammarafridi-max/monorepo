@@ -20,6 +20,8 @@ const LIGHT_HEADER_ROUTES = [
   '/terms-and-conditions',
 ];
 
+const BOOKING_ROUTES = ['/booking', '/hotel-booking', '/insurance-booking'];
+
 const LOGO_ALT = 'MDT Logo';
 const LOGO_SRC = '/logo-icon.png';
 const BRAND_NAME = 'My Dummy Ticket';
@@ -65,6 +67,7 @@ export default function Providers({ children }) {
   const pathname = usePathname();
   const isAdminRoute = pathname?.startsWith('/admin');
   const headerOnDark = !LIGHT_HEADER_ROUTES.some((route) => pathname?.startsWith(route));
+  const headerSpacer = BOOKING_ROUTES.some((route) => pathname?.startsWith(route));
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -95,7 +98,7 @@ export default function Providers({ children }) {
         <QueryClientProvider client={queryClient}>
           <TicketProvider>
             <InsuranceProvider maxStartDays={270}>
-              <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={flightItineraryPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} copyrightName="My Dummy Ticket">
+              <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={flightItineraryPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer} copyrightName="My Dummy Ticket">
                 <main>{children}</main>
               </AppLayout>
             </InsuranceProvider>
@@ -112,7 +115,7 @@ export default function Providers({ children }) {
       <QueryClientProvider client={queryClient}>
         <TicketProvider>
           <InsuranceProvider maxStartDays={270}>
-            <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={defaultPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} copyrightName="My Dummy Ticket">
+            <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={defaultPages} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer} copyrightName="My Dummy Ticket">
               <main>{children}</main>
             </AppLayout>
           </InsuranceProvider>

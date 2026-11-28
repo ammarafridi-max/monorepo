@@ -104,7 +104,7 @@ export default function CountryPicker({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search country…"
-                className="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-300 focus:outline-none"
               />
               {query && (
                 <button type="button" onClick={() => setQuery('')} aria-label="Clear search">

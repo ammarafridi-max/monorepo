@@ -62,7 +62,7 @@ export default function SelectTime({
             id={inputId}
             readOnly
             tabIndex={-1}
-            className="bg-transparent border-0 outline-none w-full text-[15.5px] font-light text-primary-900 placeholder:text-primary-300 cursor-pointer pointer-events-none"
+            className="bg-transparent border-0 outline-none w-full text-[15.5px] font-light text-primary-900 placeholder:text-gray-300 cursor-pointer pointer-events-none"
             placeholder={placeholder}
             value={time}
           />

@@ -28,6 +28,9 @@ export default function QuickAnswer({
   tiers,
   tiersLabel = 'How long it stays live',
   faqHref = '#faq',
+  linkLabel = 'Read the full FAQ',
+  sectionId,
+  eyebrow = 'Quick answer',
 }) {
   const split = splitVerdict(answer);
   const verdict = verdictProp ?? split.verdict;
@@ -35,14 +38,14 @@ export default function QuickAnswer({
   const hasTiers = Array.isArray(tiers) && tiers.length > 0;
 
   return (
-    <PrimarySection className="py-12 md:py-16 bg-white">
+    <PrimarySection id={sectionId} className="py-12 md:py-16 bg-white">
       <Container>
-        <div className="flex items-center gap-2.5 mb-5">
+        {eyebrow && <div className="flex items-center gap-2.5 mb-5">
           <span className="w-5 h-[3px] rounded-sm bg-accent-500" aria-hidden="true" />
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-500">
-            Quick answer
+            {eyebrow}
           </span>
-        </div>
+        </div>}
 
         <div className="flex flex-col lg:flex-row lg:items-start gap-8 lg:gap-14">
           <div className="grow max-w-[700px]">
@@ -81,7 +84,7 @@ export default function QuickAnswer({
                 href={faqHref}
                 className="mt-5 inline-flex items-center justify-center lg:justify-start gap-1.5 w-full lg:w-auto min-h-[48px] lg:min-h-0 rounded-xl lg:rounded-none border border-primary-100 lg:border-0 bg-primary-50/50 lg:bg-transparent text-[15px] lg:text-sm font-semibold text-primary-600 hover:text-primary-700 transition-colors"
               >
-                Read the full FAQ
+                {linkLabel}
                 <svg
                   width="14"
                   height="14"

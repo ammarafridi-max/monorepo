@@ -143,7 +143,7 @@ export default function SearchLocations({
               setQuery(e.target.value);
               setShow(true);
             }}
-            className="bg-transparent border-0 focus:outline-none text-[15px] font-normal text-gray-900 placeholder:text-gray-400 placeholder:font-extralight cursor-pointer"
+            className="bg-transparent border-0 focus:outline-none text-[15px] font-normal text-gray-900 placeholder:text-gray-300 placeholder:font-extralight cursor-pointer"
           />
         </div>
       </div>

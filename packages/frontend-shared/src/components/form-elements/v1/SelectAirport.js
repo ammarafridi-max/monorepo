@@ -6,6 +6,7 @@ import { useAirports } from '../../../hooks/airports/useAirports';
 import { useOutsideClick } from '../../../hooks/general/useOutsideClick';
 import { useDebounce } from '../../../hooks/general/useDebounce';
 import { COUNTRY_BY_CODE } from '../../../data/countries.js';
+import { scrollFieldIntoView } from '../../../utils/scrollFieldIntoView.js';
 
 export default function SelectAirport({ value, onChange, id, icon, error, inputRef }) {
   const [query, setQuery] = useState(value || '');
@@ -52,9 +53,10 @@ export default function SelectAirport({ value, onChange, id, icon, error, inputR
     onChange(display);
   }
 
-  function handleClick() {
+  function handleClick(e) {
     if (typeof value === 'string' && value.length > 0) setQuery('');
     setIsOpen(true);
+    scrollFieldIntoView(e?.currentTarget);
   }
 
   function handleKeyDown(e) {
@@ -118,7 +120,7 @@ export default function SelectAirport({ value, onChange, id, icon, error, inputR
           aria-activedescendant={
             isOpen && activeIndex >= 0 ? `${fieldId}-option-${activeIndex}` : undefined
           }
-          className={`${error ? 'border border-red-600' : 'border border-gray-200'} rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 w-full placeholder:text-gray-400 pr-10`}
+          className={`${error ? 'border border-red-600' : 'border border-gray-200'} rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 w-full placeholder:text-gray-300 pr-10`}
         />
         <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400">
           {isBusy && isOpen ? <Loader2 size={17} className="animate-spin" /> : icon}

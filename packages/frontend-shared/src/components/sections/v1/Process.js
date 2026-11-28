@@ -22,9 +22,10 @@ export default function Process({
   subtitle = 'How it Works',
   keyword = 'flight reservation',
   steps = stepsTemplate,
+  sectionId = "process",
 }) {
   return (
-    <PrimarySection className="py-section" id="process">
+    <PrimarySection className="py-section" id={sectionId}>
       <Container>
         <SectionTitle
           align="center"

@@ -17,7 +17,7 @@ const MAX_PASSENGERS = 9;
 const CARD_CLASS =
   'm-0 py-7 px-4 md:p-6 rounded-2xl shadow-[0px_0px_10px_0px_rgba(0,0,0,0.1)] bg-white flex flex-col gap-4';
 
-export default function TicketForm({ card = true }) {
+export default function TicketForm({ card = true, editMode = false, onSubmitted }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errors, setErrors] = useState({});
@@ -26,22 +26,29 @@ export default function TicketForm({ card = true }) {
   const departureRef = useRef(null);
   const returnRef = useRef(null);
 
-  const {
-    type,
-    from,
-    to,
-    departureDate,
-    returnDate,
-    quantity,
-    setType,
-    setFrom,
-    setTo,
-    setDepartureDate,
-    setReturnDate,
-    setQuantity,
-  } = useContext(TicketContext);
+  const ticket = useContext(TicketContext);
+  const [draft, setDraft] = useState(() => pickSearch(ticket));
+  const { type, from, to, departureDate, returnDate, quantity } = editMode ? draft : ticket;
+
+  const setters = {
+    type: ticket.setType,
+    from: ticket.setFrom,
+    to: ticket.setTo,
+    departureDate: ticket.setDepartureDate,
+    returnDate: ticket.setReturnDate,
+    quantity: ticket.setQuantity,
+  };
+
+  function update(field, value) {
+    if (editMode) setDraft((prev) => ({ ...prev, [field]: value }));
+    else setters[field](value);
+  }
 
   const totalPassengers = quantity.adults + quantity.children + quantity.infants;
+  const snapshot = JSON.stringify({ type, from, to, departureDate, returnDate, quantity });
+  const initialSnapshot = useRef(snapshot);
+  const isDirty = snapshot !== initialSnapshot.current;
+  const submitLabel = isPending ? 'Searching…' : editMode && isDirty ? 'Update' : 'Search Flights →';
 
   function buildErrors() {
     const next = {};
@@ -86,16 +93,10 @@ export default function TicketForm({ card = true }) {
   }
 
   function handleFieldChange(field, value) {
-    if (field === 'type') setType(value);
-    if (field === 'from') setFrom(value);
-    if (field === 'to') setTo(value);
-    if (field === 'returnDate') setReturnDate(value);
-    if (field === 'departureDate') {
-      setDepartureDate(value);
-      if (value && returnDate && compareDateOnly(returnDate, value) < 0) {
-        setReturnDate('');
-        clearError('returnDate');
-      }
+    update(field, value);
+    if (field === 'departureDate' && value && returnDate && compareDateOnly(returnDate, value) < 0) {
+      update('returnDate', '');
+      clearError('returnDate');
     }
     if (value && errors[field]) clearError(field);
   }
@@ -123,7 +124,7 @@ export default function TicketForm({ card = true }) {
       return;
     }
 
-    setQuantity(updatedQuantity);
+    update('quantity', updatedQuantity);
   }
 
   const handleFormSubmit = e => {
@@ -143,6 +144,10 @@ export default function TicketForm({ card = true }) {
       returnDate,
       quantity,
     });
+    if (editMode) {
+      Object.entries(draft).forEach(([field, value]) => setters[field](value));
+    }
+    onSubmitted?.();
     startTransition(() => {
       router.push('/booking/select-flights');
     });
@@ -289,11 +294,15 @@ export default function TicketForm({ card = true }) {
         disabled={isPending}
         className="w-full bg-primary-700 hover:bg-primary-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold py-3.5 rounded-xl text-center transition-colors"
       >
-        {isPending ? 'Searching…' : 'Search Flights →'}
+        {submitLabel}
       </button>
     </form>
   );
 }
+
+const pickSearch = ({ type, from, to, departureDate, returnDate, quantity }) => ({
+  type, from, to, departureDate, returnDate, quantity,
+});
 
 const PASSENGER_CATEGORIES = [
   { label: 'Adults', ageRange: '(12+)', field: 'adults', min: 1 },

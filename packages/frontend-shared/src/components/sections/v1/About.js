@@ -96,7 +96,7 @@ function Gallery() {
 }
 
 const IconWithText = ({ icon, title, description }) => (
-  <div className="grid grid-cols-[auto_1fr] gap-4 items-center mt-6 rounded-2xl bg-white">
+  <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-3 sm:gap-4 sm:items-center mt-6 rounded-2xl bg-white">
     <div className="w-[40px] h-[40px] text-xl rounded-xl bg-primary-500 text-white flex items-center justify-center">
       {icon}
     </div>

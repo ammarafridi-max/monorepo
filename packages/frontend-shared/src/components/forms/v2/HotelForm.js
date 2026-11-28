@@ -24,10 +24,10 @@ const CARD_CLASS =
   'm-0 py-7 px-4 md:p-6 rounded-2xl shadow-[0px_0px_10px_0px_rgba(0,0,0,0.1)] bg-white flex flex-col gap-4';
 
 const FIELD_CLASS =
-  'w-full bg-white text-sm text-gray-900 px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 placeholder:text-gray-400';
+  'w-full bg-white text-sm text-gray-900 px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 placeholder:text-gray-300';
 
 const FIELD_CLASS_ERROR =
-  'w-full bg-white text-sm text-gray-900 px-4 py-2.5 rounded-xl border border-red-600 focus:outline-none focus:ring-2 focus:ring-primary-500 placeholder:text-gray-400';
+  'w-full bg-white text-sm text-gray-900 px-4 py-2.5 rounded-xl border border-red-600 focus:outline-none focus:ring-2 focus:ring-primary-500 placeholder:text-gray-300';
 
 const OCCUPANCY_CATEGORIES = [
   { label: 'Rooms', ageRange: '', field: 'rooms', min: 1, max: MAX_ROOMS },

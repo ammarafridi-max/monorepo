@@ -46,7 +46,7 @@ export default function SelectHours({
             readOnly
             placeholder={placeholder}
             value={selectedHour ? `${selectedHour} hour${selectedHour > 1 ? 's' : ''}` : ''}
-            className="bg-transparent border-0 outline-none w-full text-[15.5px] font-light text-primary-900 placeholder:text-primary-300 cursor-pointer"
+            className="bg-transparent border-0 outline-none w-full text-[15.5px] font-light text-primary-900 placeholder:text-gray-300 cursor-pointer"
           />
         </div>
       </div>

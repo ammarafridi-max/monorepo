@@ -37,7 +37,7 @@ function sanitizeOptions(options = [], currencyCode) {
 
 const normalizeCode = (code) => String(code || '').trim().toUpperCase();
 
-export function createPricingService({ TicketPricing, Currency, conversionService }) {
+export function createPricingService({ TicketPricing, Currency, conversionService, defaultPriceBook }) {
   const getBaseCode = async () => {
     if (conversionService) return conversionService.getBaseCode();
     const base = await Currency?.findOne({ isBaseCurrency: true }).lean();
@@ -45,13 +45,15 @@ export function createPricingService({ TicketPricing, Currency, conversionServic
   };
 
   async function ensureDefaultBook() {
-    const code = await getBaseCode();
+    const code = defaultPriceBook?.currency ?? await getBaseCode();
     const onBase = await TicketPricing.findOne({ key: KEY, currency: code });
     if (onBase) return onBase;
-    const any = await TicketPricing.findOne({ key: KEY });
-    if (any) return any;
+    if (!defaultPriceBook) {
+      const any = await TicketPricing.findOne({ key: KEY });
+      if (any) return any;
+    }
     try {
-      return await TicketPricing.create({ key: KEY, currency: code, options: DEFAULT_OPTIONS });
+      return await TicketPricing.create({ key: KEY, currency: code, options: defaultPriceBook?.options ?? DEFAULT_OPTIONS });
     } catch (err) {
       // A concurrent first request may have created it already; the unique {key, currency} index tells us so.
       if (err?.code !== 11000) throw err;
