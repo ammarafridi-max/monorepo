@@ -1,7 +1,6 @@
 import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
-import FaqAccordion from '@travel-suite/frontend-shared/components/ui/v2/FaqAccordion';
-import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
-import PageHero from '@travel-suite/frontend-shared/components/sections/v1/PageHero';
+import Accordion from '@/components/design-system/Accordion';
+import PageHeader from '@/components/design-system/PageHeader';
 import { faqPageFaqs } from '@/data/faqs';
 import { buildMetadata } from '@/lib/schema';
 import {
@@ -55,23 +54,25 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
       />
-      <PageHero
-        paths={faqPageData?.breadcrumb}
-        title={faqPageData?.sections?.hero?.title}
-        subtitle={faqPageData?.sections?.hero?.subtitle}
-        points={faqPageData?.sections?.hero?.points ?? []}
+      <PageHeader
+        breadcrumbPaths={faqPageData.breadcrumb}
+        title="Frequently asked "
+        titleAccent="questions"
+        lede={faqPageData.sections.hero.subtitle}
+        containerClassName="md:max-w-[860px]"
       />
-      <PrimarySection className="py-10 lg:py-15 bg-white">
-        <Container>
-          <div className="lg:max-w-240 lg:mx-auto rounded-2xl border border-gray-200/80 bg-white shadow-[0_1px_4px_rgba(16,24,40,0.04)] overflow-hidden">
-            {faqs.map((faq, i) => (
-              <FaqAccordion key={i} question={faq?.question}>
+
+      <section className="pt-6 md:pt-10">
+        <Container className="md:max-w-[860px]">
+          <div className="rounded-card border border-line bg-surface px-5 py-1 md:px-7">
+            {faqs.map((faq) => (
+              <Accordion key={faq.question} question={faq.question}>
                 {faq.answer}
-              </FaqAccordion>
+              </Accordion>
             ))}
           </div>
         </Container>
-      </PrimarySection>
+      </section>
     </>
   );
 }

@@ -2,7 +2,10 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
-import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
+import Button from '@/components/design-system/Button';
+import PageHeader from '@/components/design-system/PageHeader';
+import { PROSE_LINK } from '@/components/design-system/Prose';
+import { HEADING, SUBHEADING } from '@/components/design-system/Shell';
 import { getPublicVisaRuleApi } from '@travel-suite/frontend-shared/services/apiVisaRequirements';
 import { nullOn404 } from '@travel-suite/frontend-shared/services/apiClient';
 import { OUTCOME_UI } from '@travel-suite/frontend-shared/utils/visaOutcomes';
@@ -18,6 +21,7 @@ import {
 import { DEFAULT_COUNTRY } from '@/config/countries';
 import {
   buildNationalityTable,
+  isSchengenMember,
   isoParam,
   outcomeCounts,
   passportPhrase,
@@ -40,13 +44,13 @@ const TONE = {
   ok: 'border-green-200 bg-green-50 text-green-900',
   warn: 'border-amber-200 bg-amber-50 text-amber-900',
   alert: 'border-red-200 bg-red-50 text-red-900',
-  muted: 'border-gray-200 bg-gray-50 text-gray-700',
+  muted: 'border-line bg-surface text-ink-soft',
 };
 const PILL = {
   ok: 'bg-green-100 text-green-800',
   warn: 'bg-amber-100 text-amber-800',
   alert: 'bg-red-100 text-red-800',
-  muted: 'bg-gray-100 text-gray-700',
+  muted: 'bg-brand-100 text-ink-soft',
 };
 const ui = (outcome) => OUTCOME_UI[outcome] ?? OUTCOME_UI.UNKNOWN;
 
@@ -69,7 +73,7 @@ export async function generateMetadata({ params }) {
     title,
     description,
     alternates: { canonical: `${SITE_URL}/visa-check/${slugFor(rule.destination)}` },
-    robots: { index: true, follow: true },
+    robots: { index: !isSchengenMember(rule.destination), follow: true },
     openGraph: {
       url: `${SITE_URL}/visa-check/${slugFor(rule.destination)}`,
       title,
@@ -139,74 +143,71 @@ export default async function VisaCheckDestinationPage({ params, searchParams })
       : []),
   ];
 
+  const breadcrumbPaths = [
+    { label: 'Home', path: '/' },
+    { label: 'Visa check', path: '/visa-check' },
+    { label: rule.destinationName, path: `/visa-check/${slugFor(rule.destination)}` },
+  ];
+
   const graph = buildGraph([
     buildOrganization(),
     buildWebsite(),
     buildWebPage({ canonical, title: `Do You Need a Visa for ${name}?`, description: shortAnswer }),
     buildFAQPage({ canonical, title: `${rule.destinationName} visa requirements`, description: shortAnswer, faqs }),
-    buildBreadcrumbList({
-      paths: [
-        { label: 'Home', path: '/' },
-        { label: 'Visa check', path: '/visa-check' },
-        { label: rule.destinationName, path: `/visa-check/${slugFor(rule.destination)}` },
-      ],
-    }),
+    buildBreadcrumbList({ paths: breadcrumbPaths }),
   ]);
 
   const serviceCta = rule.isServiced && rule.visaSlug ? (
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-gray-900 px-5 py-4 text-white">
-      <p className="max-w-md text-sm leading-relaxed text-gray-300">
+    <div className="mt-6 flex flex-col gap-4 rounded-card bg-navy px-5 py-5 text-white md:mt-8 md:flex-row md:items-center md:justify-between md:gap-8 md:px-8 md:py-7">
+      <p className="max-w-[520px] text-[13.5px] leading-[1.6] text-on-navy-strong md:text-[15px] md:leading-[1.65]">
         Applying from the UAE? We prepare the file, check every document against current
         requirements and book the appointment.
       </p>
-      <Link
+      <Button
         href={`/${DEFAULT_COUNTRY.slug}/visa/${rule.visaSlug}`}
-        className="shrink-0 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-primary-700"
+        variant="light"
+        className="md:shrink-0"
       >
         See what&apos;s included
-      </Link>
+      </Button>
     </div>
   ) : (
-    <p className="mt-8 text-sm text-gray-500">
+    <p className={`mt-6 md:mt-8 ${SUBHEADING}`}>
       We do not currently file {rule.destinationName} applications.{' '}
-      <Link href="/uae" className="text-primary-700 underline underline-offset-2">
+      <Link href={`/${DEFAULT_COUNTRY.slug}`} className={PROSE_LINK}>
         See the destinations we handle
       </Link>
       .
     </p>
   );
 
+  const highlight = (code) => (code === nationality ? 'bg-brand-100' : '');
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
 
-      <PrimarySection className="bg-gray-900 py-12 text-white md:py-16">
-        <Container>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
-            Visa check
-          </p>
-          <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight md:text-4xl">
-            Do you need a visa for {name}?
-          </h1>
-          <p className="mt-4 max-w-2xl leading-relaxed text-gray-300">{shortAnswer}</p>
-        </Container>
-      </PrimarySection>
+      <PageHeader
+        breadcrumbPaths={breadcrumbPaths}
+        title={`Do you need a visa for ${name}?`}
+        lede={shortAnswer}
+      />
 
-      <PrimarySection className="py-12 md:py-16">
+      <section className="pt-6 md:pt-10">
         <Container>
           {answer ? (
-            <div className={`rounded-2xl border px-5 py-4 ${TONE[answerUi.tone]}`}>
+            <div className={`rounded-card border px-5 py-5 md:px-8 md:py-7 ${TONE[answerUi.tone]}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wide ${PILL[answerUi.tone]}`}>
                   {answerUi.label}
                 </span>
                 {answer.basis === 'residence' ? (
-                  <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-gray-700">
+                  <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-ink-soft">
                     Based on your residence
                   </span>
                 ) : null}
               </div>
-              <p className="mt-3 text-[17px] font-semibold leading-snug">
+              <p className="mt-3 text-[17px] font-semibold leading-snug md:text-xl">
                 {answerUi.label} for {passportPhrase(nationality)}
                 {residence ? ` resident in ${withArticle(residence)}` : ''}.
               </p>
@@ -219,44 +220,42 @@ export default async function VisaCheckDestinationPage({ params, searchParams })
 
           {answer && answer.outcome !== 'VISA_FREE' ? serviceCta : null}
 
-          <h2 className="mt-10 text-xl font-bold text-gray-900">
+          <h2 className={`${answer ? 'mt-10 md:mt-[72px]' : ''} ${HEADING}`}>
             Who needs a visa for {name}?
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-gray-500">
+          <p className={`mt-2 md:mt-4 ${SUBHEADING}`}>
             Every nationality, resolved against the current rule. {rows.length} passports listed
             {residence ? `, with your ${withArticle(residence)} residence applied` : ''}.
           </p>
 
-          <div className="mt-5 overflow-x-auto">
+          <div className="mt-4 overflow-x-auto rounded-card border border-line bg-surface px-5 py-2 md:mt-8 md:px-7 md:py-3">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-400">
-                  <th className="py-2 pr-3 font-semibold">Nationality</th>
-                  <th className="py-2 pr-3 font-semibold">Requirement</th>
-                  <th className="py-2 pr-8 font-semibold">Max stay</th>
-                  <th className="py-2 pr-3 font-semibold sm:border-l sm:border-gray-200 sm:pl-6">
+                <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-body">
+                  <th className="py-3 pr-3 font-semibold">Nationality</th>
+                  <th className="py-3 pr-3 font-semibold">Requirement</th>
+                  <th className="py-3 pr-8 font-semibold">Max stay</th>
+                  <th className="py-3 pr-3 font-semibold sm:border-l sm:border-line sm:pl-6">
                     Nationality
                   </th>
-                  <th className="py-2 pr-3 font-semibold">Requirement</th>
-                  <th className="py-2 font-semibold">Max stay</th>
+                  <th className="py-3 pr-3 font-semibold">Requirement</th>
+                  <th className="py-3 font-semibold">Max stay</th>
                 </tr>
               </thead>
               <tbody>
                 {pairs.map(([left, right], i) => (
-                  <tr key={left.code} className="border-b border-gray-100">
+                  <tr key={left.code} className="border-b border-line-soft last:border-0">
                     {[left, right].map((row, side) =>
                       row ? (
                         <Fragment key={row.code}>
                           <td
-                            className={`py-2 pr-3 ${side === 1 ? 'sm:border-l sm:border-gray-100 sm:pl-6' : ''} ${
-                              row.code === nationality
-                                ? 'bg-primary-50/70 font-semibold text-gray-900'
-                                : 'text-gray-700'
+                            className={`whitespace-nowrap py-2.5 pr-3 ${side === 1 ? 'sm:border-l sm:border-line-soft sm:pl-6' : ''} ${highlight(row.code)} ${
+                              row.code === nationality ? 'font-semibold text-ink' : 'text-ink-soft'
                             }`}
                           >
                             {row.name}
                           </td>
-                          <td className={`py-2 pr-3 ${row.code === nationality ? 'bg-primary-50/70' : ''}`}>
+                          <td className={`py-2.5 pr-3 ${highlight(row.code)}`}>
                             <span
                               className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${PILL[ui(row.outcome).tone]}`}
                             >
@@ -264,9 +263,7 @@ export default async function VisaCheckDestinationPage({ params, searchParams })
                             </span>
                           </td>
                           <td
-                            className={`py-2 ${side === 0 ? 'pr-8' : ''} tabular-nums text-gray-600 ${
-                              row.code === nationality ? 'bg-primary-50/70' : ''
-                            }`}
+                            className={`whitespace-nowrap py-2.5 ${side === 0 ? 'pr-8' : ''} tabular-nums text-ink-body ${highlight(row.code)}`}
                           >
                             {row.maxStayDays ? `${row.maxStayDays} days` : '\u2014'}
                           </td>
@@ -284,11 +281,11 @@ export default async function VisaCheckDestinationPage({ params, searchParams })
           </div>
 
           {rule.residenceOverrides?.length ? (
-            <div className="mt-8 rounded-r-xl border border-l-[3px] border-gray-200 border-l-primary-700 bg-primary-50/60 px-5 py-4">
-              <p className="text-sm font-semibold text-gray-900">
+            <div className="mt-3 rounded-card bg-brand-100 px-5 py-5 md:mt-4 md:px-8 md:py-7">
+              <p className="text-[15px] font-semibold text-ink md:text-base">
                 If you live in {withArticle(DEFAULT_COUNTRY.code)}
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-gray-600">
+              <p className={`mt-1.5 max-w-[760px] ${SUBHEADING} text-ink-soft`}>
                 {rule.residenceOverrides.find((o) => o.residence === DEFAULT_COUNTRY.code)?.note ||
                   `Residence does not change whether you need a visa for ${name}, but it decides where you apply. Applications are filed from ${DEFAULT_COUNTRY.hub} rather than your country of nationality.`}
               </p>
@@ -296,29 +293,29 @@ export default async function VisaCheckDestinationPage({ params, searchParams })
           ) : null}
 
           {rule.generalNotes ? (
-            <p className="mt-6 text-sm leading-relaxed text-gray-500">{rule.generalNotes}</p>
+            <p className={`mt-5 max-w-[760px] md:mt-6 ${SUBHEADING}`}>{rule.generalNotes}</p>
           ) : null}
 
-          <p className="mt-8 border-t border-dashed border-gray-200 pt-4 font-mono text-xs text-gray-400">
+          <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-4 text-[12.5px] text-ink-body md:mt-6">
             {rule.officialSourceUrl ? (
-              <>
+              <span>
                 Source{' '}
                 <a
                   href={rule.officialSourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary-700 underline underline-offset-2"
+                  className={PROSE_LINK}
                 >
                   {rule.officialSourceName || 'official government site'}
                 </a>
-              </>
+              </span>
             ) : null}
-            {verified ? <span className="ml-4">Last checked {verified}</span> : null}
+            {verified ? <span>Last checked {verified}</span> : null}
           </p>
 
           {serviceCta}
         </Container>
-      </PrimarySection>
+      </section>
     </>
   );
 }

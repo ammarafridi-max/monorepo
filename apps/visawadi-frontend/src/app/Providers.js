@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { Globe } from "lucide-react";
 import { UserAuthContext } from "@travel-suite/frontend-shared/contexts/AuthContextBase";
 import AppMegaLayout from "@travel-suite/frontend-shared/layouts/AppMegaLayout";
-import MobileTabBar from "@/components/app/MobileTabBar";
 import ServiceWorker from "@/components/app/ServiceWorker";
 import HomeShell from "@/components/layout/HomeShell";
 import { LP_BRAND } from "@/lib/lp";
@@ -29,9 +28,9 @@ const BRAND = "VisaWadi";
 const visawadiFooter = (
   <Footer
     brand={BRAND}
-    logoSrc="/logo-light.png"
-    logoWidth={1000}
-    logoHeight={179}
+    logoSrc="/brand-logo-light.png"
+    logoWidth={985}
+    logoHeight={220}
     logoAlt={BRAND}
     description="Visa application support for UAE residents. We prepare the file, check every document, and follow it to a decision."
     copyright={`© ${new Date().getFullYear()} ${BRAND}. All rights reserved.`}
@@ -176,7 +175,6 @@ export default function Providers({ children }) {
   const isAdminRoute = pathname?.startsWith("/admin");
   const isLandingRoute = pathname?.startsWith("/lp/");
   const isApplyRoute = pathname?.startsWith("/apply");
-  const isHomeRoute = pathname === "/";
   const AuthProvider = isApplyRoute ? UserAuthProvider : GuestAuthProvider;
 
   const [queryClient] = useState(
@@ -197,7 +195,7 @@ export default function Providers({ children }) {
     );
   }
 
-  if (isHomeRoute) {
+  if (!isLandingRoute && !isApplyRoute) {
     return (
       <>
         <AnalyticsInit />
@@ -248,30 +246,20 @@ export default function Providers({ children }) {
         <AuthProvider>
           <AppMegaLayout
             pages={defaultPages}
-            logoSrc="/logo-dark.png"
-            logoWidth={1000}
-            logoHeight={176}
+            logoSrc="/brand-logo-dark.png"
+            logoWidth={985}
+            logoHeight={220}
             logoAlt={BRAND}
             footer={visawadiFooter}
             showCurrency={false}
             loginHref={null}
             signupHref={null}
             cta={{ label: "Check your visa", href: "/visa-check" }}
-            // The bottom tab bar carries Check on phones, so the navbar CTA
-            // is desktop only.
             ctaOnMobile={false}
           >
-            <main className={isApplyRoute ? undefined : "has-tabbar"}>{children}</main>
+            <main>{children}</main>
           </AppMegaLayout>
-          {!isApplyRoute && <MobileTabBar />}
           <ServiceWorker />
-          {WHATSAPP_NUMBER && (
-            <StickyWhatsApp
-              phoneNumber={WHATSAPP_NUMBER}
-              hidePathPrefixes={["/apply"]}
-              bottomOffset="calc(124px + env(safe-area-inset-bottom, 0px))"
-            />
-          )}
         </AuthProvider>
       </QueryClientProvider>
     </>

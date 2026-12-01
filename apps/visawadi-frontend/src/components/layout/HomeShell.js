@@ -8,7 +8,7 @@ export default function HomeShell({ children }) {
   return (
     <div
       data-vw-root
-      className="pb-[calc(58px+env(safe-area-inset-bottom,0px))] lg:pb-0"
+      className="pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-0"
     >
       <a
         href="#main"
@@ -23,10 +23,9 @@ export default function HomeShell({ children }) {
       <HomeTabBar />
 
       {WHATSAPP_NUMBER && (
-        <StickyWhatsApp
-          phoneNumber={WHATSAPP_NUMBER}
-          bottomOffset="calc(74px + env(safe-area-inset-bottom, 0px))"
-        />
+        <div className="hidden md:block">
+          <StickyWhatsApp phoneNumber={WHATSAPP_NUMBER} />
+        </div>
       )}
     </div>
   );

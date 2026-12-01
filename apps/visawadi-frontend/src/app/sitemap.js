@@ -10,6 +10,7 @@ import {
 import { getPublicVisasForResidenceApi } from "@travel-suite/frontend-shared/services/apiVisa";
 import { getVisaDestinationsApi } from "@travel-suite/frontend-shared/services/apiVisaRequirements";
 import { LIVE_COUNTRIES } from "@/config/countries";
+import { isSchengenMember } from "@/lib/visaCheck";
 
 export const revalidate = 3600;
 
@@ -67,7 +68,7 @@ async function visaCheckEntries() {
   try {
     const list = await getVisaDestinationsApi();
     return (list?.data || list || [])
-      .filter((d) => d?.code)
+      .filter((d) => d?.code && !isSchengenMember(d.code))
       .map((d) => ({
         url: `${SITE_URL}/visa-check/${String(d.code).toLowerCase()}`,
         changeFrequency: "monthly",

@@ -289,12 +289,3 @@ a {
   font-family: var(--font-data), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
-
-/* The tab bar is fixed, so every public page needs to end above it. Applied in
-   Providers rather than on body, because /admin and /apply have no tab bar. */
-.has-tabbar {
-  padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
-}
-@media (min-width: 1024px) {
-  .has-tabbar { padding-bottom: 0; }
-}

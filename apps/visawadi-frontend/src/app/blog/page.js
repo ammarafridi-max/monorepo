@@ -8,7 +8,10 @@ import {
   buildWebPage,
   buildWebsite,
 } from "@/lib/schema";
-import BlogPage from "@travel-suite/frontend-shared/pages/client/BlogPage";
+import Pagination from "@/components/blog/Pagination";
+import PostGrid from "@/components/blog/PostGrid";
+import PageHeader from "@/components/design-system/PageHeader";
+import { Section, SUBHEADING } from "@/components/design-system/Shell";
 
 const meta = {
   title: "Visa Guides, Tips, Requirements and Updates",
@@ -18,15 +21,8 @@ const meta = {
 };
 
 const hero = {
-  title: "Blog",
   subtitle:
-    "Our blog covers travel insurance, visa requirements, flight reservations, and everything else you need to prepare a strong application. We share practical guides, tips, and updates to help you apply with confidence.",
-  points: [
-    "Visa Guides",
-    "Insurance Tips",
-    "Document Checklists",
-    "Expert Insights",
-  ],
+    "Practical guides on visa requirements, documents, flight reservations and travel insurance, written to help you prepare a strong application.",
 };
 
 const breadcrumbPaths = [
@@ -97,14 +93,29 @@ export default async function Page({ searchParams }) {
   const breadcrumbJsonLd = buildBreadcrumbList({ paths: breadcrumbPaths });
 
   return (
-    <BlogPage
-      blogs={blogs}
-      pagination={pagination}
-      currentPage={currentPage}
-      hero={hero}
-      breadcrumbPaths={breadcrumbPaths}
-      schema={schema}
-      breadcrumbJsonLd={breadcrumbJsonLd}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+
+      <PageHeader
+        breadcrumbPaths={breadcrumbPaths}
+        title="Visa guides and "
+        titleAccent="updates"
+        lede={hero.subtitle}
+      />
+
+      <Section className="!pt-8 md:!pt-12">
+        <h2 className="sr-only">Latest guides</h2>
+        {blogs.length ? (
+          <PostGrid posts={blogs} />
+        ) : (
+          <p className={SUBHEADING}>No guides to show right now. Please check back shortly.</p>
+        )}
+        <Pagination pagination={pagination} currentPage={currentPage} basePath="/blog" />
+      </Section>
+    </>
   );
 }

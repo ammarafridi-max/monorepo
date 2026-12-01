@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
-import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
-import VisaCard from '@travel-suite/frontend-shared/components/cards/VisaCard';
-import VisaCheckerInline from '@travel-suite/frontend-shared/components/ui/v2/VisaCheckerInline';
+import PageHeader from '@/components/design-system/PageHeader';
+import { PROSE_LINK } from '@/components/design-system/Prose';
+import { Section, SectionHeading, SUBHEADING } from '@/components/design-system/Shell';
+import FinalCta from '@/components/home/FinalCta';
+import VisaCheckerCard from '@/components/home/VisaCheckerCard';
+import DestinationGrid from '@/components/pages/DestinationGrid';
 import { getPublicVisasForResidenceApi } from '@travel-suite/frontend-shared/services/apiVisa';
 import {
   SITE_URL,
@@ -16,7 +17,7 @@ import {
   buildWebsite,
 } from '@/lib/schema';
 import { LIVE_COUNTRIES, countryBySlug } from '@/config/countries';
-import { EMAIL } from '@/config/contact';
+import { EMAIL, WHATSAPP_URL } from '@/config/contact';
 
 export const revalidate = 300;
 
@@ -79,61 +80,51 @@ export default async function Page({ params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbList({ paths: breadcrumbPaths })) }} />
 
-      <PrimarySection className="bg-gray-900 py-14 text-white md:py-20">
+      <PageHeader
+        breadcrumbPaths={breadcrumbPaths}
+        title={`Visa services in ${c.hub} for `}
+        titleAccent={`${c.short} residents`}
+        lede={`Most refusals come from document errors that were preventable. Our specialists build your application, check every page, and file it in ${c.hub}.`}
+      />
+
+      <section className="pt-6 md:pt-10">
         <Container>
-          <div className="max-w-3xl lg:mx-auto lg:text-center">
-            <h1 className="text-3xl font-bold leading-tight md:text-4xl xl:text-5xl">
-              Visa Services in {c.hub} for {c.short} Residents
-            </h1>
-            <p className="mt-5 leading-relaxed text-gray-300 lg:mx-auto">
-              Most refusals come from document errors that were preventable. Our specialists build your
-              application, check every page, and file it in {c.hub}.
-            </p>
-          </div>
-          <div className="relative mt-9 max-w-4xl lg:mx-auto">
-            <VisaCheckerInline basePath={`/${c.slug}`} consultHref={`/${c.slug}`} resultPath="/visa-check" />
-          </div>
+          <VisaCheckerCard heading="Do you need a visa?" />
         </Container>
-      </PrimarySection>
+      </section>
 
-      <PrimarySection className="py-14 md:py-20">
-        <Container>
-          <div className="mb-10 max-w-2xl">
-            <h2 className="text-3xl font-bold text-gray-900 md:text-4xl">
-              Visas We Handle from the {c.short}
-            </h2>
-            <p className="mt-3 leading-relaxed text-gray-500">
-              Every package includes document review, file preparation and appointment booking, with
-              fees shown in {c.currency} before you commit.
-            </p>
-          </div>
+      <Section id="destinations">
+        <SectionHeading
+          title={`Visas we handle from the ${c.short}`}
+          description={`Every package includes document review, file preparation and appointment booking at VFS Global or BLS International, with fees shown in ${c.currency} before you commit.`}
+        />
 
+        <div className="mt-5 md:mt-9">
           {visas.length ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {visas.map((visa) => (
-                <VisaCard key={visa.slug} visa={visa} href={`/${c.slug}/visa/${visa.slug}`} />
-              ))}
-            </div>
+            <DestinationGrid visas={visas} basePath={`/${c.slug}`} />
           ) : (
-            <p className="text-gray-500">
+            <p className={SUBHEADING}>
               We are still preparing our {c.short} pages.{' '}
-              <a href={`mailto:${EMAIL}`} className="font-semibold text-primary-700 hover:underline">
+              <a href={`mailto:${EMAIL}`} className={PROSE_LINK}>
                 Email us
               </a>{' '}
               and we will tell you what your application needs.
             </p>
           )}
+        </div>
+      </Section>
 
-          <div className="mt-10">
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700 transition-colors hover:text-primary-800"
-            >
-              Not sure which one you need? Talk to us <ArrowRight size={15} />
-            </Link>
-          </div>
-        </Container>
-      </PrimarySection>
+      <FinalCta
+        titleLead="Not sure which one "
+        titleAccent="you need?"
+        text="Tell us where you are going and when. A specialist will tell you which visa fits and what your file needs, before you commit to anything."
+        primary={{ label: 'Talk to us', href: '/contact' }}
+        secondary={
+          WHATSAPP_URL
+            ? { label: 'Chat on WhatsApp', href: WHATSAPP_URL, external: true }
+            : null
+        }
+      />
     </>
   );
 }

@@ -2,12 +2,12 @@ export const homepageFaqs = [
   {
     question: "What does VisaWadi actually do?",
     answer:
-      "We prepare visa applications for UAE residents from start to finish. That means reviewing your documents against what the embassy is asking for right now, writing the cover letter and financial summary, assembling the full file, booking your appointment at the visa centre, and following the application until your passport comes back.",
+      "We prepare visa applications for UAE residents from start to finish. That means reviewing your documents against what the embassy is asking for right now, writing the cover letter and financial summary, assembling the full file, booking your appointment at VFS Global or BLS International, and following the application until your passport comes back.",
   },
   {
     question: "Which visas can you help with?",
     answer:
-      "Schengen, the United Kingdom, the United States and Canada, plus France, Germany, Italy and Spain handled individually. If your destination is not listed, get in touch and we will tell you honestly whether we can help.",
+      "Schengen, the United Kingdom, the United States, Canada and the Saudi tourist eVisa, plus France, Germany, Greece, Italy and Spain handled individually. If your destination is not listed, get in touch and we will tell you honestly whether we can help.",
   },
   {
     question: "How much does it cost?",
@@ -22,7 +22,7 @@ export const homepageFaqs = [
   {
     question: "Do I still need travel insurance and a flight reservation?",
     answer:
-      "Almost always, yes. Schengen requires insurance with at least EUR 30,000 of cover, and most embassies want a flight reservation as proof of onward travel. We tell you exactly what your embassy expects and where those documents fit in your file.",
+      "Almost always, yes. Schengen requires insurance with at least EUR 30,000 of cover, and most embassies want a flight reservation as proof of onward travel. On Schengen packages both are included, along with a hotel reservation and a day-by-day itinerary. For the UK, US and Canada we tell you exactly what the embassy expects, and you arrange those documents separately.",
   },
   {
     question: "How long does an application take?",
@@ -46,12 +46,12 @@ export const faqPageFaqs = [
   {
     question: 'What is included in your fee, and what is not?',
     answer:
-      'Our fee covers document review, file preparation, your cover letter and financial summary, appointment booking at the visa centre, and support until a decision is made. Embassy and visa-centre fees are not included. Those are set by the embassy, we pass them through at cost, and we never mark them up.',
+      'Our fee covers document review, file preparation, your cover letter and financial summary, appointment booking at VFS Global or BLS International, and support until a decision is made. Schengen packages also include a flight reservation, a hotel reservation, 9 days of travel insurance and a day-by-day itinerary. Embassy and visa-centre fees are not included. Those are set by the embassy, we pass them through at cost, and we never mark them up.',
   },
   {
     question: 'Do you provide travel insurance or flight reservations?',
     answer:
-      'No. We prepare visa applications and nothing else. Your file will usually need an insurance policy and proof of onward travel, so we tell you exactly what your embassy requires and what format it needs to be in, but you buy those separately.',
+      'Yes, as part of a visa package. Every Schengen package includes a flight reservation, a hotel reservation, 9 days of travel insurance and a day-by-day itinerary, so your file is complete without buying anything extra. For UK, US and Canada applications we tell you exactly what the embassy expects for insurance and onward travel, and you arrange them yourself. We don’t sell insurance or reservations on their own.',
   },
   {
     question: 'What happens if my visa is refused?',

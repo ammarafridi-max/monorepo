@@ -1,8 +1,5 @@
-import { Globe, Headphones } from "lucide-react";
-import { MdOutlineFactCheck } from "react-icons/md";
 import { getPublicVisasApi } from "@travel-suite/frontend-shared/services/apiVisa";
 import Hero from "@/components/home/Hero";
-import TrustStrip from "@/components/home/TrustStrip";
 import Destinations from "@/components/home/Destinations";
 import HowItWorks from "@/components/home/HowItWorks";
 import WhyVisaWadi from "@/components/home/WhyVisaWadi";
@@ -22,7 +19,6 @@ import {
 import { homepageFaqs } from "@/data/faqs";
 import { EMAIL, WHATSAPP_URL } from "@/config/contact";
 import { DEFAULT_COUNTRY } from "@/config/countries";
-import { TRUST_ASSURANCES, TRUST_SUBTITLE } from "@/config/trust";
 
 const DIRECTORY = `/${DEFAULT_COUNTRY.slug}`;
 
@@ -43,18 +39,15 @@ const HOW_IT_WORKS = [
 
 const WHY_US = [
   {
-    icon: Globe,
     title: "Schengen, UK, US and Canada",
     text: "Application support for the destinations UAE residents apply to most, including France, Germany, Italy and Spain individually.",
   },
   {
-    icon: Headphones,
-    title: "Average Response Time 10 Minutes",
-    text: "Message us during business hours and you will hear back in about ten minutes on average. Outside them, within the hour.",
+    title: "Average response time 3 minutes",
+    text: "Message us during business hours and you will hear back in about three minutes on average. Outside them, within the hour.",
   },
   {
-    icon: MdOutlineFactCheck,
-    title: "Embassy-Accepted Formats",
+    title: "Embassy-accepted formats",
     text: "Everything we prepare is formatted to meet the requirements of embassies, VFS Global and BLS International.",
   },
 ];
@@ -175,60 +168,54 @@ export default async function HomePage() {
       />
 
       <Hero
-        title="Visa assistance for UAE residents, made simple"
-        lede="Most refusals come from document errors that were preventable. Our Dubai specialists build your application and check every page before it goes in. Packages from AED 299."
+        titleLead="Visa assistance for UAE residents, "
+        titleAccent="made simple"
+        lede="Most refusals come from document errors that were preventable. Our Dubai specialists build your application and check every page before it goes in."
         primary={{ label: "See visa packages", href: DIRECTORY }}
         secondary={{ label: "How it works", href: "#how-it-works" }}
-        note="Free to check. No account needed."
-        quickLinks={list.slice(0, 4).map((v) => ({
-          label: v.countryName,
-          href: `${DIRECTORY}/visa/${v.slug}`,
-        }))}
       />
-
-      <TrustStrip items={TRUST_ASSURANCES} caption={TRUST_SUBTITLE} />
 
       <Destinations
         visas={list}
         basePath={DIRECTORY}
         allHref={DIRECTORY}
-        heading="Visas We Handle"
-        description="Full application support for the destinations UAE residents apply to most. Every package includes document review, file preparation and appointment booking."
+        heading="Visas we handle"
       />
 
       <HowItWorks
-        heading="How It Works"
+        heading="How it works"
         description="Three steps from first consultation to a decision, with a specialist on your file throughout."
         steps={HOW_IT_WORKS}
+        action={{ label: "Apply for a visa", href: DIRECTORY }}
       />
 
       <WhyVisaWadi
-        heading="Why UAE Residents Choose VisaWadi"
-        description="A Dubai-based team that does visa applications, and only visa applications."
+        titleLead="Why UAE residents choose "
+        titleAccent="VisaWadi"
         intro="VisaWadi helps residents across the UAE and GCC apply for visas. We prepare the documents embassies ask for, check them before submission, and stay with the application until there is a decision."
         items={WHY_US}
       />
 
       <Testimonials
-        heading="What Our Clients Say"
+        heading="What our clients say"
         description="Feedback from people who applied with us, quoted as written."
         testimonials={featuredTestimonials(ordered)}
       />
 
       <Faqs
-        heading="Frequently Asked Questions"
         description="Common questions about our service, timelines, and what your application needs."
         faqs={homepageFaqs}
         allHref="/faq"
       />
 
       <BlogPreview
-        heading="From the Blog"
+        heading="From the blog"
         description="Guides on visa applications and travel documents for UAE residents."
       />
 
       <FinalCta
-        heading="Still Have Questions?"
+        titleLead="Still have "
+        titleAccent="questions?"
         text="Tell us where you are going and what you are applying for. A specialist will tell you what your file needs, before you commit to anything."
         primary={{ label: "Find your visa", href: DIRECTORY }}
         secondary={

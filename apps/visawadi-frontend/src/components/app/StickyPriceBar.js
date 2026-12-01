@@ -26,16 +26,16 @@ export default function StickyPriceBar({
     <>
       <div ref={sentinel} aria-hidden="true" />
       <div
-        className={`fixed inset-x-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-2.5 backdrop-blur transition-transform duration-200 lg:hidden ${
+        className={`fixed inset-x-0 z-30 border-t border-line bg-surface px-4 py-2.5 transition-transform duration-200 md:hidden ${
           show ? 'translate-y-0' : 'translate-y-full'
         }`}
-        style={{ bottom: 'calc(58px + env(safe-area-inset-bottom, 0px))' }}
+        style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="flex items-center gap-3">
           {fromPrice != null && (
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-500">From</p>
-              <p className="font-mono text-[19px] font-semibold leading-none tracking-tight text-gray-900">
+              <p className="text-[11px] font-semibold text-ink-body">From</p>
+              <p className="text-lg font-semibold leading-none tracking-[-0.02em] text-ink">
                 {currency} {Number(fromPrice).toLocaleString()}
               </p>
             </div>
@@ -43,7 +43,7 @@ export default function StickyPriceBar({
           <button
             type="button"
             onClick={onCtaClick}
-            className="min-h-12 shrink-0 rounded-xl bg-accent-500 px-5 font-semibold text-white hover:bg-accent-600"
+            className="min-h-12 shrink-0 rounded-field bg-brand-600 px-5 text-[15px] font-semibold text-white hover:bg-brand-800"
           >
             {ctaText}
           </button>

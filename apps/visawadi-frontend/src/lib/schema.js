@@ -26,13 +26,9 @@ export const {
   siteUrl: SITE_URL,
   siteName: brand.name,
   legalName: LEGAL_NAME,
-  logoUrl: `${SITE_URL}/logo-dark.png`,
+  logoUrl: `${SITE_URL}/brand-logo-dark.png`,
   email: EMAIL,
   telephone: WHATSAPP_NUMBER,
   sameAs: SOCIALS.map((s) => s.href),
-  address: {
-    addressLocality: 'Dubai',
-    addressRegion: 'Dubai',
-    addressCountry: 'AE',
-  },
+  address: brand.legal.postalAddress,
 });

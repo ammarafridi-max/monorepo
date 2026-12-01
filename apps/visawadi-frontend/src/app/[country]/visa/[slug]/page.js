@@ -18,6 +18,8 @@ import {
 import VisaDetailAppPage from '@/components/app/VisaDetailAppPage';
 import { LIVE_COUNTRIES, countryBySlug } from '@/config/countries';
 import { WHATSAPP_URL } from '@/config/contact';
+import { MORE_GUIDES_BY_VISA } from '@/config/visaGuides';
+import { getBlogBySlugApi } from '@travel-suite/frontend-shared/services/apiBlog';
 import { TRUST_ASSURANCES, TRUST_SUBTITLE, HERO_TRUST_ITEMS } from '@/config/trust';
 
 export const revalidate = 300;
@@ -42,6 +44,20 @@ const load = cache(async (countrySlug, slug) => {
   const visa = res?.data ?? res ?? null;
   return { c, visa };
 });
+
+async function loadMoreGuides(visaSlug) {
+  const slugs = MORE_GUIDES_BY_VISA[visaSlug] || [];
+  const posts = await Promise.all(
+    slugs.map((s) =>
+      getBlogBySlugApi(s)
+        .then((res) => res?.data?.blog || res?.data || res)
+        .catch(() => null),
+    ),
+  );
+  return posts
+    .filter((p) => p?.slug && p.title && p.status === 'published')
+    .map((p) => ({ slug: p.slug, title: p.title }));
+}
 
 function copyFor(c, visa, slug) {
   const title = visa.metaTitle || `${visa.countryName} visa for ${c.residents}`;
@@ -110,6 +126,7 @@ export default async function Page({ params }) {
       trustSubtitle={TRUST_SUBTITLE}
       heroTrustItems={HERO_TRUST_ITEMS}
       testimonialsSubtitle="Reviews left on Trustpilot by UAE residents who applied with us, quoted as written."
+      moreGuides={await loadMoreGuides(visa.slug || slug)}
     />
   );
 }

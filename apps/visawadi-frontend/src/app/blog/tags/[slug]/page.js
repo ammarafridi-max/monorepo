@@ -11,7 +11,10 @@ import {
   buildWebPage,
   buildWebsite,
 } from '@/lib/schema';
-import BlogTagDetailPage from '@travel-suite/frontend-shared/pages/client/BlogTagDetailPage';
+import Pagination from '@/components/blog/Pagination';
+import PostGrid from '@/components/blog/PostGrid';
+import PageHeader from '@/components/design-system/PageHeader';
+import { Section, SUBHEADING } from '@/components/design-system/Shell';
 
 export const revalidate = 300;
 
@@ -97,16 +100,29 @@ export default async function Page({ params, searchParams }) {
   ]);
   const breadcrumbJsonLd = buildBreadcrumbList({ paths: breadcrumbPaths });
 
+  const basePath = `/blog/tags/${tag.slug || slug}`;
+
   return (
-    <BlogTagDetailPage
-      tag={tag}
-      blogs={blogs}
-      pagination={pagination}
-      currentPage={currentPage}
-      breadcrumbPaths={breadcrumbPaths}
-      graph={graph}
-      breadcrumbJsonLd={breadcrumbJsonLd}
-      heroPoints={['Expert-Written Articles', 'Practical & Actionable', 'Updated Regularly', 'Free to Read']}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+
+      <PageHeader breadcrumbPaths={breadcrumbPaths} title={tag.name} lede={tag.description} />
+
+      <Section className="!pt-8 md:!pt-12">
+        {blogs.length ? (
+          <>
+            <h2 className="sr-only">Guides tagged {tag.name}</h2>
+            <PostGrid posts={blogs} />
+            <Pagination pagination={pagination} currentPage={currentPage} basePath={basePath} />
+          </>
+        ) : (
+          <p className={SUBHEADING}>No published posts found for this tag yet.</p>
+        )}
+      </Section>
+    </>
   );
 }

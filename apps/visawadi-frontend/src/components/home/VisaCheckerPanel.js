@@ -5,6 +5,7 @@ import { AlertCircle, Loader2, Search } from "lucide-react";
 import { COUNTRIES } from "@travel-suite/frontend-shared/data/countries";
 import { useVisaCheck } from "@travel-suite/frontend-shared/hooks/visa/useVisaCheck";
 import { useVisaDestinations } from "@travel-suite/frontend-shared/hooks/visa/useVisaDestinations";
+import { buttonClass } from "@/components/design-system/Button";
 import FieldSelect from "@/components/design-system/FieldSelect";
 
 export default function VisaCheckerPanel({ resultPath = "/visa-check" }) {
@@ -31,44 +32,58 @@ export default function VisaCheckerPanel({ resultPath = "/visa-check" }) {
 
   return (
     <form onSubmit={onSubmit} aria-label="Check whether you need a visa">
-      <div className="grid gap-4 md:grid-cols-3 md:gap-4">
-        <FieldSelect
-          label="Nationality"
-          value={v.nationality}
-          onChange={v.setNationality}
-          options={COUNTRIES}
-          placeholder="Your passport"
-        />
-        <FieldSelect
-          label="You live in"
-          hint="optional"
-          value={v.residence}
-          onChange={v.setResidence}
-          options={COUNTRIES}
-          placeholder="Country of residence"
-        />
-        <FieldSelect
-          label="Going to"
-          value={v.destination}
-          onChange={v.setDestination}
-          options={destinations}
-          placeholder={destinationsLoading ? "Loading" : "Destination"}
-          disabled={destinationsLoading}
-        />
-      </div>
+      <div className="md:grid md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,0.9fr)] md:items-end md:gap-3">
+        <div className="rounded-[18px] border border-line-group md:contents">
+          <div className="border-b border-line-soft md:border-0">
+            <FieldSelect
+              label="Nationality"
+              value={v.nationality}
+              onChange={v.setNationality}
+              options={COUNTRIES}
+              placeholder="Your passport"
+              triggerClassName="max-md:rounded-t-[17px]"
+            />
+          </div>
+          <div className="border-b border-line-soft md:border-0">
+            <FieldSelect
+              label="You live in"
+              hint="optional"
+              value={v.residence}
+              onChange={v.setResidence}
+              options={COUNTRIES}
+              placeholder="Country of residence"
+            />
+          </div>
+          <div>
+            <FieldSelect
+              label="Going to"
+              value={v.destination}
+              onChange={v.setDestination}
+              options={destinations}
+              placeholder={destinationsLoading ? "Loading" : "Destination"}
+              disabled={destinationsLoading}
+              triggerClassName="max-md:rounded-b-[17px]"
+            />
+          </div>
+        </div>
 
-      <button
-        type="submit"
-        disabled={busy}
-        className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-8 text-[1.0625rem] font-semibold text-white shadow-float transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {busy ? (
-          <Loader2 size={18} aria-hidden="true" className="animate-spin" />
-        ) : (
-          <Search size={18} aria-hidden="true" />
-        )}
-        {v.loading ? "Checking" : "Check my visa"}
-      </button>
+        <button
+          type="submit"
+          disabled={busy}
+          className={buttonClass({
+            variant: "brand",
+            size: "field",
+            className: "mt-3 md:mt-0",
+          })}
+        >
+          {busy ? (
+            <Loader2 size={18} aria-hidden="true" className="animate-spin" />
+          ) : (
+            <Search size={18} aria-hidden="true" />
+          )}
+          {v.loading ? "Checking" : "Check my visa"}
+        </button>
+      </div>
 
       <p role="status" aria-live="polite" className="sr-only">
         {v.loading ? "Checking visa requirement" : ""}
@@ -77,7 +92,7 @@ export default function VisaCheckerPanel({ resultPath = "/visa-check" }) {
       {error && (
         <p
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-field border border-notice/30 bg-notice-soft px-4 py-3.5 text-meta font-medium text-ink"
+          className="mt-4 flex items-start gap-2.5 rounded-field border border-notice/30 bg-notice-soft px-4 py-3.5 text-sm font-medium text-ink"
         >
           <AlertCircle
             size={17}

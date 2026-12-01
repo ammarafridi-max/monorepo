@@ -23,6 +23,7 @@ export default function FieldSelect({
   placeholder = "Select",
   disabled = false,
   invalid = false,
+  triggerClassName = "",
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -117,12 +118,10 @@ export default function FieldSelect({
     <div className="relative w-full" ref={rootRef}>
       <span
         id={labelId}
-        className="mb-2 block text-label font-semibold text-ink-body"
+        className="pointer-events-none absolute left-4 top-2.5 z-[1] text-[11px] font-semibold text-ink-body md:static md:mb-2 md:block md:pl-1 md:text-[12.5px] md:font-medium"
       >
         {label}
-        {hint && (
-          <span className="ml-1.5 font-normal text-ink-faint">{hint}</span>
-        )}
+        {hint && <span className="ml-1 font-normal">({hint})</span>}
       </span>
 
       <button
@@ -134,13 +133,13 @@ export default function FieldSelect({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-labelledby={labelId}
-        className={`flex min-h-14 w-full items-center gap-2.5 rounded-field border bg-canvas px-4 text-left transition-all duration-150 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60 ${
+        className={`flex h-[62px] w-full items-center gap-2.5 bg-surface px-4 pt-[22px] text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 disabled:opacity-60 md:h-12 md:rounded-field md:border md:bg-canvas md:pt-0 md:hover:bg-surface ${
           invalid
-            ? "border-notice"
+            ? "md:border-notice"
             : open
-              ? "border-brand-600 bg-surface ring-2 ring-brand-100"
-              : "border-line hover:border-ink-faint"
-        }`}
+              ? "md:border-brand-600 md:bg-surface"
+              : "md:border-line-field"
+        } ${triggerClassName}`}
       >
         {selected && <Flag code={selected.flagCode || selected.code} />}
         <span
@@ -153,15 +152,15 @@ export default function FieldSelect({
         <ChevronDown
           size={16}
           aria-hidden="true"
-          className={`shrink-0 text-ink-faint transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 text-ink-body transition-transform max-md:-mt-[22px] ${open ? "rotate-180" : ""}`}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-panel border border-line bg-surface shadow-sheet sm:min-w-[18rem]">
+        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-[20px] border border-line bg-surface shadow-sheet sm:min-w-[18rem]">
           <div className="border-b border-line-soft p-2">
             <div className="flex items-center gap-2 rounded-field bg-canvas px-3 py-2.5">
-              <Search size={14} aria-hidden="true" className="shrink-0 text-ink-faint" />
+              <Search size={14} aria-hidden="true" className="shrink-0 text-ink-body" />
               <input
                 ref={searchRef}
                 type="text"
@@ -180,7 +179,7 @@ export default function FieldSelect({
                 }
                 aria-label={`Search ${label}`}
                 placeholder="Search"
-                className="w-full bg-transparent text-[0.9375rem] text-ink placeholder:text-ink-faint focus:outline-none"
+                className="w-full bg-transparent text-base text-ink placeholder:text-ink-body focus:outline-none"
               />
             </div>
           </div>
@@ -193,7 +192,7 @@ export default function FieldSelect({
             className="max-h-64 overflow-y-auto py-1.5"
           >
             {filtered.length === 0 ? (
-              <li className="px-4 py-4 text-center text-sm text-ink-faint">
+              <li className="px-4 py-4 text-center text-sm text-ink-body">
                 No matches
               </li>
             ) : (
@@ -209,7 +208,7 @@ export default function FieldSelect({
                       data-active={i === active}
                       onMouseEnter={() => setActive(i)}
                       onClick={() => pick(o)}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[0.9375rem] transition-colors ${
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-base transition-colors ${
                         i === active ? "bg-brand-50" : ""
                       } ${isSelected ? "font-medium text-brand-700" : "text-ink"}`}
                     >

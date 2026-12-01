@@ -1,10 +1,10 @@
 
-const VERSION = 'vw-v1';
+const VERSION = 'vw-v2';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 
-const PRECACHE = ['/offline', '/visa-check', '/icon-192.png', '/icon-512.png'];
+const PRECACHE = ['/offline', '/visa-check', '/icon-192-2026.png', '/icon-512-2026.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

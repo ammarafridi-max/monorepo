@@ -14,6 +14,13 @@ export const countryName = (code) => {
 };
 
 const SPECIAL = { XS: 'Schengen Area' };
+
+const SCHENGEN_MEMBERS = new Set([
+  'AT', 'BE', 'BG', 'HR', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IT', 'LV',
+  'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CH',
+]);
+
+export const isSchengenMember = (code) => SCHENGEN_MEMBERS.has(String(code || '').toUpperCase());
 export const destinationLabel = (code, fallback) => SPECIAL[code] || fallback || countryName(code);
 
 const TAKES_THE = /^(United|Republic|Democratic|Netherlands|Philippines|Bahamas|Maldives|Gambia|Comoros|Czech|Schengen)\b|Islands$/;

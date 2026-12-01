@@ -3,11 +3,29 @@ import { DEFAULT_COUNTRY } from "@/config/countries";
 const DIRECTORY = `/${DEFAULT_COUNTRY.slug}`;
 
 export const NAV_LINKS = [
-  { label: "Destinations", href: DIRECTORY },
+  { label: "Destinations", href: DIRECTORY, menu: true },
   { label: "Visa check", href: "/visa-check" },
-  { label: "How it works", href: "#how-it-works" },
+  { label: "How it works", href: "/#how-it-works" },
   { label: "Support", href: "/contact" },
 ];
+
+export const DESTINATIONS_MENU = {
+  allHref: DIRECTORY,
+  primary: [
+    { slug: "schengen", label: "Schengen", code: "EU", desc: "29 countries, one visa" },
+    { slug: "united-kingdom", label: "United Kingdom", code: "GB", desc: "Tourism, business and family visits" },
+    { slug: "usa", label: "United States", code: "US", desc: "B1/B2 visitor visa" },
+    { slug: "canada", label: "Canada", code: "CA", desc: "Temporary resident visa" },
+    { slug: "saudi-arabia", label: "Saudi Arabia", code: "SA", desc: "Tourist and visit visas" },
+  ],
+  schengen: [
+    { slug: "france-visa", label: "France" },
+    { slug: "germany-visa", label: "Germany" },
+    { slug: "greece-visa", label: "Greece" },
+    { slug: "italy-visa", label: "Italy" },
+    { slug: "spain-visa", label: "Spain" },
+  ],
+};
 
 export const PRIMARY_ACTION = { label: "Apply for a visa", href: DIRECTORY };
 

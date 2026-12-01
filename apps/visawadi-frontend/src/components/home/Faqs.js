@@ -1,43 +1,49 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import Accordion from "@/components/design-system/Accordion";
-import { Section, SectionHeading } from "@/components/design-system/Shell";
+import { Section, HEADING, SUBHEADING } from "@/components/design-system/Shell";
 
-export default function Faqs({ heading, description, faqs = [], allHref }) {
+const LINK =
+  "inline-flex min-h-11 items-center font-semibold text-brand-600 underline-offset-[5px] hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
+
+export default function Faqs({ description, faqs = [], allHref }) {
   if (!faqs.length) return null;
 
   return (
-    <Section id="faqs" tone="canvas">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-        <div>
-          <SectionHeading
-            eyebrow="FAQs"
-            title={heading}
-            description={description}
-          />
-          {allHref && (
-            <Link
-              href={allHref}
-              className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold text-brand-600 transition-colors hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
-            >
-              Read all FAQs
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-
-        <div className="rounded-panel border border-line bg-surface px-5 shadow-raised md:px-8">
-          {faqs.map((faq, i) => (
-            <Accordion
-              key={faq.question}
-              question={faq.question}
-              defaultOpen={i === 0}
-            >
-              {faq.answer}
-            </Accordion>
-          ))}
-        </div>
+    <Section id="faqs" containerClassName="md:max-w-[760px]">
+      <div className="flex items-baseline justify-between gap-3 md:block md:text-center">
+        <h2 className={HEADING}>
+          <span className="max-md:sr-only">Frequently asked </span>
+          <span className="max-md:inline-block max-md:first-letter:uppercase">
+            questions
+          </span>
+        </h2>
+        {allHref && (
+          <Link href={allHref} className={`${LINK} text-[13.5px] md:hidden`}>
+            All FAQs
+          </Link>
+        )}
+        {description && (
+          <p className={`mx-auto mt-4 hidden max-w-[560px] md:block ${SUBHEADING}`}>
+            {description}
+          </p>
+        )}
       </div>
+
+      <div className="mt-2 rounded-card border border-line bg-surface px-5 py-1 md:mt-9 md:px-7 md:py-1">
+        {faqs.map((faq) => (
+          <Accordion key={faq.question} question={faq.question}>
+            {faq.answer}
+          </Accordion>
+        ))}
+      </div>
+
+      {allHref && (
+        <p className="mt-5 hidden text-center md:block">
+          <Link href={allHref} className={`${LINK} text-[15px] underline`}>
+            Read all FAQs
+          </Link>
+        </p>
+      )}
     </Section>
   );
 }

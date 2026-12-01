@@ -1,4 +1,10 @@
-import { Commissioner, Geist_Mono, IBM_Plex_Mono } from "next/font/google";
+import {
+  Commissioner,
+  Geist_Mono,
+  IBM_Plex_Mono,
+  Instrument_Serif,
+  Manrope,
+} from "next/font/google";
 import "./globals.css";
 import Providers from "./Providers";
 import { getBrand } from "@travel-suite/config";
@@ -31,6 +37,23 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+const homeSans = Manrope({
+  variable: "--font-home",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  preload: false,
+});
+
+const homeSerif = Instrument_Serif({
+  variable: "--font-home-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+  display: "swap",
+  preload: false,
+});
+
 export const viewport = {
   width: "device-width",
   initialScale: 1,
@@ -45,10 +68,10 @@ export const metadata = buildRootMetadata(brand, {
   robots: { index: true, follow: true },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "32x32" },
-      { url: "/favicon.png", type: "image/png", sizes: "300x300" },
+      { url: "/favicon-2026.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/favicon-2026.png", type: "image/png", sizes: "300x300" },
     ],
-    apple: "/apple-touch-icon.png",
+    apple: "/apple-touch-icon-2026.png",
   },
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: brand.name },
@@ -62,7 +85,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${brandSans.variable} ${dataMono.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${brandSans.variable} ${dataMono.variable} ${geistMono.variable} ${homeSans.variable} ${homeSerif.variable} h-full antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://res.cloudinary.com" />

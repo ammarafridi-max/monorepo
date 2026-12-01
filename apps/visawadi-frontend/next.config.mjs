@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { WHATSAPP_URL } from './src/config/contact.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -14,6 +15,7 @@ const nextConfig = {
       },
       { source: '/visa', destination: '/uae', permanent: true },
       { source: '/visa/:slug', destination: '/uae/visa/:slug', permanent: true },
+      { source: '/whatsapp', destination: WHATSAPP_URL, permanent: false },
     ];
   },
 

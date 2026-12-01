@@ -1,13 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 
 export default function Accordion({ question, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   const panelId = `${id}-panel`;
   const buttonId = `${id}-button`;
+  const Icon = open ? Minus : Plus;
 
   return (
     <div className="border-b border-line-soft last:border-0">
@@ -17,25 +18,11 @@ export default function Accordion({ question, children, defaultOpen = false }) {
           id={buttonId}
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen((v) => !v)}
-          className="flex w-full items-start justify-between gap-6 rounded-field px-1 py-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 md:py-6"
+          onClick={() => setOpen((value) => !value)}
+          className="flex min-h-[60px] w-full items-center justify-between gap-4 rounded-lg py-2 text-left text-[14.5px] font-semibold leading-[1.35] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 md:gap-5 md:text-base"
         >
-          <span
-            className={`text-[1.0625rem] font-medium leading-snug transition-colors ${
-              open ? "text-brand-700" : "text-ink"
-            }`}
-          >
-            {question}
-          </span>
-          <span
-            className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${
-              open
-                ? "rotate-45 border-brand-600 bg-brand-600 text-white"
-                : "border-line text-ink-soft"
-            }`}
-          >
-            <Plus size={14} aria-hidden="true" />
-          </span>
+          {question}
+          <Icon size={20} aria-hidden="true" className="shrink-0 text-brand-600" />
         </button>
       </h3>
 
@@ -50,9 +37,9 @@ export default function Accordion({ question, children, defaultOpen = false }) {
           aria-labelledby={buttonId}
           className={`overflow-hidden ${open ? "visible" : "invisible"}`}
         >
-          <div className="px-1 pb-6 pr-10 text-[0.9375rem] leading-7 text-ink-soft">
+          <p className="pb-[18px] text-[13.5px] leading-[1.6] text-ink-body md:max-w-[680px] md:pb-5 md:text-[14.5px] md:leading-[1.7]">
             {children}
-          </div>
+          </p>
         </div>
       </div>
     </div>

@@ -2,14 +2,16 @@
 const DUMMY_TICKET_URL = 'https://www.dummyticket365.com';
 
 const VISA_BY_SLUG_TOKEN = [
-  { tokens: ['france'], href: '/uae/visa/france-visa', label: 'France visa' },
-  { tokens: ['germany'], href: '/uae/visa/germany-visa', label: 'Germany visa' },
-  { tokens: ['italy'], href: '/uae/visa/italy-visa', label: 'Italy visa' },
-  { tokens: ['spain'], href: '/uae/visa/spain-visa', label: 'Spain visa' },
-  { tokens: ['uk-visa', 'united-kingdom'], href: '/uae/visa/united-kingdom', label: 'UK visa' },
-  { tokens: ['usa', 'us-visa', 'b1b2'], href: '/uae/visa/usa', label: 'US visa' },
-  { tokens: ['canada'], href: '/uae/visa/canada', label: 'Canada visa' },
-  { tokens: ['schengen', 'netherlands', 'switzerland', 'greece'], href: '/uae/visa/schengen', label: 'Schengen visa' },
+  { tokens: ['france'], href: '/uae/visa/france-visa', label: 'France visa', price: 'From AED 299' },
+  { tokens: ['germany'], href: '/uae/visa/germany-visa', label: 'Germany visa', price: 'From AED 299' },
+  { tokens: ['italy'], href: '/uae/visa/italy-visa', label: 'Italy visa', price: 'From AED 299' },
+  { tokens: ['spain'], href: '/uae/visa/spain-visa', label: 'Spain visa', price: 'From AED 299' },
+  { tokens: ['greece'], href: '/uae/visa/greece-visa', label: 'Greece visa', price: 'From AED 299' },
+  { tokens: ['saudi', 'umrah'], href: '/uae/visa/saudi-arabia', label: 'Saudi visa', price: 'AED 700' },
+  { tokens: ['uk-visa', 'united-kingdom', 'uk-standard', 'uk-visitor', 'long-stay-uk'], href: '/uae/visa/united-kingdom', label: 'UK visa', price: 'From AED 699' },
+  { tokens: ['usa', 'us-visa', 'us-tourist', 'b1b2', 'b1-b2', 'ds-160'], href: '/uae/visa/usa', label: 'US visa', price: 'From AED 799' },
+  { tokens: ['canada', 'ircc'], href: '/uae/visa/canada', label: 'Canada visa', price: 'From AED 699' },
+  { tokens: ['schengen', 'netherlands', 'switzerland'], href: '/uae/visa/schengen', label: 'Schengen visa', price: 'From AED 299' },
 ];
 
 function resolveVisa(blog) {
@@ -22,11 +24,13 @@ function resolveVisa(blog) {
     ? {
         href: match.href,
         eyebrow: match.label,
+        price: match.price,
         note: 'Document review, file preparation and appointment booking, tracked until a decision.',
       }
     : {
         href: '/uae',
         eyebrow: 'Visa assistance',
+        price: 'From AED 299',
         note: 'Every document checked against current embassy requirements before you submit.',
       };
 }
@@ -53,7 +57,7 @@ export function getBlogOffers(blog) {
       id: 'visa',
       tone: 'brand',
       eyebrow: visa.eyebrow,
-      price: 'From AED 299',
+      price: visa.price,
       note: visa.note,
       href: visa.href,
       cta: 'Get free consultation',
