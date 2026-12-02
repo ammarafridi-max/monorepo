@@ -17,12 +17,10 @@ import {
 import UpsellCard from "../../components/shared/UpsellCard.js";
 import { useGetDummyTicket } from "../../hooks/dummy-tickets/useGetDummyTicket";
 import { DRAFT_STORAGE_KEY } from "../../contexts/TicketContext.js";
-import { useDummyTicketPricing } from "../../hooks/pricing/useDummyTicketPricing";
 import { formatAmount } from "../../utils/currency";
 import { pixelPurchase } from "../../utils/pixel";
 import { openaiOrderCreated } from "../../utils/openaiPixel";
 import { formatDate } from "../../utils/dates";
-import { getTicketPriceByValidity } from "../../utils/dummyTicketPricing";
 
 function DetailRow({ label, value }) {
   return (
@@ -97,9 +95,7 @@ function ErrorState({ supportEmail, sessionId, pending = false }) {
   );
 }
 
-function SuccessContent({ sessionId, dummyTicket, onPurchaseEvent, supportEmail, productNoun, upsells }) {
-  const { pricing } = useDummyTicketPricing(dummyTicket?.amountPaid?.currency || dummyTicket?.currency);
-
+function SuccessContent({ sessionId, dummyTicket, supportEmail, productNoun, upsells }) {
   const type = dummyTicket?.type;
   const ticketValidity = dummyTicket?.ticketValidity;
   const currency = dummyTicket?.amountPaid?.currency;
@@ -115,7 +111,6 @@ function SuccessContent({ sessionId, dummyTicket, onPurchaseEvent, supportEmail,
   const adultsCount = Number(dummyTicket?.quantity?.adults || 0);
   const childrenCount = Number(dummyTicket?.quantity?.children || 0);
   const infantsCount = Number(dummyTicket?.quantity?.infants || 0);
-  const totalPassengers = adultsCount + childrenCount;
 
   const travellersLabel = [
     adultsCount > 0 && `${adultsCount} Adult${adultsCount > 1 ? "s" : ""}`,
@@ -127,31 +122,11 @@ function SuccessContent({ sessionId, dummyTicket, onPurchaseEvent, supportEmail,
     .filter(Boolean)
     .join(", ");
 
-  const fallbackPrice = getTicketPriceByValidity(pricing, ticketValidity);
-  const price =
-    totalPassengers > 0 && amount > 0
-      ? amount / totalPassengers
-      : fallbackPrice ?? undefined;
-
   useEffect(() => {
     if (!currency || !Number.isFinite(amount) || amount <= 0) return;
-    onPurchaseEvent?.({
-      currency,
-      value: amount,
-      sessionId,
-      transactionId: `dummy-ticket:${sessionId}`,
-      dedupeKey: `dummy-ticket:${sessionId}`,
-      items: [
-        {
-          item_name: `${type} Flight Reservation`,
-          quantity: totalPassengers,
-          price,
-        },
-      ],
-    });
     pixelPurchase({ currency, value: amount, eventId: `dummy-ticket:${sessionId}` });
     openaiOrderCreated({ currency, value: amount, eventId: `dummy-ticket:${sessionId}` });
-  }, [amount, currency, price, totalPassengers, sessionId, type, onPurchaseEvent]);
+  }, [amount, currency, sessionId]);
 
   useEffect(() => {
     localStorage.removeItem("SESSION_ID");
@@ -364,7 +339,7 @@ function SuccessContent({ sessionId, dummyTicket, onPurchaseEvent, supportEmail,
   );
 }
 
-function PaymentSuccessContent({ onPurchaseEvent, supportEmail, upsells, productNoun }) {
+function PaymentSuccessContent({ supportEmail, upsells, productNoun }) {
   const searchParams = useSearchParams();
   // Latched on first render: SuccessContent strips these from the URL once the order is confirmed.
   const paramsRef = useRef(null);
@@ -419,7 +394,6 @@ function PaymentSuccessContent({ onPurchaseEvent, supportEmail, upsells, product
     <SuccessContent
       sessionId={sessionId}
       dummyTicket={dummyTicket}
-      onPurchaseEvent={onPurchaseEvent}
       supportEmail={supportEmail}
       upsells={upsells}
       productNoun={productNoun}
@@ -427,7 +401,7 @@ function PaymentSuccessContent({ onPurchaseEvent, supportEmail, upsells, product
   );
 }
 
-export default function TicketPaymentPage({ onPurchaseEvent, supportEmail, upsells = [], productNoun = 'dummy ticket' }) {
+export default function TicketPaymentPage({ supportEmail, upsells = [], productNoun = 'dummy ticket' }) {
   return (
     <Suspense
       fallback={
@@ -437,8 +411,7 @@ export default function TicketPaymentPage({ onPurchaseEvent, supportEmail, upsel
       }
     >
       <PaymentSuccessContent
-        onPurchaseEvent={onPurchaseEvent}
-        supportEmail={supportEmail}
+          supportEmail={supportEmail}
         upsells={upsells}
         productNoun={productNoun}
       />

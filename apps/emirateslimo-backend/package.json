@@ -20,6 +20,7 @@
     "@travel-suite/brevo": "workspace:*",
     "@travel-suite/cloudinary": "workspace:*",
     "@travel-suite/currencies": "workspace:*",
+    "@travel-suite/ga4-measurement": "workspace:*",
     "@travel-suite/google-ads-conversions": "workspace:*",
     "@travel-suite/limo-bookings": "workspace:*",
     "@travel-suite/locations": "workspace:*",

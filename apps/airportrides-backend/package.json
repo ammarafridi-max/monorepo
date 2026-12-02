@@ -19,6 +19,7 @@
     "@travel-suite/cloudinary": "workspace:*",
     "@travel-suite/currencies": "workspace:*",
     "@travel-suite/flights": "workspace:*",
+    "@travel-suite/ga4-measurement": "workspace:*",
     "@travel-suite/locations": "workspace:*",
     "@travel-suite/notifications": "workspace:*",
     "@travel-suite/payments": "workspace:*",

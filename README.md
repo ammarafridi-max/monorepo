@@ -156,14 +156,14 @@ exists.
 ## Testing
 
 ```bash
-pnpm test        # turbo run test; 294 tests, all passing
+pnpm test        # turbo run test; 312 tests, all passing
 ```
 
-Six workspaces have suites, all `node --test`, none needing a database or
+Seven workspaces have suites, all `node --test`, none needing a database or
 network: `apps/picturesk-backend` (86), `packages/domains/assistant` (70),
-`packages/domains/tickets` (79), `packages/domains/openai-ads` (23),
-`packages/integrations/google-ads-conversions` (11) and
-`packages/shared/utils` (25). Everything else has none, the travel apps
+`packages/domains/tickets` (86), `packages/domains/openai-ads` (23),
+`packages/integrations/google-ads-conversions` (11),
+`packages/integrations/ga4-measurement` (6) and `packages/shared/utils` (30). Everything else has none, the travel apps
 included, so don't claim tests pass for code they don't cover.
 
 Linting exists on frontends only, as a bare `"lint": "eslint"` against a flat

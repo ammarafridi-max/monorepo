@@ -21,6 +21,7 @@
     "@travel-suite/conversations": "workspace:*",
     "@travel-suite/currencies": "workspace:*",
     "@travel-suite/flights": "workspace:*",
+    "@travel-suite/ga4-measurement": "workspace:*",
     "@travel-suite/google-ads-conversions": "workspace:*",
     "@travel-suite/hotel-bookings": "workspace:^",
     "@travel-suite/meta-capi": "workspace:*",

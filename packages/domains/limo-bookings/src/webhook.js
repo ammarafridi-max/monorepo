@@ -2,12 +2,13 @@ import { logger } from '@travel-suite/utils';
 import { googleClickIdsFrom } from '@travel-suite/google-ads-conversions';
 import { fromStripeMinorUnits } from '@travel-suite/utils/currency';
 import { metaUser, toE164 } from '@travel-suite/utils/contact';
+import { reportGa4PurchaseOnce } from '@travel-suite/utils/ga4';
 import BookingSchema from './schema.js';
 import { deliverPaymentConfirmations } from './confirmation-delivery.js';
 import { getOrRegisterModel } from '@travel-suite/utils/model';
 
 
-export function createBookingPaymentHandler({ db, notifications, metaCapi, googleAds, frontendUrl }) {
+export function createBookingPaymentHandler({ db, notifications, metaCapi, googleAds, ga4, frontendUrl }) {
   const Booking = getOrRegisterModel(db, 'booking', BookingSchema);
 
   const reportPurchaseToMeta = async (booking) => {
@@ -72,6 +73,25 @@ export function createBookingPaymentHandler({ db, notifications, metaCapi, googl
     booking.payment.currency = paidCurrency;
     booking.status = 'pending';
     await booking.save();
+
+    await reportGa4PurchaseOnce({
+      ga4,
+      Model: Booking,
+      filter: { _id: booking._id },
+      purchase: {
+        transactionId: session.id,
+        value: booking.payment.amount,
+        currency: booking.payment.currency,
+        occurredAt: new Date(),
+        items: [{
+          item_name: booking.pickup?.type === 'airport' || booking.dropoff?.type === 'airport' ? 'Airport Transfer' : 'Chauffeur Service',
+          quantity: 1,
+          price: booking.payment.amount,
+        }],
+      },
+      logger,
+      label: 'limo-bookings',
+    });
 
     await deliverPaymentConfirmations({ Booking, booking, notifications });
 

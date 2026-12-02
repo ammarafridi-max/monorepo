@@ -34,6 +34,14 @@ export function createMetaCapi({ create, config, logger, eventKind = 'purchase' 
   );
 }
 
+export function createGa4Measurement({ create, config, logger }) {
+  return warnUnconfigured(
+    create({ measurementId: config.measurementId, apiSecret: config.apiSecret, logger }),
+    logger,
+    '[ga4-measurement] Measurement ID or API secret not configured — server-side GA4 purchases disabled',
+  );
+}
+
 export function createOpenAICapi({
   create,
   pixelId,

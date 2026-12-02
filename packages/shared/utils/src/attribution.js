@@ -65,7 +65,26 @@ const touchFields = () => ({
   channel: { type: String, enum: ATTRIBUTION_CHANNELS },
 });
 
-export const attributionSchemaField = () => ({ first: touchFields(), last: touchFields() });
+export const attributionSchemaField = () => ({
+  first: touchFields(),
+  last: touchFields(),
+  ga: {
+    clientId: { type: String },
+    sessionId: { type: String },
+    purchaseReportedAt: { type: Date },
+  },
+});
+
+const GA_CLIENT_ID = /^\d{1,20}\.\d{1,20}$/;
+const GA_SESSION_ID = /^\d{1,20}$/;
+
+function sanitizeGa(ga) {
+  if (!ga || typeof ga !== 'object') return undefined;
+  const clean = {};
+  if (typeof ga.clientId === 'string' && GA_CLIENT_ID.test(ga.clientId)) clean.clientId = ga.clientId;
+  if (typeof ga.sessionId === 'string' && GA_SESSION_ID.test(ga.sessionId)) clean.sessionId = ga.sessionId;
+  return Object.keys(clean).length ? clean : undefined;
+}
 
 function sanitizeTouch(touch) {
   if (!touch || typeof touch !== 'object') return undefined;
@@ -84,5 +103,6 @@ export function sanitizeAttribution(input) {
   if (!input || typeof input !== 'object') return undefined;
   const first = sanitizeTouch(input.first);
   const last = sanitizeTouch(input.last);
-  return first || last ? { first, last } : undefined;
+  const ga = sanitizeGa(input.ga);
+  return first || last || ga ? { first, last, ga } : undefined;
 }

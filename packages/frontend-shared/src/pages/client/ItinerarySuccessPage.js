@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Loader2, CheckCircle, Download, Pencil } from 'lucide-react';
 import { useItineraryOrder } from '../../hooks/itineraries/useItineraryOrder';
 import { itineraryDocumentUrl } from '../../services/apiItineraries';
-import { trackItineraryPurchase } from '../../utils/analytics';
 import UpsellCard from '../../components/shared/UpsellCard.js';
 
 export default function ItinerarySuccessPage({ sessionId, upsells = [] }) {
@@ -22,12 +21,6 @@ export default function ItinerarySuccessPage({ sessionId, upsells = [] }) {
     const t = setTimeout(() => setSlow(true), 30_000);
     return () => clearTimeout(t);
   }, [isPaid]);
-
-  useEffect(() => {
-    if (isPaid && order) {
-      trackItineraryPurchase({ sessionId, value: order.price, currency: order.currency });
-    }
-  }, [isPaid, order, sessionId]);
 
   if (!isPaid) {
     return (

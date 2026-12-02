@@ -11,6 +11,10 @@ import { createLocationsRouter } from "@travel-suite/locations";
 import { createBrandStorage } from "@travel-suite/backend-app/storage";
 import { createBrandNotifications } from "@travel-suite/backend-app/notifications";
 import { createPaymentLinkSuccessHandler } from "@travel-suite/backend-app/payment-link";
+import { createGa4Measurement } from "@travel-suite/backend-app/tracking";
+import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
+import { reportGa4PurchaseOnce } from "@travel-suite/utils/ga4";
+import { fromStripeMinorUnits } from "@travel-suite/utils/currency";
 import {
   createStripeClient,
   createStripeWebhookHandler,
@@ -26,6 +30,12 @@ import { logger } from "@travel-suite/utils";
 import config from "../utils/config.js";
 
 const router = Router();
+
+const ga4 = createGa4Measurement({
+  create: createGa4MeasurementClient,
+  config: config.ga4,
+  logger,
+});
 
 
 const {
@@ -136,6 +146,29 @@ async function handleBookingPaymentSuccess(session) {
     return;
   }
   await bookingService.updateBookingStatus(bookingId, "paid");
+
+  const paidCurrency = session.currency?.toUpperCase() || booking.vehicle?.price?.currency;
+  const paidAmount = fromStripeMinorUnits(session.amount_total, paidCurrency) ?? booking.vehicle?.price?.amount;
+  await reportGa4PurchaseOnce({
+    ga4,
+    Model: db.models["transfer-booking"],
+    filter: { _id: booking._id },
+    purchase: {
+      transactionId: `transfer-booking:${booking._id}`,
+      value: paidAmount,
+      currency: paidCurrency,
+      occurredAt: new Date(),
+      items: [{
+        item_name: "Airport Transfer",
+        item_category: booking.vehicle?.class,
+        item_variant: booking.vehicle?.name,
+        quantity: 1,
+        price: paidAmount,
+      }],
+    },
+    logger,
+    label: "transfer-bookings",
+  });
 
   const bookingRef = booking.bookingRef
     ? `AR-${booking.bookingRef}`

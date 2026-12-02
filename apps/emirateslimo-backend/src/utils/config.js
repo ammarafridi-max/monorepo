@@ -1,6 +1,7 @@
 import {
   createBackendConfig,
   googleAdsConfig,
+  ga4Config,
   metaConfig,
 } from "@travel-suite/backend-app/config";
 
@@ -23,6 +24,7 @@ export default createBackendConfig({
     },
 
     meta: metaConfig(),
+    ga4: ga4Config(),
     googleAds: googleAdsConfig({ booking: "BOOKING" }),
 
     openaiApiKey: process.env.OPENAI_API_KEY,

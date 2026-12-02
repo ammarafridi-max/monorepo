@@ -6,7 +6,6 @@ import { useGetBooking } from '@travel-suite/frontend-shared/hooks/limo-bookings
 import { useLocalStorage } from '@travel-suite/frontend-shared/hooks/general/useLocalStorage';
 import { FaCheck, FaX } from 'react-icons/fa6';
 import { format } from 'date-fns';
-import { trackPurchaseEvent } from '@/lib/analytics';
 import { pixelPurchase } from '@travel-suite/frontend-shared/utils/pixel';
 import PrimarySection from '@/components/PrimarySection';
 import Container from '@/components/Container';
@@ -83,31 +82,11 @@ function Success({ booking }) {
   const { deleteLocalStorage } = useLocalStorage();
 
   useEffect(() => {
-    const items = [];
-    if (pickup?.type === 'airport' || dropoff?.type === 'airport') {
-      items[0] = { item_name: 'Airport Transfer', quantity: 1 };
-    } else {
-      items[0] = { item_name: 'Chauffeur Service', quantity: 1 };
-    }
-    trackPurchaseEvent({
-      currency: payment?.currency,
-      value: payment?.amount,
-      transactionId: payment?.transactionId,
-      items,
-    });
     if (booking?._id) {
       pixelPurchase({ currency: payment?.currency, value: payment?.amount, eventId: `limo-booking:${booking._id}` });
     }
     deleteLocalStorage('bookingData');
-  }, [
-    pickup?.type,
-    dropoff?.type,
-    payment?.currency,
-    payment?.amount,
-    payment?.transactionId,
-    booking?._id,
-    deleteLocalStorage,
-  ]);
+  }, [payment?.currency, payment?.amount, booking?._id, deleteLocalStorage]);
 
   return (
     <div className="w-full lg:w-230 mx-auto">

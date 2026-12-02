@@ -1,6 +1,7 @@
 import {
   createBackendConfig,
   googleAdsConfig,
+  ga4Config,
   metaConfig,
   openaiConfig,
   wisConfig,
@@ -23,6 +24,7 @@ export default createBackendConfig({
 
     openai: openaiConfig(),
     meta: metaConfig(),
+    ga4: ga4Config(),
     googleAds: googleAdsConfig({ insurance: "INSURANCE", tickets: "TICKETS" }),
   },
 });

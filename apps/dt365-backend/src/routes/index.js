@@ -27,6 +27,7 @@ import {
   createMetaCapi,
   createOpenAICapi,
   createTicketConversionCounter,
+  createGa4Measurement,
 } from "@travel-suite/backend-app/tracking";
 import {
   createStripeClient,
@@ -41,6 +42,7 @@ import { createPayPalClient } from "@travel-suite/paypal";
 import { db } from "../utils/db.js";
 import { createBrevoClient } from "@travel-suite/brevo";
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
+import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
 import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conversions";
 import { createOpenAICapiClient } from "@travel-suite/openai-capi";
 import { createOpenAIAdsClient } from "@travel-suite/openai-ads";
@@ -54,6 +56,12 @@ import { createFulfillmentAdminRouter } from "./fulfillment-admin.js";
 const { Affiliate: AffiliateModel } = registerAffiliateModels({ db });
 
 const router = Router();
+
+const ga4 = createGa4Measurement({
+  create: createGa4MeasurementClient,
+  config: config.ga4,
+  logger,
+});
 
 const onwardFulfillmentToken = process.env.ONWARD365_FULFILLMENT_TOKEN;
 if (onwardFulfillmentToken) {
@@ -174,6 +182,7 @@ const {
   handleStripeSuccess,
   TicketModel,
 } = createTicketsRouter({
+  ga4,
   db,
   airlineRules: createAirlineSellabilityGate({ db }),
   auth,
@@ -216,6 +225,7 @@ const {
   pricingRouter: hotelPricingRouter,
   handleStripeSuccess: handleHotelStripeSuccess,
 } = createHotelBookingsRouter({
+  ga4,
   db,
   auth,
   stripe,

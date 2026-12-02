@@ -1,7 +1,6 @@
 'use client';
 
 import TicketPaymentPage from '@travel-suite/frontend-shared/pages/client/TicketPaymentPage';
-import { trackPurchaseEvent } from '@travel-suite/frontend-shared/utils/analytics';
 import { LuShieldPlus } from 'react-icons/lu';
 
 const upsells = [
@@ -20,7 +19,6 @@ const upsells = [
 export default function Page() {
   return (
     <TicketPaymentPage
-      onPurchaseEvent={trackPurchaseEvent}
       supportEmail="info@mydummyticket.ae"
       upsells={upsells}
     />

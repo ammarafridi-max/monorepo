@@ -96,6 +96,11 @@ export const metaConfig = () => ({
   testEventCode: process.env.META_TEST_EVENT_CODE,
 });
 
+export const ga4Config = () => ({
+  measurementId: process.env.GA4_MEASUREMENT_ID,
+  apiSecret: process.env.GA4_API_SECRET,
+});
+
 export const openaiConfig = (extra = {}) => ({
   pixelId: process.env.OPENAI_PIXEL_ID,
   capiApiKey: process.env.OPENAI_CAPI_API_KEY,

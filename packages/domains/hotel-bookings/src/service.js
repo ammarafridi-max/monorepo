@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { AppError, escapeRegex, logger, sanitizeAttribution } from '@travel-suite/utils';
 import { fromStripeMinorUnits, toStripeMinorUnits } from '@travel-suite/utils/currency';
+import { reportGa4PurchaseOnce } from '@travel-suite/utils/ga4';
 
 const RECENCY_HOURS = { '4_hours': 4, '24_hours': 24, '7_days': 168 };
 
@@ -61,6 +62,7 @@ export function createHotelBookingService({
   paidOrderBus,
   reservationStorage,
   sendEmail,
+  ga4,
   maxHotelsReturned = 20,
 }) {
   const searchHotels = async ({ cityName, countryCode, checkIn, checkOut, occupancy, currency }) => {
@@ -228,6 +230,21 @@ export function createHotelBookingService({
     );
 
     paidOrderBus?.publish({ sessionId: reservation.sessionId, paidAt: reservation.paidAt });
+
+    await reportGa4PurchaseOnce({
+      ga4,
+      Model: HotelBooking,
+      filter: { sessionId },
+      purchase: {
+        transactionId: `hotel-booking:${sessionId}`,
+        value: reservation.amountPaid?.amount,
+        currency: reservation.amountPaid?.currency,
+        occurredAt: reservation.paidAt,
+        items: [{ item_name: 'Hotel Reservation', quantity: 1, price: reservation.amountPaid?.amount }],
+      },
+      logger,
+      label: 'hotel-bookings',
+    });
 
     await notifyAdminOfPayment(reservation);
 

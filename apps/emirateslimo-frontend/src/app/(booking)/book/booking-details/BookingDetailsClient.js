@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCreateBooking } from '@travel-suite/frontend-shared/hooks/limo-bookings/useCreateBooking';
 import { useLimoBooking } from '@travel-suite/frontend-shared/contexts/LimoBookingContext';
 import { FaStripe, FaLock } from 'react-icons/fa6';
-import { trackBeginCheckout, trackBookingDetailsEntered } from '@/lib/analytics';
+import { trackBeginCheckout, trackBookingDetailsEntered } from '@travel-suite/frontend-shared/utils/analytics';
 import { getMetaBrowserIds, pixelInitiateCheckout } from '@travel-suite/frontend-shared/utils/pixel';
 import SectionTitle from '@/components/SectionTitle';
 import Input from '@/components/FormElements/Input';

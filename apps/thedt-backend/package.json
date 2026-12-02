@@ -19,6 +19,7 @@
     "@travel-suite/brevo": "workspace:*",
     "@travel-suite/cloudinary": "workspace:*",
     "@travel-suite/flights": "workspace:*",
+    "@travel-suite/ga4-measurement": "workspace:*",
     "@travel-suite/insurance": "workspace:*",
     "@travel-suite/meta-capi": "workspace:*",
     "@travel-suite/notifications": "workspace:*",

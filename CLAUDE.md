@@ -29,10 +29,10 @@ Everything is ESM (`"type": "module"`), Node 22, React 19, Tailwind v4.
   webhooks, account for idempotency (Stripe retries and resends events),
   concurrency, and failure paths. A duplicate webhook must never double-issue a
   ticket or double-charge.
-- Tests exist in exactly six places, all `node --test`: `apps/picturesk-backend`,
+- Tests exist in exactly seven places, all `node --test`: `apps/picturesk-backend`,
   `packages/domains/assistant`, `packages/domains/tickets`,
-  `packages/domains/openai-ads`, `packages/integrations/google-ads-conversions`
-  and `packages/shared/utils`. Everything else has none, the travel apps
+  `packages/domains/openai-ads`, `packages/integrations/google-ads-conversions`,
+  `packages/integrations/ga4-measurement` and `packages/shared/utils`. Everything else has none, the travel apps
   included. Run them and they pass. Never claim tests pass for code they do not
   cover. When you finish, state plainly what you changed and what you did and
   did not verify.
@@ -87,18 +87,19 @@ Backends run directly on Node's built-in watcher and env-file loader (no nodemon
 pnpm dev        # node --env-file=.env.development --watch src/server.js
 ```
 
-**Testing:** the travel apps have no tests. Six workspaces do, all `node --test`, 294 tests in total and all passing with no DB or network:
+**Testing:** the travel apps have no tests. Seven workspaces do, all `node --test`, 312 tests in total and all passing with no DB or network:
 
 | Workspace | Tests | Covers |
 |---|---|---|
 | `apps/picturesk-backend` | 86 | the generation pipeline, tiers, rate limits, the face quality gate |
 | `packages/domains/assistant` | 70 | the admin assistant's access gates, query building, Stripe maths and ads proposals |
-| `packages/domains/tickets` | 79 | dummy ticket pricing, currency conversion, and the Stripe/PayPal checkout and webhook amounts |
+| `packages/domains/tickets` | 86 | dummy ticket pricing, currency conversion, and the Stripe/PayPal checkout and webhook amounts |
 | `packages/domains/openai-ads` | 23 | editing and replacing an ad, audience hint normalisation, bid resets, reading review and rejection state |
 | `packages/integrations/google-ads-conversions` | 11 | when an upload is skipped, identifier hashing, commission vs gross value, refund adjustments, token reuse |
-| `packages/shared/utils` | 25 | currency decimals and minor-unit conversion |
+| `packages/integrations/ga4-measurement` | 6 | the Measurement Protocol purchase payload, fallback client ids, timestamp limits |
+| `packages/shared/utils` | 30 | currency decimals and minor-unit conversion, GA ids in attribution, the send-once GA4 purchase claim |
 
-A root `pnpm test` runs those six and nothing else. Note `google-ads-conversions` is an *integration*, not a domain, despite being the only tested one.
+A root `pnpm test` runs those seven and nothing else.
 
 **Linting** exists only on frontends, as a bare `"lint": "eslint"` against a flat `eslint.config.mjs` per app (not `next lint`, which is gone). `picturesk-frontend` has no lint script. `frontend-shared` has one (`npx eslint src`); the other shared packages have no lint or build step at all, since they are consumed as raw source via subpath exports.
 
@@ -157,12 +158,14 @@ Components are grouped by kind (`ui`, `forms`, `form-elements`, `cards`, `sectio
 `src/seo/` is the newer half of this package and is now the map for a frontend's SEO scaffolding, the way `backend-app` is for a backend. It owns `metadata.js` (the root `metadata` object a brand's `layout.js` builds from), `robots.js`, `sitemap.js` (the shared content entries each app's `sitemap.js` composes), `schema.js` (the brand's schema.org graph), `siteUrl.js` and `NotFoundPage.js`. A brand's `layout.js`, `robots.js`, `sitemap.js`, `not-found.js` and `lib/schema.js` are thin wrappers over these.
 
 ### Integrations (`packages/integrations/*`)
-Twelve thin typed clients for external services: `airlabs` (flight data), `brevo` (email), `cloudinary` (image and file storage), `google-ads-conversions`, `meta-capi`, `openai-ads`, `openai-capi`, `paypal`, `serpapi` (Google Flights and hotels), `transferz` (transfer supply), `whatsapp` (Cloud API), `wis` (AXA insurance). Also DI-based (`createXClient({ apiKey })`), injected at the composition root. Note `openai-ads` exists as both an integration (the API client) and a domain (the admin surface over it, published as `@travel-suite/openai-ads-admin`).
+Thirteen thin typed clients for external services: `airlabs` (flight data), `brevo` (email), `cloudinary` (image and file storage), `ga4-measurement` (server-side GA4 purchases), `google-ads-conversions`, `meta-capi`, `openai-ads`, `openai-capi`, `paypal`, `serpapi` (Google Flights and hotels), `transferz` (transfer supply), `whatsapp` (Cloud API), `wis` (AXA insurance). Also DI-based (`createXClient({ apiKey })`), injected at the composition root. Note `openai-ads` exists as both an integration (the API client) and a domain (the admin surface over it, published as `@travel-suite/openai-ads-admin`).
 
 ### Frontends
 Next.js App Router (`src/app`), an `admin` section (dashboard) alongside the public marketing and booking pages, and TanStack Query + `react-hot-toast` for data and UX. Data fetching goes through `frontend-shared/services/*` against `NEXT_PUBLIC_BACKEND_URL`.
 
 **There is no middleware in any app.** No `proxy.js`, no `middleware.js`. Apex to www and every legacy-path redirect is an `async redirects()` entry in that app's `next.config.mjs`, which is also where new ones go. This is deliberate and worth not undoing: every frontend ships `output: 'standalone'`, under which Next silently ignores middleware, so a reintroduced middleware file would look right and do nothing.
+
+**GA4 `purchase` is sent only from the server**, by each payment webhook through `reportGa4PurchaseOnce` (`@travel-suite/utils/ga4`), using the GA client and session ids the browser attaches to `attribution.ga` when the booking is created. Never fire `purchase` from a success page as well: GA would count the revenue twice. Each backend needs `GA4_MEASUREMENT_ID` (in its `fly.<brand>-backend.toml`) and `GA4_API_SECRET` (a Fly secret).
 
 Only some frontends keep a local `src/config.js` reading `NEXT_PUBLIC_*` vars (airportrides, mdt, thedt and travelr do; the rest read the env directly or use `src/config/`). Don't assume one exists.
 

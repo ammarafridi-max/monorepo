@@ -2,7 +2,7 @@
 import { useForm } from 'react-hook-form';
 import { useEffect } from 'react';
 import { useLimoBooking } from '@travel-suite/frontend-shared/contexts/LimoBookingContext';
-import { trackLimoFormSubmission } from '../lib/analytics';
+import { trackLimoFormSubmission } from '@travel-suite/frontend-shared/utils/analytics';
 import toast from 'react-hot-toast';
 import SearchLocations from './FormElements/SearchLocations';
 import SelectDate from './FormElements/SelectDate';

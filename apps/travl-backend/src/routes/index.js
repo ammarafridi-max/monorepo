@@ -25,6 +25,7 @@ import { createPaymentLinkSuccessHandler } from "@travel-suite/backend-app/payme
 import {
   createGoogleAdsConversions,
   createMetaCapi,
+  createGa4Measurement,
 } from "@travel-suite/backend-app/tracking";
 import {
   createStripeClient,
@@ -40,6 +41,7 @@ import { db } from "../utils/db.js";
 import { wis } from "../utils/wis.js";
 import { createBrevoClient } from "@travel-suite/brevo";
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
+import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
 import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conversions";
 import { sendEmail } from "../utils/email.js";
 import { insurancePaymentCompletionEmail, policyIssuedEmail, insurancePaymentReminderEmail } from "../notifications/insurance.js";
@@ -49,6 +51,12 @@ import config from "../utils/config.js";
 const { Affiliate: AffiliateModel } = registerAffiliateModels({ db });
 
 const router = Router();
+
+const ga4 = createGa4Measurement({
+  create: createGa4MeasurementClient,
+  config: config.ga4,
+  logger,
+});
 
 const storage = createBrandStorage({ config });
 
@@ -88,6 +96,7 @@ const metaCapi = createMetaCapi({
 router.use(
   "/insurance",
   createInsuranceRouter({
+    ga4,
     db,
     wis,
     brevo,
@@ -135,6 +144,7 @@ const itineraryGenerateLimiter = rateLimit({
 const itineraryStorage = storage("travel-itineraries");
 
 const { router: itinerariesRouter, handleStripeSuccess: handleItinerarySuccess } = createItinerariesRouter({
+  ga4,
   db,
   stripe,
   anthropicApiKey: config.anthropicApiKey,
@@ -162,6 +172,7 @@ const {
   handleStripeSuccess: handleTicketSuccess,
   TicketModel,
 } = createTicketsRouter({
+  ga4,
   db,
   airlineRules: createAirlineSellabilityGate({ db }),
   auth,

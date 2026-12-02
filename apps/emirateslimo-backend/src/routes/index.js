@@ -8,6 +8,7 @@ import { createBrandStorage } from "@travel-suite/backend-app/storage";
 import {
   createGoogleAdsConversions,
   createMetaCapi,
+  createGa4Measurement,
 } from "@travel-suite/backend-app/tracking";
 import { createCurrenciesRouter } from "@travel-suite/currencies";
 import { createLocationsRouter } from "@travel-suite/locations";
@@ -26,6 +27,7 @@ import { createPricingRulesRouter } from "@travel-suite/pricing-rules";
 import { createAvailabilityRulesRouter } from "@travel-suite/availability-rules";
 import { createBookingsRouter, createBookingPaymentHandler } from "@travel-suite/limo-bookings";
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
+import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
 import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conversions";
 import { db } from "../utils/db.js";
 import { sendEmail } from "../utils/email.js";
@@ -33,6 +35,12 @@ import { createLimoNotifications, bookingNotifications } from "../notifications/
 import config from "../utils/config.js";
 
 const router = Router();
+
+const ga4 = createGa4Measurement({
+  create: createGa4MeasurementClient,
+  config: config.ga4,
+  logger,
+});
 
 const storage = createBrandStorage({ config });
 
@@ -153,6 +161,7 @@ export const stripeWebhookHandler = createStripeWebhookHandler({
   db,
   handlers: {
     booking: createBookingPaymentHandler({
+      ga4,
       db,
       notifications: bookingNotifications(notifications),
       metaCapi,

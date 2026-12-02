@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { AppError, coverEndDate, sanitizeAttribution } from "@travel-suite/utils";
+import { reportGa4PurchaseOnce } from "@travel-suite/utils/ga4";
 import { googleClickIdsFrom } from "@travel-suite/google-ads-conversions";
 import { parseAmount } from "@travel-suite/utils/currency";
 import { metaUser, toE164 } from "@travel-suite/utils/contact";
@@ -15,6 +16,7 @@ export function createInsuranceService({
   notifications,
   metaCapi,
   googleAds,
+  ga4,
   frontendUrl,
 }) {
   const validateForm = (body) => {
@@ -516,6 +518,26 @@ export function createInsuranceService({
       const issued = await InsuranceApplication.findOne({ sessionId });
       return serializeApplicationForClient(issued, "ISSUED");
     }
+
+    await reportGa4PurchaseOnce({
+      ga4,
+      Model: InsuranceApplication,
+      filter: { sessionId },
+      purchase: {
+        transactionId: `insurance:${sessionId}`,
+        value: updated.amountPaid?.amount,
+        currency: updated.amountPaid?.currency,
+        occurredAt: updated.issuedAt,
+        items: [{
+          item_name: "Travel Insurance Policy",
+          item_category: updated.journeyType,
+          quantity: 1,
+          price: updated.amountPaid?.amount,
+        }],
+      },
+      logger,
+      label: "insurance",
+    });
 
     await sendPolicyEmail(updated);
 

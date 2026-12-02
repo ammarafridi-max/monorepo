@@ -72,9 +72,40 @@ export function captureAttribution() {
   } catch {}
 }
 
+function readCookie(name) {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
+function gaClientId() {
+  const parts = readCookie('_ga')?.split('.');
+  return parts?.length >= 4 ? parts.slice(-2).join('.') : undefined;
+}
+
+function gaSessionId() {
+  const streamId = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.replace(/^G-/, '');
+  if (!streamId) return undefined;
+  const cookie = readCookie(`_ga_${streamId}`);
+  if (!cookie) return undefined;
+  const modern = cookie.match(/[.$]s(\d+)/);
+  if (modern) return modern[1];
+  const legacy = cookie.split('.')[2];
+  return /^\d+$/.test(legacy ?? '') ? legacy : undefined;
+}
+
+export function getGaBrowserIds() {
+  if (typeof document === 'undefined') return undefined;
+  const clientId = gaClientId();
+  if (!clientId) return undefined;
+  return { clientId, sessionId: gaSessionId() };
+}
+
 export function getAttribution() {
   if (typeof window === 'undefined') return undefined;
-  return read() ?? undefined;
+  const stored = read();
+  const ga = getGaBrowserIds();
+  if (!stored && !ga) return undefined;
+  return { ...stored, ...(ga ? { ga } : {}) };
 }
 
 const SEARCH_ENGINES = { google: 'Google', bing: 'Bing', yahoo: 'Yahoo', duckduckgo: 'DuckDuckGo', yandex: 'Yandex', ecosia: 'Ecosia' };

@@ -1,6 +1,7 @@
 import {
   createBackendConfig,
   googleAdsConfig,
+  ga4Config,
   metaConfig,
   parseBool,
   wisConfig,
@@ -29,6 +30,7 @@ export default createBackendConfig({
     },
 
     meta: metaConfig(),
+    ga4: ga4Config(),
     googleAds: googleAdsConfig({ insurance: "INSURANCE", tickets: "TICKETS" }),
 
     enableReminderCron: parseBool(process.env.ENABLE_REMINDER_CRON),

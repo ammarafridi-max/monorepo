@@ -28,4 +28,5 @@ primary_region = "fra"
 
 [env]
   NODE_ENV = "production"
+  GA4_MEASUREMENT_ID = "G-RXN6H1FR0S"
   PORT = "3001"

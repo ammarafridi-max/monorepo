@@ -10,6 +10,19 @@ const isAdminPath = () =>
 
 const shouldTrackAnalytics = () => isProduction && !isAdminPath();
 
+const GA_READY_TIMEOUT_MS = 5000;
+
+function whenGaLoaded() {
+  if (!GA4_MEASUREMENT_ID || !ReactGA.isInitialized) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), GA_READY_TIMEOUT_MS);
+    ReactGA.gtag('get', GA4_MEASUREMENT_ID, 'client_id', () => {
+      clearTimeout(timer);
+      resolve(true);
+    });
+  });
+}
+
 function gaEvent(name, params) {
   if (!shouldTrackAnalytics()) return false;
   ReactGA.event(name, params);
@@ -36,10 +49,9 @@ function onceFlag(namespace) {
   };
 }
 
-const purchaseOnce = onceFlag('ga4:purchase:');
 const commissionOnce = onceFlag('ga4:commission:');
 
-export function trackCommissionEvent({
+export async function trackCommissionEvent({
   currency,
   value,
   transactionId,
@@ -51,6 +63,9 @@ export function trackCommissionEvent({
   const gross = Number(value);
   if (!Number.isFinite(gross) || gross <= 0) return;
   if (commissionOnce.seen(dedupeKey)) return;
+
+  initializeGA();
+  if (!(await whenGaLoaded())) return;
 
   gaEvent('commission', {
     transaction_id: transactionId,
@@ -81,9 +96,20 @@ function buildItem(
 }
 
 export function initializeGA() {
-  if (shouldTrackAnalytics()) {
-    ReactGA.initialize(GA4_MEASUREMENT_ID);
-  }
+  if (ReactGA.isInitialized || !GA4_MEASUREMENT_ID || !shouldTrackAnalytics()) return;
+  ReactGA.initialize(GA4_MEASUREMENT_ID);
+}
+
+export function trackLimoFormSubmission({ tripType, pickup, dropoff, pickupDate, pickupTime, hoursBooked }) {
+  gaEvent('limo_form_submission', { tripType, pickup, dropoff, pickupDate, pickupTime, hoursBooked });
+}
+
+export function trackVehicleSelection({ id, brand, model }) {
+  gaEvent('vehicle_selected', { vehicleId: id, brand, model });
+}
+
+export function trackBookingDetailsEntered({ tripType, isAirportTransfer, hasNotes }) {
+  gaEvent('booking_details_entered', { tripType, isAirportTransfer, hasNotes });
 }
 
 export function trackFlightSearch({
@@ -246,67 +272,6 @@ export function trackBeginCheckout({
   });
 }
 
-export function trackPurchaseEvent({
-  currency,
-  value,
-  sessionId,
-  transactionId = sessionId,
-  dedupeKey = transactionId,
-  items = [{ item_name: 'Travel Insurance Policy', price: value, quantity: 1 }],
-}) {
-  if (
-    !shouldTrackAnalytics() ||
-    !transactionId ||
-    purchaseOnce.seen(dedupeKey || transactionId)
-  )
-    return;
-
-  gaEvent('purchase', {
-    transaction_id: transactionId,
-    value,
-    currency,
-    items,
-  });
-
-  purchaseOnce.mark(dedupeKey || transactionId);
-}
-
-export function trackPurchase({
-  transactionId,
-  policyNumber,
-  plan,
-  amountPaid,
-  journeyType,
-  region,
-  days,
-  totalTravellers,
-}) {
-  if (!shouldTrackAnalytics()) return;
-  if (!transactionId) return;
-
-  const dedupeKey = policyNumber || transactionId;
-  if (purchaseOnce.seen(dedupeKey)) return;
-
-  const currency = amountPaid?.currency;
-  const value = parseFloat(amountPaid?.amount ?? 0);
-
-  gaEvent('purchase', {
-    transaction_id: transactionId,
-    value,
-    currency,
-    items: [
-      buildItem(plan, {
-        journeyType,
-        regionName: region?.name,
-        days,
-        totalTravellers,
-      }),
-    ],
-  });
-
-  purchaseOnce.mark(dedupeKey);
-}
-
 function itineraryItem({ value, currency } = {}) {
   return {
     item_id: 'travel_itinerary',
@@ -342,18 +307,4 @@ export function trackItineraryBeginCheckout({ value, currency } = {}) {
     value: parseFloat(value),
     items: [itineraryItem({ value, currency })],
   });
-}
-
-export function trackItineraryPurchase({ sessionId, value, currency } = {}) {
-  if (!sessionId || purchaseOnce.seen(sessionId)) return;
-  if (
-    !gaEvent('purchase', {
-      transaction_id: sessionId,
-      value: parseFloat(value),
-      currency,
-      items: [itineraryItem({ value, currency })],
-    })
-  )
-    return;
-  purchaseOnce.mark(sessionId);
 }

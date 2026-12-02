@@ -48,6 +48,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/locations':
         specifier: workspace:*
         version: link:../../packages/domains/locations
@@ -172,6 +175,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -308,6 +314,9 @@ importers:
       '@travel-suite/currencies':
         specifier: workspace:*
         version: link:../../packages/domains/currencies
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -401,9 +410,6 @@ importers:
       react-dom:
         specifier: 19.2.5
         version: 19.2.5(react@19.2.5)
-      react-ga4:
-        specifier: ^2.1.0
-        version: 2.1.0
       react-hook-form:
         specifier: ^7.71.2
         version: 7.73.1(react@19.2.5)
@@ -471,6 +477,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -613,6 +622,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -874,6 +886,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/insurance':
         specifier: workspace:*
         version: link:../../packages/domains/insurance
@@ -1007,6 +1022,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/insurance':
         specifier: workspace:*
         version: link:../../packages/domains/insurance
@@ -1140,6 +1158,9 @@ importers:
       '@travel-suite/flights':
         specifier: workspace:*
         version: link:../../packages/domains/flights
+      '@travel-suite/ga4-measurement':
+        specifier: workspace:*
+        version: link:../../packages/integrations/ga4-measurement
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -1993,6 +2014,8 @@ importers:
       cloudinary:
         specifier: ^2.9.0
         version: 2.9.0
+
+  packages/integrations/ga4-measurement: {}
 
   packages/integrations/google-ads-conversions: {}
 
@@ -6422,9 +6445,6 @@ packages:
     resolution: {integrity: sha512-J5bAZz+DXMMwW/wV3xzKke59Af6CHY7G4uYLN1OvBcKEsWOs4pQExj86BBKamxl/Ik5bx9whOrvBlSDfWzgSag==}
     peerDependencies:
       react: 19.2.5
-
-  react-ga4@2.1.0:
-    resolution: {integrity: sha512-ZKS7PGNFqqMd3PJ6+C2Jtz/o1iU9ggiy8Y8nUeksgVuvNISbmrQtJiZNvC/TjDsqD0QlU5Wkgs7i+w9+OjHhhQ==}
 
   react-ga4@3.0.1:
     resolution: {integrity: sha512-GyCc01bSheWXjzGDyHsXMOqk/SP5Cf/JrcJTg4hcpKx4eeSwaJKpJUc+ipF4ffLTZkmabmf3ZGBv4OKHTXNXyA==}
@@ -11856,8 +11876,6 @@ snapshots:
     dependencies:
       react: 19.2.5
       scheduler: 0.27.0
-
-  react-ga4@2.1.0: {}
 
   react-ga4@3.0.1: {}
 

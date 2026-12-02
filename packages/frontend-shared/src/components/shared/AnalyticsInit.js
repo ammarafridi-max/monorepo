@@ -8,30 +8,38 @@ import { initializeMetaPixel } from '../../utils/pixel';
 import { initializeOpenAIPixel } from '../../utils/openaiPixel';
 import { captureAttribution } from '../../utils/attribution';
 
+const CHECKOUT_PATH = /(payment|success|confirmation)/i;
+
+function initializeTrackers() {
+  initializeGA();
+  initializeClarity();
+  initializeMetaPixel();
+  initializeOpenAIPixel();
+}
+
 export default function AnalyticsInit({ enabled = true }) {
   const pathname = usePathname();
-  const isAdminRoute = pathname?.startsWith('/admin');
+  const isActive = enabled && !pathname?.startsWith('/admin');
+  const isCheckoutRoute = CHECKOUT_PATH.test(pathname ?? '');
 
   useEffect(() => {
-    if (!enabled || isAdminRoute) return undefined;
+    if (!isActive) return undefined;
 
     captureAttribution();
 
-    const init = () => {
-      initializeGA();
-      initializeClarity();
-      initializeMetaPixel();
-      initializeOpenAIPixel();
-    };
+    if (isCheckoutRoute) {
+      initializeTrackers();
+      return undefined;
+    }
 
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      const idleId = window.requestIdleCallback(init);
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(initializeTrackers);
       return () => window.cancelIdleCallback(idleId);
     }
 
-    const timeoutId = window.setTimeout(init, 1200);
+    const timeoutId = window.setTimeout(initializeTrackers, 1200);
     return () => window.clearTimeout(timeoutId);
-  }, [enabled, isAdminRoute]);
+  }, [isActive, isCheckoutRoute]);
 
   return null;
 }

@@ -23,7 +23,7 @@ import { InsuranceContext } from '../../../contexts/InsuranceContext.js';
 import UpsellCard from '../../shared/UpsellCard.js';
 import { confirmInsurancePaymentApi } from '../../../services/apiInsurance.js';
 import { useGetInsuranceDocuments } from '../../../hooks/insurance/useGetInsuranceDocuments.js';
-import { trackPurchaseEvent, trackCommissionEvent } from '../../../utils/analytics';
+import { trackCommissionEvent } from '../../../utils/analytics';
 import { pixelPurchase } from '../../../utils/pixel';
 import { calcDays } from '../../../utils/insuranceHelpers.js';
 import { fmtDateLoose as fmtDate, fmtAmountPaidFixed as fmtAmount } from '../../admin/format';
@@ -253,14 +253,6 @@ export default function PaymentSuccess({ upsells = [] }) {
       const amount = Number(paid?.amount) || 0;
       const currency = paid?.currency ?? 'AED';
       if (amount > 0) {
-        trackPurchaseEvent({
-          currency,
-          value: amount,
-          sessionId,
-          transactionId: `insurance:${sessionId}`,
-          dedupeKey: `insurance:${sessionId}`,
-          items: [{ item_name: 'Travel Insurance Policy', quantity: 1, price: amount }],
-        });
         trackCommissionEvent({
           currency,
           value: amount,

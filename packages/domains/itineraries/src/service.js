@@ -1,4 +1,5 @@
 import { AppError, logger, sanitizeAttribution, attributionChannelFilter } from '@travel-suite/utils';
+import { reportGa4PurchaseOnce } from '@travel-suite/utils/ga4';
 import { fromStripeMinorUnits, toStripeMinorUnits } from '@travel-suite/utils/currency';
 import { validateItinerary, computeMainDestination, computeReturnHome } from './validation.js';
 import { isValidDateString, inclusiveDayCount } from './dates.js';
@@ -166,6 +167,7 @@ export function createItineraryService({
   postPaymentEditLimit = 2,
   editWindowDays = 7,
   chatLimit = 10,
+  ga4,
 }) {
   function buildMeta(order) {
     const windowOk = order.paidAt && Date.now() - new Date(order.paidAt).getTime() <= editWindowDays * 86_400_000;
@@ -534,6 +536,27 @@ export function createItineraryService({
     };
     order.paidAt = new Date();
     await order.save();
+
+    await reportGa4PurchaseOnce({
+      ga4,
+      Model: Order,
+      filter: { _id: order._id },
+      purchase: {
+        transactionId: sessionId,
+        value: order.amountPaid.amount,
+        currency: order.amountPaid.currency,
+        occurredAt: order.paidAt,
+        items: [{
+          item_id: 'travel_itinerary',
+          item_name: 'Travel Itinerary',
+          item_category: 'Visa Document',
+          quantity: 1,
+          price: order.amountPaid.amount,
+        }],
+      },
+      logger,
+      label: 'itineraries',
+    });
 
     try {
       await ensureCleanPdf(order);

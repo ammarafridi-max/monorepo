@@ -8,6 +8,7 @@ import {
   toStripeMinorUnits,
 } from '@travel-suite/utils/currency';
 import { dialCodeToCountry, genderFromTitle, metaUser, toE164 } from '@travel-suite/utils/contact';
+import { reportGa4PurchaseOnce } from '@travel-suite/utils/ga4';
 import { payPalCurrencyFor } from '@travel-suite/paypal';
 import { googleClickIdsFrom } from '@travel-suite/google-ads-conversions';
 import { TICKET_VALIDITIES, VALIDITY_DAYS, SHORTEST_VALIDITY } from './validity.js';
@@ -354,7 +355,7 @@ function buildTicketFilter(query = {}) {
 const countWhen = (condition) => ({ $sum: { $cond: [condition, 1, 0] } });
 const IS_PAID = { $eq: ['$paymentStatus', 'PAID'] };
 
-export function createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, airlineRules = null, fulfillmentEnvironment = null }) {
+export function createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, airlineRules = null, fulfillmentEnvironment = null }) {
   // getUnitPrice already prices in the requested currency, so nothing here converts a second time.
   const resolveTicketAmount = async ({ validity, passengers, targetCode }) => {
     const { currency: currencyCode, unitPrice } = await pricingService.getUnitPrice(
@@ -942,6 +943,30 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
     }
   };
 
+  const reportPurchaseToGa4 = (ticket) => {
+    const passengers = Number(ticket.quantity?.adults || 0) + Number(ticket.quantity?.children || 0) || 1;
+    const amount = Number(ticket.amountPaid?.amount);
+    return reportGa4PurchaseOnce({
+      ga4,
+      Model: Ticket,
+      filter: { _id: ticket._id },
+      purchase: {
+        transactionId: `dummy-ticket:${ticket.sessionId}`,
+        value: amount,
+        currency: ticket.amountPaid?.currency,
+        occurredAt: ticket.paidAt,
+        items: [{
+          item_name: `${ticket.type} Flight Reservation`,
+          item_category: ticket.ticketValidity,
+          quantity: passengers,
+          price: Math.round((amount / passengers) * 100) / 100,
+        }],
+      },
+      logger,
+      label: 'tickets',
+    });
+  };
+
   const reportConversionToGoogleAds = async (ticket) => {
     if (!googleAds?.isConfigured?.()) return;
     try {
@@ -1236,6 +1261,7 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
 
     paidOrderBus?.publish({ sessionId: ticket.sessionId, paidAt: ticket.paidAt });
 
+    runDetached('ga4 purchase', () => reportPurchaseToGa4(ticket));
     runDetached('paid-order follow-up', () => announcePaidTicket(ticket));
   };
 
@@ -1365,6 +1391,7 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
 
     paidOrderBus?.publish({ sessionId: ticket.sessionId, paidAt: ticket.paidAt });
 
+    runDetached('ga4 purchase', () => reportPurchaseToGa4(ticket));
     runDetached('paid-order follow-up', () => announcePaidTicket(ticket));
 
     return reconciled ?? ticket;

@@ -22,6 +22,7 @@ export function createHotelBookingsRouter({
   paidOrderBus: injectedBus,
   reservationStorage,
   sendEmail,
+  ga4,
 }) {
   const HotelBooking = getOrRegisterModel(db, 'hotel-booking', HotelBookingSchema);
   const HotelBookingPricing = getOrRegisterModel(db, 'hotel-booking-pricing', HotelBookingPricingSchema);
@@ -48,6 +49,7 @@ export function createHotelBookingsRouter({
     paidOrderBus,
     reservationStorage,
     sendEmail,
+    ga4,
   });
 
   const controller = createHotelBookingController({ service, pricingService, paidOrderBus });

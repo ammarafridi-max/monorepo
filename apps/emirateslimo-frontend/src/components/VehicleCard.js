@@ -7,7 +7,7 @@ import { HiOutlineStar } from 'react-icons/hi2';
 import { useLimoBooking } from '@travel-suite/frontend-shared/contexts/LimoBookingContext';
 import { Tooltip } from 'react-tooltip';
 import { useCurrency } from '@travel-suite/frontend-shared/contexts/CurrencyContext';
-import { trackVehicleSelection } from '../lib/analytics';
+import { trackVehicleSelection } from '@travel-suite/frontend-shared/utils/analytics';
 import VehicleGallery from './VehicleGallery';
 
 export default function VehicleCard({ vehicle }) {

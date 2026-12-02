@@ -30,6 +30,7 @@ primary_region = "fra"
 
 [env]
   NODE_ENV = "production"
+  GA4_MEASUREMENT_ID = "G-JNK7PWB29T"
   PORT = "3001"
   # No PUPPETEER_* overrides: the image ships Puppeteer's own version-matched Chrome
   # (see Dockerfile). Setting PUPPETEER_EXECUTABLE_PATH here would force a mismatched

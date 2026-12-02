@@ -1,5 +1,6 @@
 import {
   createBackendConfig,
+  ga4Config,
   metaConfig,
   openaiConfig,
   wisConfig,
@@ -22,5 +23,6 @@ export default createBackendConfig({
 
     openai: openaiConfig(),
     meta: metaConfig(),
+    ga4: ga4Config(),
   },
 });

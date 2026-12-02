@@ -24,6 +24,7 @@ export function createItinerariesRouter({
   sendItineraryEmail,
   auth,
   generateLimiter,
+  ga4,
 }) {
   const Order = getOrRegisterModel(db, 'itinerary-order', ItineraryOrderSchema);
 
@@ -46,6 +47,7 @@ export function createItinerariesRouter({
     postPaymentEditLimit,
     editWindowDays,
     chatLimit,
+    ga4,
   });
 
   const controller = createItineraryController({ service });

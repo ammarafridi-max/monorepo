@@ -15,6 +15,7 @@
     "./fixed-window-limiter": "./src/fixed-window-limiter.js",
     "./redact-url": "./src/redact-url.js",
     "./contact": "./src/contact.js",
+    "./ga4": "./src/ga4.js",
     "./ticket-validity": "./src/ticket-validity.js"
   },
   "scripts": {

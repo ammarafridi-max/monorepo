@@ -84,7 +84,7 @@ function ErrorState({ supportEmail, sessionId, pending = false, unreachable = fa
   );
 }
 
-function PaymentContent({ onPurchaseEvent, supportEmail }) {
+function PaymentContent({ supportEmail }) {
   const searchParams = useSearchParams();
   const paramsRef = useRef(null);
   if (paramsRef.current === null) {
@@ -108,16 +108,8 @@ function PaymentContent({ onPurchaseEvent, supportEmail }) {
 
   useEffect(() => {
     if (!currency || !Number.isFinite(amount) || amount <= 0) return;
-    onPurchaseEvent?.({
-      currency,
-      value: amount,
-      sessionId,
-      transactionId: `hotel-booking:${sessionId}`,
-      dedupeKey: `hotel-booking:${sessionId}`,
-      items: [{ item_name: 'Hotel Reservation', quantity: 1, price: amount }],
-    });
     pixelPurchase({ currency, value: amount, eventId: `hotel-booking:${sessionId}` });
-  }, [amount, currency, sessionId, onPurchaseEvent]);
+  }, [amount, currency, sessionId]);
 
   useEffect(() => {
     if (reservation?.paymentStatus === 'PAID') localStorage.removeItem('HOTEL_SESSION_ID');
