@@ -1190,6 +1190,7 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
       normalizeCurrencyCode(session.currency) || (await currencyService.getBaseCurrency()).code;
     const amount = fromStripeMinorUnits(session.amount_total, currency);
     const transactionId = session.id;
+    const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
 
     if (amount === null) {
       throw new Error(`[tickets] Stripe session ${session.id} carried no usable amount_total`);
@@ -1244,6 +1245,7 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
           }),
           amountPaid: { currency, amount },
           transactionId,
+          ...(paymentIntentId && { paymentIntentId }),
           orderStatus: 'PENDING',
           ...paymentSnapshot,
           ...(shouldClearAffiliate ? { affiliate: null, affiliateId: null, affiliateCapturedAt: null } : {}),

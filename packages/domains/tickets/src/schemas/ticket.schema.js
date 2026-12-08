@@ -104,6 +104,7 @@ const TicketSchema = new mongoose.Schema(
     amountPaid: { currency: { type: String }, amount: { type: Number } },
     orderStatus: { type: String, enum: ['PENDING', 'DELIVERED', 'PROGRESS', 'REFUNDED'] },
     transactionId: { type: String },
+    paymentIntentId: { type: String },
     paymentMethod: { type: String, enum: ['stripe', 'paypal'], default: 'stripe' },
     handledBy: { type: mongoose.Schema.ObjectId, ref: 'admin-user', default: null },
     reservationUrl: { type: String, default: null },

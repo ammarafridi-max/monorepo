@@ -22,6 +22,16 @@ import { pixelPurchase } from "../../utils/pixel";
 import { openaiOrderCreated } from "../../utils/openaiPixel";
 import { formatDate } from "../../utils/dates";
 
+const CONFIRMED_SESSION_KEY = "ticket-confirmed-session";
+
+function readConfirmedSessionId() {
+  try {
+    return window.sessionStorage.getItem(CONFIRMED_SESSION_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
 function DetailRow({ label, value }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2.5 border-b border-gray-50">
@@ -100,6 +110,7 @@ function SuccessContent({ sessionId, dummyTicket, supportEmail, productNoun, ups
   const ticketValidity = dummyTicket?.ticketValidity;
   const currency = dummyTicket?.amountPaid?.currency;
   const amount = Number(dummyTicket?.amountPaid?.amount || 0);
+  const transactionId = dummyTicket?.paymentIntentId || dummyTicket?.transactionId;
   const isImmediate = dummyTicket?.ticketDelivery?.immediate;
   const deliveryDate = dummyTicket?.ticketDelivery?.deliveryDate;
   const hasReturn = type === "Return" && !!dummyTicket?.returnDate;
@@ -136,6 +147,11 @@ function SuccessContent({ sessionId, dummyTicket, supportEmail, productNoun, ups
       void 0;
     }
     try {
+      sessionStorage.setItem(CONFIRMED_SESSION_KEY, sessionId);
+    } catch {
+      void 0;
+    }
+    try {
       const url = new URL(window.location.href);
       if (url.searchParams.has("sessionId")) {
         url.searchParams.delete("sessionId");
@@ -146,7 +162,7 @@ function SuccessContent({ sessionId, dummyTicket, supportEmail, productNoun, ups
     } catch {
       void 0;
     }
-  }, []);
+  }, [sessionId]);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
@@ -266,6 +282,14 @@ function SuccessContent({ sessionId, dummyTicket, supportEmail, productNoun, ups
                 label="Amount Paid"
                 value={amount > 0 ? `${currency} ${formatAmount(amount)}` : "—"}
               />
+              {transactionId && (
+                <div className="sm:col-span-2">
+                  <DetailRow
+                    label="Transaction ID"
+                    value={<span className="font-mono text-xs break-all select-all">{transactionId}</span>}
+                  />
+                </div>
+              )}
             </div>
           </section>
         </div>
@@ -345,7 +369,7 @@ function PaymentSuccessContent({ supportEmail, upsells, productNoun }) {
   const paramsRef = useRef(null);
   if (paramsRef.current === null) {
     paramsRef.current = {
-      sessionId: searchParams.get("sessionId") || "",
+      sessionId: searchParams.get("sessionId") || readConfirmedSessionId(),
       paymentMethod: searchParams.get("paymentMethod") || "card",
       paypalOrderId: searchParams.get("token") || "",
     };

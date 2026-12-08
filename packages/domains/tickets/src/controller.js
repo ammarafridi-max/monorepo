@@ -4,10 +4,10 @@ const PUBLIC_TICKET_FIELDS = [
   'sessionId', 'type', 'from', 'to', 'departureDate', 'returnDate', 'quantity',
   'passengers', 'leadPassenger', 'email', 'phoneNumber', 'message',
   'ticketValidity', 'ticketDelivery', 'flightDetails', 'paymentStatus',
-  'amountPaid', 'currency', 'createdAt',
+  'amountPaid', 'currency', 'transactionId', 'paymentIntentId', 'createdAt',
 ];
 
-const AGENT_HIDDEN_FIELDS = ['amountPaid', 'amountPaidBase', 'transactionId', 'affiliateCommission', 'affiliateCommissionPercent'];
+const AGENT_HIDDEN_FIELDS = ['amountPaid', 'amountPaidBase', 'transactionId', 'paymentIntentId', 'affiliateCommission', 'affiliateCommissionPercent'];
 
 function toTicketView(ticket, role) {
   const plain = ticket.toObject ? ticket.toObject() : { ...ticket };
