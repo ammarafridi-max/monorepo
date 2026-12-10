@@ -30,6 +30,17 @@ export default createBackendConfig({
     userJwtExpiresIn: process.env.USER_JWT_EXPIRES_IN ?? "30d",
     userCookieExpiresInDays: parseNumber(process.env.USER_COOKIE_EXPIRES_IN, 30),
 
+    staffInbox: {
+      enabled: parseBool(process.env.STAFF_INBOX_ENABLED),
+      wabaId: process.env.STAFF_INBOX_WABA_ID,
+      phoneNumberId: process.env.STAFF_INBOX_PHONE_NUMBER_ID,
+      accessToken: process.env.STAFF_INBOX_WHATSAPP_ACCESS_TOKEN,
+      appSecret: process.env.STAFF_INBOX_WHATSAPP_APP_SECRET,
+      verifyToken: process.env.STAFF_INBOX_WHATSAPP_VERIFY_TOKEN,
+      expoAccessToken: process.env.STAFF_INBOX_EXPO_ACCESS_TOKEN,
+      sessionDays: parseNumber(process.env.STAFF_INBOX_SESSION_DAYS, 7),
+    },
+
     enableReminderCron: parseBool(process.env.ENABLE_REMINDER_CRON),
   }),
 });

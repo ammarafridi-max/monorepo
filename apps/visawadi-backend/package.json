@@ -6,7 +6,8 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "NODE_ENV=development node --env-file=.env.development --watch src/server.js",
-    "start": "node --env-file=.env.production src/server.js"
+    "start": "node --env-file=.env.production src/server.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@travel-suite/admin-users": "workspace:*",
@@ -36,7 +37,8 @@
     "express-rate-limit": "^8.2.1",
     "helmet": "8.1",
     "mongoose": "^9.0.2",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "@travel-suite/whatsapp": "workspace:*"
   },
   "devDependencies": {
     "cloudinary": "^2.9.0"

@@ -1,0 +1,7 @@
+{
+  "build": {
+    "development": { "developmentClient": true, "distribution": "internal" },
+    "pilot-android": { "distribution": "internal", "android": { "buildType": "apk" } },
+    "pilot-ios": { "distribution": "store" }
+  }
+}

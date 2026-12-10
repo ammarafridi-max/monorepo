@@ -7,7 +7,7 @@ import config from "./utils/config.js";
 // must stay above the ./app.js import: routes/index.js builds the domain factories at module load
 import "./utils/validateEnv.js";
 import app from "./app.js";
-import { runVisaReminderSweep } from "./routes/index.js";
+import { runVisaReminderSweep, staffInbox } from "./routes/index.js";
 
 function nextDailyRun(hour, timeZone) {
   const now = new Date();
@@ -54,6 +54,12 @@ startServer({
   app,
   config,
   name: "visawadi-backend",
-  connect: connectDB,
-  onListening: scheduleReminderSweep,
+  connect: async () => {
+    await connectDB();
+    await staffInbox?.prepare();
+  },
+  onListening: (server) => {
+    scheduleReminderSweep();
+    staffInbox?.worker.start(server);
+  },
 });

@@ -48,3 +48,7 @@ export async function deleteAdminUserApi(username) {
     method: 'DELETE',
   });
 }
+
+export async function getAdminUserOrganizationsApi() {
+  return await apiFetch(`${URL}/organizations`);
+}

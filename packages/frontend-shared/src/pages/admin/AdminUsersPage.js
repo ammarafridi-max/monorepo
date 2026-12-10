@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Users, Plus, Pencil, Trash2, Loader2, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { Users, Plus, Pencil, Trash2, Loader2, Eye, EyeOff, KeyRound, Building2, ShieldCheck } from 'lucide-react';
 import { useGetAdminUsers } from '../../hooks/admin-users/useGetAdminUsers';
 import { useCreateAdminUser } from '../../hooks/admin-users/useCreateAdminUser';
 import { useUpdateAdminUser } from '../../hooks/admin-users/useUpdateAdminUser';
 import { useSetAdminUserPassword } from '../../hooks/admin-users/useSetAdminUserPassword';
 import { useDeleteAdminUser } from '../../hooks/admin-users/useDeleteAdminUser';
+import { useAdminUserOrganizations } from '../../hooks/admin-users/useAdminUserOrganizations';
 import AdminSearchInput from '../../components/admin/AdminSearchInput';
 import FilterMenu from '../../components/admin/FilterMenu';
 import AdminFab from '../../components/admin/AdminFab';
@@ -38,6 +39,56 @@ function RoleBadge({ role }) {
   );
 }
 
+function MembershipBadges({ user, organizations }) {
+  if (user.isSuperAdmin) {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-gray-900 text-white border-gray-900">
+        <ShieldCheck size={11} /> Super Admin
+      </span>
+    );
+  }
+  const memberships = user.memberships ?? [];
+  if (!memberships.length) return <span className="text-xs text-gray-400">No access</span>;
+  const nameOf = (key) => organizations.find((org) => org.key === key)?.name ?? key;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {memberships.map(({ organization, role }) => (
+        <span key={organization} className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${ROLE_CFG[role]?.cls ?? 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+          {nameOf(organization)} · {ROLE_CFG[role]?.label ?? role}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function MembershipEditor({ value, onChange, organizations, roles }) {
+  const roleFor = (key) => value.find(({ organization }) => organization === key)?.role ?? '';
+  function setRole(key, role) {
+    const rest = value.filter(({ organization }) => organization !== key);
+    onChange(role ? [...rest, { organization: key, role }] : rest);
+  }
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-gray-600 mb-1.5">Organizations and roles</label>
+      <div className="border border-gray-200 rounded-xl divide-y divide-gray-100">
+        {organizations.map(({ key, name }) => (
+          <div key={key} className="flex items-center justify-between gap-3 px-3 py-2">
+            <span className="flex items-center gap-2 text-sm text-gray-700">
+              <Building2 size={13} className="text-gray-400" /> {name}
+            </span>
+            <select value={roleFor(key)} onChange={(e) => setRole(key, e.target.value)} className={`${inputCls} max-w-[160px] py-1.5`}>
+              <option value="">No access</option>
+              {roles.map((r) => (
+                <option key={r} value={r}>{ROLE_CFG[r]?.label ?? r}</option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function StatusDot({ status }) {
   const cfg = STATUS_CFG[status] ?? { dot: 'bg-gray-400', cls: 'text-gray-500' };
   return (
@@ -49,12 +100,14 @@ function StatusDot({ status }) {
 }
 
 
-function UserModal({ initial, onClose, onSave, saving, roles }) {
+function UserModal({ initial, onClose, onSave, saving, roles, organizations }) {
   const isEdit = !!initial;
+  const managed = Boolean(organizations);
+  const isSuperAdmin = Boolean(initial?.isSuperAdmin);
   const [form, setForm] = useState(
     isEdit
-      ? { name: initial.name, email: initial.email, role: initial.role, status: initial.status }
-      : { name: '', username: '', email: '', password: '', role: roles[roles.length - 1], status: 'ACTIVE' },
+      ? { name: initial.name, email: initial.email, role: initial.role, status: initial.status, memberships: initial.memberships ?? [] }
+      : { name: '', username: '', email: '', password: '', role: roles[roles.length - 1], status: 'ACTIVE', memberships: [] },
   );
   const [showPw, setShowPw] = useState(false);
 
@@ -105,16 +158,29 @@ function UserModal({ initial, onClose, onSave, saving, roles }) {
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Role <span className="text-red-500">*</span></label>
-            <select value={form.role} onChange={(e) => set('role', e.target.value)} className={inputCls}>
-              {roles.map((r) => (
-                <option key={r} value={r}>{ROLE_CFG[r]?.label ?? r}</option>
-              ))}
-            </select>
-          </div>
+          {isSuperAdmin ? (
+            <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5">
+              The Super Admin is an admin in every organization. Their access and status cannot be changed here.
+            </p>
+          ) : managed ? (
+            <MembershipEditor
+              value={form.memberships}
+              onChange={(memberships) => set('memberships', memberships)}
+              organizations={organizations}
+              roles={roles}
+            />
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Role <span className="text-red-500">*</span></label>
+              <select value={form.role} onChange={(e) => set('role', e.target.value)} className={inputCls}>
+                {roles.map((r) => (
+                  <option key={r} value={r}>{ROLE_CFG[r]?.label ?? r}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
-          <div>
+          {!isSuperAdmin && <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1.5">Status</label>
             <div className="flex gap-2">
               {STATUSES.map((s) => (
@@ -127,7 +193,7 @@ function UserModal({ initial, onClose, onSave, saving, roles }) {
                 </label>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
 
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100 bg-gray-50/60">
@@ -211,10 +277,17 @@ function SetPasswordModal({ user, onClose, onSave, saving }) {
   );
 }
 
-export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
+export default function AdminUsersPage({ roles: brandRoles = DEFAULT_ROLES }) {
+  const { access } = useAdminUserOrganizations();
+  const managed = Boolean(access?.managesMemberships);
+  const organizations = managed ? access.organizations : null;
+  const roles = managed ? access.roles : brandRoles;
+  const canManage = access?.canManage ?? !managed;
+
   const [search, setSearch]  = useState('');
   const [role, setRole]      = useState('');
   const [status, setStatus]  = useState('');
+  const [organization, setOrganization] = useState('');
   const [modal,    setModal]    = useState(null);
   const [pwUser,   setPwUser]   = useState(null);
   const [deleteId, setDeleteId] = useState(null);
@@ -223,6 +296,7 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
     search: search.trim() || undefined,
     role: role || undefined,
     status: status || undefined,
+    organization: (managed && organization) || undefined,
   });
   const { createUser, isCreating }     = useCreateAdminUser();
   const { updateUser, isUpdating }     = useUpdateAdminUser();
@@ -236,8 +310,13 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
     if (modal === 'new') {
       createUser(form, { onSuccess: () => setModal(null) });
     } else {
+      const accessFields = modal.isSuperAdmin
+        ? {}
+        : managed
+          ? { status: form.status, memberships: form.memberships }
+          : { status: form.status, role: form.role };
       updateUser(
-        { username: modal.username, userData: { name: form.name, email: form.email, role: form.role, status: form.status } },
+        { username: modal.username, userData: { name: form.name, email: form.email, ...accessFields } },
         { onSuccess: () => setModal(null) },
       );
     }
@@ -263,6 +342,7 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
           onSave={handleSave}
           saving={saving}
           roles={roles}
+          organizations={organizations}
         />
       )}
 
@@ -282,7 +362,7 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
           <p className="text-sm text-gray-500 mt-0.5">{users.length} user{users.length !== 1 ? 's' : ''} total</p>
         </div>
 
-        <AdminFab onClick={() => setModal('new')} label="New user" />
+        {canManage && <AdminFab onClick={() => setModal('new')} label="New user" />}
 
         <div className="flex items-center gap-3">
           <AdminSearchInput
@@ -291,6 +371,18 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
             placeholder="Search by name, username, or email"
             className="flex-1"
           />
+          {managed && (
+            <FilterMenu
+              value={organization}
+              onChange={setOrganization}
+              icon={Building2}
+              label="Filter by organization"
+              options={[
+                { value: '', label: 'All organizations' },
+                ...organizations.map((org) => ({ value: org.key, label: org.name })),
+              ]}
+            />
+          )}
           <FilterMenu
             value={role}
             onChange={setRole}
@@ -326,16 +418,16 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
                 <p className="text-sm font-bold text-gray-600">No users yet</p>
                 <p className="text-xs text-gray-400 mt-1">Create your first user to grant admin access.</p>
               </div>
-              <button onClick={() => setModal('new')} className="flex items-center gap-1.5 text-xs font-bold bg-primary-700 hover:bg-primary-800 text-white px-4 py-2 rounded-xl transition-colors">
+              {canManage && <button onClick={() => setModal('new')} className="flex items-center gap-1.5 text-xs font-bold bg-primary-700 hover:bg-primary-800 text-white px-4 py-2 rounded-xl transition-colors">
                 <Plus size={13} /> New User
-              </button>
+              </button>}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[700px]">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50/60">
-                    {['User', 'Email', 'Role', 'Status', 'Created', ''].map((h, i) => (
+                    {['User', 'Email', managed ? 'Organizations' : 'Role', 'Status', 'Created', ''].map((h, i) => (
                       <th key={i} className="text-left text-[11px] font-bold text-gray-400 uppercase tracking-wide px-4 py-3 whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -360,7 +452,9 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
 
                       <td className="px-4 py-3 text-sm text-gray-600">{user.email}</td>
 
-                      <td className="px-4 py-3"><RoleBadge role={user.role} /></td>
+                      <td className="px-4 py-3">
+                        {managed ? <MembershipBadges user={user} organizations={organizations} /> : <RoleBadge role={user.role} />}
+                      </td>
 
                       <td className="px-4 py-3"><StatusDot status={user.status} /></td>
 
@@ -373,7 +467,7 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
                             <button onClick={() => handleDelete(user.username)} className="font-bold px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100 transition whitespace-nowrap">Yes</button>
                             <button onClick={() => setDeleteId(null)} className="font-bold px-2 py-1 rounded bg-gray-50 text-gray-500 hover:bg-gray-100 transition">No</button>
                           </div>
-                        ) : (
+                        ) : canManage && (
                           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button onClick={() => setModal(user)} className="p-1.5 rounded-lg text-gray-400 hover:text-primary-700 hover:bg-primary-50 transition" title="Edit">
                               <Pencil size={14} />
@@ -381,9 +475,11 @@ export default function AdminUsersPage({ roles = DEFAULT_ROLES }) {
                             <button onClick={() => setPwUser(user)} className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition" title="Set password">
                               <KeyRound size={14} />
                             </button>
-                            <button onClick={() => setDeleteId(user.username)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete">
-                              <Trash2 size={14} />
-                            </button>
+                            {!user.isSuperAdmin && (
+                              <button onClick={() => setDeleteId(user.username)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete">
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>

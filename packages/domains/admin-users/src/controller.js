@@ -1,21 +1,39 @@
 import { catchAsync, AppError } from '@travel-suite/utils';
 
-function withoutPassword(user) {
-  const obj = user?.toObject ? user.toObject() : { ...user };
-  delete obj.password;
-  return obj;
-}
+export function createAdminUsersController({ service, access, organizationKeys = new Set() }) {
+  const withoutPassword = (user) => {
+    const obj = user?.toObject ? user.toObject() : { ...user };
+    delete obj.password;
+    delete obj.passwordChangedAt;
+    if (access?.organization) {
+      obj.authorProfile = access.authorProfileOf(user);
+      delete obj.authorProfiles;
+    }
+    if (service.managesMemberships) {
+      obj.memberships = access.memberships(user).filter(({ organization }) => organizationKeys.has(organization));
+    }
+    return obj;
+  };
 
-export function createAdminUsersController({ service }) {
   const getAdminUsers = catchAsync(async (req, res) => {
     const users = await service.getAdminUsers(req.query);
-    res.status(200).json({ status: 'success', results: users.length, data: users });
+    res.status(200).json({ status: 'success', results: users.length, data: users.map(withoutPassword) });
   });
 
   const getAdminUser = catchAsync(async (req, res) => {
     const user = await service.getAdminUserByUsername(req.params.username);
-    res.status(200).json({ status: 'success', data: user });
+    res.status(200).json({ status: 'success', data: withoutPassword(user) });
   });
+
+  const getOrganizations = (req, res) => {
+    res.status(200).json({
+      status: 'success',
+      data: {
+        ...service.getOrganizations(),
+        canManage: !service.readOnly && (!service.managesMemberships || Boolean(req.user?.isSuperAdmin)),
+      },
+    });
+  };
 
   const createAdminUser = catchAsync(async (req, res) => {
     const user = await service.createAdminUser(req.body);
@@ -63,5 +81,5 @@ export function createAdminUsersController({ service }) {
     res.status(200).json({ status: 'success', message: 'Password updated successfully.' });
   });
 
-  return { getMe, updateMe, updateMyPassword, getAdminUsers, getAdminUser, createAdminUser, updateAdminUser, deleteAdminUser, adminSetUserPassword, getPublicAuthors, getPublicAuthor };
+  return { getOrganizations, getMe, updateMe, updateMyPassword, getAdminUsers, getAdminUser, createAdminUser, updateAdminUser, deleteAdminUser, adminSetUserPassword, getPublicAuthors, getPublicAuthor };
 }

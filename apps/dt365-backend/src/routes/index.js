@@ -39,7 +39,7 @@ import {
   StripeProductSchema,
 } from "@travel-suite/payments";
 import { createPayPalClient } from "@travel-suite/paypal";
-import { db } from "../utils/db.js";
+import { db, identityDb } from "../utils/db.js";
 import { createBrevoClient } from "@travel-suite/brevo";
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
 import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
@@ -87,9 +87,12 @@ const brevo = createBrevoClient({ apiKey: config.brevoApiKey, logger });
 const {
   router: authRouter,
   middleware: auth,
+  access,
   AdminUser,
 } = createAuthRouter({
   db,
+  identityDb,
+  organization: config.brand.key,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -113,7 +116,11 @@ router.use("/admin/fulfillment", createFulfillmentAdminRouter({
   agentIds: new Set((process.env.ONWARD365_FULFILLMENT_AGENT_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean)),
 }));
 
-router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth }));
+router.use("/admin-users", createAdminUsersRouter({
+  AdminUser,
+  auth,
+  ...(identityDb !== db && { access, organizations: config.staffOrganizations }),
+}));
 
 const imageStorage = storage("blog");
 router.use("/blogs", createBlogRouter({ db, auth, imageStorage, anthropicApiKey: config.anthropicApiKey }));

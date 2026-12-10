@@ -1,7 +1,14 @@
-import { catchAsync } from '@travel-suite/utils';
+import { AppError, catchAsync } from '@travel-suite/utils';
 
-export function createAuthController({ service, otpService, jwtUtils }) {
+export function createAuthController({ service, otpService, jwtUtils, access, issueSession }) {
   const { signToken, createCookieOptions } = jwtUtils;
+
+  const authorize = (user) => {
+    const role = access.roleOf(user);
+    if (!role) throw new AppError('This account has no access to this dashboard.', 403);
+    user.role = role;
+    return user;
+  };
 
   const sendToken = (user, statusCode, res) => {
     const token = signToken(user._id, user.role);
@@ -13,7 +20,8 @@ export function createAuthController({ service, otpService, jwtUtils }) {
   };
 
   const login = catchAsync(async (req, res) => {
-    const user = await service.login(req.body);
+    const user = authorize(await service.login(req.body));
+    if (issueSession) return res.json({ status: 'success', data: await issueSession(user) });
     sendToken(user, 200, res);
   });
 
@@ -26,7 +34,8 @@ export function createAuthController({ service, otpService, jwtUtils }) {
   });
 
   const verifyOtp = catchAsync(async (req, res) => {
-    const user = await otpService.verifyOtp({ email: req.body.email, code: req.body.code });
+    const user = authorize(await otpService.verifyOtp({ email: req.body.email, code: req.body.code }));
+    if (issueSession) return res.json({ status: 'success', data: await issueSession(user) });
     sendToken(user, 200, res);
   });
 
@@ -46,7 +55,7 @@ export function createAuthController({ service, otpService, jwtUtils }) {
       onVerified: (verified) =>
         service.resetPassword({ userId: verified._id, password: req.body.password }),
     });
-    sendToken(user, 200, res);
+    sendToken(authorize(user), 200, res);
   });
 
   const logout = catchAsync(async (req, res) => {
@@ -60,16 +69,16 @@ export function createAuthController({ service, otpService, jwtUtils }) {
       passwordCurrent: req.body.passwordCurrent || req.body.currentPassword,
       passwordNew: req.body.password,
     });
-    sendToken(user, 200, res);
+    sendToken(authorize(user), 200, res);
   });
 
   const currentUserInfo = catchAsync(async (req, res) => {
-    const user = await service.getCurrentUser(req.user.id);
+    const user = authorize(await service.getCurrentUser(req.user.id));
     res.status(200).json({ status: 'success', message: 'Admin user data fetched successfully', data: user });
   });
 
   const updateCurrentUser = catchAsync(async (req, res) => {
-    const user = await service.updateCurrentUser(req.user.id, req.body);
+    const user = authorize(await service.updateCurrentUser(req.user.id, req.body));
     res.status(200).json({ status: 'success', message: 'Admin user updated successfully', data: user });
   });
 

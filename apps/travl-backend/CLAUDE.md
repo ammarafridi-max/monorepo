@@ -44,4 +44,4 @@ pnpm turbo dev --filter=travl-backend...     # app + workspace deps in watch
 pnpm dev                                      # node --env-file=.env.development --watch
 ```
 
-There is no seed-admin script. `scripts/` holds only `harvest-airline-logos.mjs`.
+There is no seed-admin script. `scripts/` holds `harvest-airline-logos.mjs` and `migrate-staff.mjs` (moves a brand's staff into this app's `admin-users` directory; dry run unless `--apply`, writes a rollback file).

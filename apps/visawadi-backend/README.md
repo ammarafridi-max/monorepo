@@ -20,7 +20,7 @@ pnpm dev      # node --env-file=.env.development --watch src/server.js
 pnpm start    # node --env-file=.env.production src/server.js
 ```
 
-There is no test suite for this app. (Six other workspaces do have `node --test` suites; see the root `CLAUDE.md`.)
+The staff inbox has a `pnpm test` suite. Set `VISAWADI_INBOX_TEST_MONGO_URI` to a dedicated local replica set to include the HTTP and MongoDB round trip. See the [staff inbox runbook](../staff-inbox-mobile/README.md) for setup and private device verification.
 
 ## Scripts
 

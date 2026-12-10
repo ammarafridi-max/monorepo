@@ -481,7 +481,6 @@ export function createVisaApplicationService({
 
     const docColl = ApplicationDocument.collection.name;
     const userColl = User.collection.name;
-    const adminColl = VisaApplication.db.model('admin-user').collection.name;
     const now = Date.now();
     const fiveDaysAgo = new Date(now - 5 * 86400000);
 
@@ -526,7 +525,6 @@ export function createVisaApplicationService({
             { $skip: (currentPage - 1) * pageSize },
             { $limit: pageSize },
             { $lookup: { from: userColl, localField: 'user', foreignField: '_id', as: 'userDoc' } },
-            { $lookup: { from: adminColl, localField: 'assignedTo', foreignField: '_id', as: 'assigneeDoc' } },
             {
               $project: {
                 applicationRef: 1, destinationCountry: 1, status: 1,
@@ -536,7 +534,7 @@ export function createVisaApplicationService({
                 readyToSubmit: 1, customerCompletedAt: 1,
                 lastCustomerActionAt: 1, effectiveLastAction: 1, createdAt: 1,
                 user: { $let: { vars: { u: { $arrayElemAt: ['$userDoc', 0] } }, in: { firstName: '$$u.firstName', lastName: '$$u.lastName', email: '$$u.email' } } },
-                assignedTo: { $let: { vars: { a: { $arrayElemAt: ['$assigneeDoc', 0] } }, in: { name: '$$a.name', email: '$$a.email' } } },
+                assignedTo: 1,
               },
             },
           ],
@@ -547,10 +545,16 @@ export function createVisaApplicationService({
     const [faceted] = await VisaApplication.aggregate(pipeline);
     const total = faceted?.meta?.[0]?.total ?? 0;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const assigneeIds = [...new Set((faceted?.rows ?? []).map((app) => app.assignedTo).filter(Boolean).map(String))];
+    const assignees = assigneeIds.length
+      ? await VisaApplication.db.model('admin-user').find({ _id: { $in: assigneeIds } }).select('name email').lean()
+      : [];
+    const assigneeById = new Map(assignees.map(({ _id, name, email }) => [String(_id), { name, email }]));
     const rows = (faceted?.rows ?? []).map((app) => {
       const anchor = app.effectiveLastAction || app.createdAt;
       return {
         ...app,
+        assignedTo: (app.assignedTo && assigneeById.get(String(app.assignedTo))) || {},
         hasRejected: (app.rejectedCount || 0) > 0,
         daysSinceLastCustomerAction: app.lastCustomerActionAt ? Math.floor((now - new Date(app.lastCustomerActionAt).getTime()) / 86400000) : null,
         daysQuiet: anchor ? Math.floor((now - new Date(anchor).getTime()) / 86400000) : null,

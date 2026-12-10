@@ -55,6 +55,7 @@ COPY packages/domains/openai-ads/package.json        packages/domains/openai-ads
 COPY packages/shared/backend-app/package.json   packages/shared/backend-app/package.json
 COPY packages/shared/config/package.json        packages/shared/config/package.json
 COPY packages/integrations/google-ads-conversions/package.json   packages/integrations/google-ads-conversions/package.json
+COPY packages/integrations/whatsapp/package.json   packages/integrations/whatsapp/package.json
 COPY apps/visawadi-backend/package.json       apps/visawadi-backend/package.json
 
 RUN pnpm install --frozen-lockfile

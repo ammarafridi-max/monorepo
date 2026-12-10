@@ -146,7 +146,7 @@ export function createOtpService({ AdminUser, AdminOtp, sendEmail, brandName, lo
     const submitted = String(code || '').trim();
     if (!/^\d{6}$/.test(submitted)) throw new AppError(GENERIC_FAILURE, 401);
 
-    const user = await AdminUser.findOne({ email: normalized });
+    const user = await AdminUser.findOne({ email: normalized }).select('+passwordChangedAt');
     if (!user || user.status === 'INACTIVE') throw new AppError(GENERIC_FAILURE, 401);
 
     const record = await AdminOtp.findOne({

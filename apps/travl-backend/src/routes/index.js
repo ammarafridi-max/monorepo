@@ -71,8 +71,9 @@ const ticketsConversions = googleAds.forAction(config.googleAds.tickets);
 const brevo = createBrevoClient({ apiKey: config.brevoApiKey, logger });
 
 
-const { router: authRouter, middleware: auth, AdminUser } = createAuthRouter({
+const { router: authRouter, middleware: auth, access, AdminUser } = createAuthRouter({
   db,
+  organization: config.brand.key,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -85,7 +86,7 @@ const { router: authRouter, middleware: auth, AdminUser } = createAuthRouter({
 
 router.use("/auth", authRouter);
 
-router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth }));
+router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth, access, organizations: config.staffOrganizations }));
 
 const metaCapi = createMetaCapi({
   create: createMetaCapiClient,

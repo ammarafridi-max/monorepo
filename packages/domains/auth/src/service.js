@@ -12,7 +12,7 @@ export function createAuthService({ AdminUser }) {
   const login = async ({ email, password }) => {
     if (!email || !password) throw new AppError('Email and password are required', 400);
 
-    const user = await AdminUser.findOne({ email: normalizeEmail(email) }).select('+password');
+    const user = await AdminUser.findOne({ email: normalizeEmail(email) }).select('+password +passwordChangedAt');
     if (!user || !(await user.correctPassword(password, user.password))) {
       throw new AppError('Incorrect email or password', 401);
     }

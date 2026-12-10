@@ -35,7 +35,7 @@ import {
   PaymentLinkSchema,
   StripeProductSchema,
 } from "@travel-suite/payments";
-import { db } from "../utils/db.js";
+import { db, identityDb } from "../utils/db.js";
 import { wis } from "../utils/wis.js";
 import { createBrevoClient } from "@travel-suite/brevo";
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
@@ -75,9 +75,12 @@ const brevo = createBrevoClient({ apiKey: config.brevoApiKey, logger });
 const {
   router: authRouter,
   middleware: auth,
+  access,
   AdminUser,
 } = createAuthRouter({
   db,
+  identityDb,
+  organization: config.brand.key,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -90,7 +93,11 @@ const {
 
 router.use("/auth", authRouter);
 
-router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth }));
+router.use("/admin-users", createAdminUsersRouter({
+  AdminUser,
+  auth,
+  ...(identityDb !== db && { access, organizations: config.staffOrganizations }),
+}));
 
 const imageStorage = storage("blog");
 router.use("/blogs", createBlogRouter({ db, auth, imageStorage, anthropicApiKey: config.anthropicApiKey }));

@@ -1,0 +1,58 @@
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function createApi({ origin, token, onExpired, fetchImpl = fetch }) {
+  return async (path, { method = 'GET', body } = {}) => {
+    if (!origin) throw new ApiError('Set the VisaWadi API URL in this build.');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25_000);
+    let response;
+    try {
+      response = await fetchImpl(`${origin.replace(/\/$/, '')}/api/staff-inbox${path}`, {
+        method,
+        credentials: 'omit',
+        headers: {
+          Accept: 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+          ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+    } catch {
+      throw new ApiError('Could not reach the inbox. Check your connection.');
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (response.status === 401 && token) onExpired?.(token);
+    if (response.status === 204) return null;
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.status !== 'success') {
+      const message = response.status === 429 ? 'Too many attempts. Try again shortly.' :
+        response.status >= 500 ? 'The inbox is temporarily unavailable.' : result?.message;
+      throw new ApiError(message || 'The request could not be completed.', response.status);
+    }
+    return result.data;
+  };
+}
+
+export function pagePath(path, { cursor } = {}) {
+  return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path;
+}
+
+export function createReplyRequestId(crypto = globalThis.crypto) {
+  if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (slot) => {
+    const digit = Math.floor(Math.random() * 16);
+    return (slot === 'x' ? digit : (digit & 3) | 8).toString(16);
+  });
+}
+
+export function notificationThread(data) {
+  return typeof data?.conversationId === 'string' && /^[a-f\d]{24}$/i.test(data.conversationId)
+    ? data.conversationId : null;
+}

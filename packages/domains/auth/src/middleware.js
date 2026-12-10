@@ -1,7 +1,7 @@
 import { AppError, catchAsync } from '@travel-suite/utils';
 import { CSRF_HEADER, hasCsrfHeader, isStateChangingMethod } from '@travel-suite/utils/csrf';
 
-export function createAdminAuthMiddleware({ AdminUser, verifyToken }) {
+export function createAdminAuthMiddleware({ AdminUser, verifyToken, access }) {
   const protect = catchAsync(async (req, res, next) => {
     const token = req.cookies?.jwt;
 
@@ -36,6 +36,10 @@ export function createAdminAuthMiddleware({ AdminUser, verifyToken }) {
       }
     }
 
+    const role = access.roleOf(currentUser);
+    if (!role) return next(new AppError('You no longer have access to this dashboard.', 401));
+    currentUser.role = role;
+
     req.user = currentUser;
     res.locals.user = currentUser;
     next();
@@ -56,6 +60,10 @@ export function createAdminAuthMiddleware({ AdminUser, verifyToken }) {
         const changedAt = Math.floor(currentUser.passwordChangedAt.getTime() / 1000);
         if (decoded.iat < changedAt) return next();
       }
+
+      const role = access.roleOf(currentUser);
+      if (!role) return next();
+      currentUser.role = role;
 
       req.user = currentUser;
       res.locals.user = currentUser;

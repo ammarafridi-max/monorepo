@@ -1,4 +1,4 @@
-import { getBrand } from '@travel-suite/config';
+import { brands, getBrand } from '@travel-suite/config';
 
 export const parseList = (value, fallback = []) => {
   if (!value || typeof value !== 'string') return fallback;
@@ -36,6 +36,10 @@ export function createBackendConfig({
     nodeEnv: process.env.NODE_ENV ?? 'development',
     port,
     mongoUri: process.env.MONGO_URI,
+    staffIdentityDb: process.env.STAFF_IDENTITY_DB || null,
+    staffOrganizations: Object.values(brands)
+      .filter(({ key }) => parseList(process.env.STAFF_ORGANIZATIONS, [brandKey]).includes(key))
+      .map(({ key, name }) => ({ key, name })),
 
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '30d',

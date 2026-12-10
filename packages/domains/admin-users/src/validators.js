@@ -1,7 +1,8 @@
 import { AppError } from '@travel-suite/utils';
 import validator from 'validator';
 
-const ALLOWED_ROLES = ['admin', 'agent', 'blog-manager', 'support'];
+export const ADMIN_ROLES = ['admin', 'agent', 'blog-manager', 'support'];
+const ALLOWED_ROLES = ADMIN_ROLES;
 const ALLOWED_STATUSES = ['ACTIVE', 'INACTIVE'];
 const USERNAME_REGEX = /^[a-z0-9][a-z0-9._-]{7,49}$/;
 
@@ -172,3 +173,17 @@ export const updateAdminUserSchema = (body = {}) => {
 
   return payload;
 };
+
+export function normalizeMemberships(value, organizationKeys) {
+  if (!Array.isArray(value) || value.length > organizationKeys.size) {
+    throw new AppError('memberships must be a list of organization roles', 400);
+  }
+  const seen = new Set();
+  return value.map((entry) => {
+    const organization = String(entry?.organization || '').trim().toLowerCase();
+    if (!organizationKeys.has(organization)) throw new AppError(`Unknown organization: ${organization || 'blank'}`, 400);
+    if (seen.has(organization)) throw new AppError('Assign one role per organization', 400);
+    seen.add(organization);
+    return { organization, role: normalizeRole(entry?.role) };
+  });
+}

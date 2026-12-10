@@ -40,7 +40,7 @@ const otpVerifyLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-export function createAuthRouterFromParts({ controller, middleware, validators, db, logger }) {
+export function createAuthRouterFromParts({ controller, middleware, validators, db, logger, loginOnly = false }) {
   const { protect } = middleware;
   const loginThrottle = createLoginThrottleFromDb({ db, logger });
   const { loginSchema, updatePasswordSchema, updateCurrentAdminSchema, otpRequestSchema, otpVerifySchema, forgotPasswordSchema, resetPasswordSchema } = validators;
@@ -50,6 +50,8 @@ export function createAuthRouterFromParts({ controller, middleware, validators, 
   router.post('/login',  loginLimiter, validate(loginSchema), loginThrottle.guard, controller.login);
   router.post('/otp/request', otpRequestLimiter, validate(otpRequestSchema), controller.requestOtp);
   router.post('/otp/verify',  otpVerifyLimiter,  validate(otpVerifySchema),  loginThrottle.releaseOnSuccess, controller.verifyOtp);
+
+  if (loginOnly) return router;
 
   router.post('/password/forgot', otpRequestLimiter, validate(forgotPasswordSchema), controller.forgotPassword);
   router.post('/password/reset',  otpVerifyLimiter,  validate(resetPasswordSchema),  loginThrottle.releaseOnSuccess, controller.resetPassword);

@@ -6,12 +6,13 @@ const parseBody = async (res) => {
   try { return JSON.parse(text); } catch { return { raw: text }; }
 };
 
-export function createWhatsAppClient({ accessToken, phoneNumberId, logger } = {}) {
+export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeoutMs } = {}) {
   const isConfigured = () => Boolean(accessToken && phoneNumberId);
 
   const post = async (action, body) => {
     const res = await fetch(`${GRAPH_URL}/${phoneNumberId}/messages`, {
       method: 'POST',
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -31,11 +32,12 @@ export function createWhatsAppClient({ accessToken, phoneNumberId, logger } = {}
     return json;
   };
 
-  const sendText = async ({ to, text, replyToWamid }) => {
+  const sendText = async ({ to, text, replyToWamid, callbackData }) => {
     const json = await post('sendText', {
       recipient_type: 'individual',
       to,
       type: 'text',
+      ...(callbackData ? { biz_opaque_callback_data: callbackData } : {}),
       text: { preview_url: false, body: text },
       ...(replyToWamid ? { context: { message_id: replyToWamid } } : {}),
     });

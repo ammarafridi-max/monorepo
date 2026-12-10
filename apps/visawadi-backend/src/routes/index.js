@@ -32,9 +32,11 @@ import {
   StripeProductSchema,
 } from "@travel-suite/payments";
 import { logger } from "@travel-suite/utils";
-import { db } from "../utils/db.js";
+import { db, identityDb } from "../utils/db.js";
 import { sendEmail } from "../utils/email.js";
 import config from "../utils/config.js";
+import { createStaffInbox } from "../inbox/index.js";
+import { createInboxRouter } from "../inbox/router.js";
 
 const router = Router();
 
@@ -48,8 +50,14 @@ const googleAds = createGoogleAdsConversions({
 const leadConversions = googleAds.forAction(config.googleAds.lead);
 
 
-const { router: authRouter, middleware: auth, AdminUser } = createAuthRouter({
+export const staffInbox = createStaffInbox({
+  db, config: config.staffInbox, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+});
+
+const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } = createAuthRouter({
   db,
+  identityDb,
+  organization: config.brand.key,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -57,12 +65,20 @@ const { router: authRouter, middleware: auth, AdminUser } = createAuthRouter({
   sendEmail,
   brandName: config.brand.name,
   loginUrl: `${config.frontendUrl}/admin/login`,
+  issueMobileSession: staffInbox?.sessions.issue,
   logger,
 });
 
 router.use("/auth", authRouter);
+if (staffInbox) {
+  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter }));
+}
 
-router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth }));
+router.use("/admin-users", createAdminUsersRouter({
+  AdminUser,
+  auth,
+  ...(identityDb !== db && { access, organizations: config.staffOrganizations }),
+}));
 
 const imageStorage = storage("blog");
 router.use("/blogs", createBlogRouter({ db, auth, imageStorage, anthropicApiKey: config.anthropicApiKey }));

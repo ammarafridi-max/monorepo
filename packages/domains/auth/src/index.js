@@ -4,29 +4,58 @@ import { createJwtUtils } from './jwt.js';
 import { createAuthService } from './service.js';
 import { createOtpService } from './otp.service.js';
 import { createAdminAuthMiddleware } from './middleware.js';
+import { createOrganizationAccess } from './access.js';
 import { createAuthController } from './controller.js';
 import { createAuthRouterFromParts } from './router.js';
 import * as validators from './validators.js';
 import { getOrRegisterModel } from '@travel-suite/utils/model';
 
-export { CSRF_HEADER, CSRF_HEADER_VALUE } from '@travel-suite/utils/csrf';
-
-
-export function createAdminAuthMiddlewareFromDb({ db, jwtSecret }) {
-  const AdminUser  = getOrRegisterModel(db, 'admin-user', AdminUserSchema);
-  const { verifyToken } = createJwtUtils({ jwtSecret, jwtExpiresIn: '30d', cookieExpiresInDays: 30, nodeEnv: process.env.NODE_ENV ?? 'production' });
-  return createAdminAuthMiddleware({ AdminUser, verifyToken });
+function registerStaffModel({ db, identityDb, access }) {
+  const schema = AdminUserSchema.clone();
+  schema.set('toJSON', {
+    transform: (_doc, ret) => {
+      if (!('authorProfile' in ret) && !('authorProfiles' in ret)) return ret;
+      ret.authorProfile = access.authorProfileOf(ret);
+      delete ret.authorProfiles;
+      return ret;
+    },
+  });
+  const AdminUser = getOrRegisterModel(identityDb, 'admin-user', schema);
+  if (identityDb !== db) {
+    const local = db.models['admin-user'];
+    if (local && local !== AdminUser) throw new Error('admin-user is already registered on the brand connection.');
+    db.models['admin-user'] = AdminUser;
+  }
+  return AdminUser;
 }
 
-export function createAuthRouter({ db, jwtSecret, jwtExpiresIn = '30d', cookieExpiresInDays = 30, nodeEnv = 'production', sendEmail, brandName = 'Admin', loginUrl, logger }) {
-  const AdminUser  = getOrRegisterModel(db, 'admin-user', AdminUserSchema);
-  const AdminOtp   = getOrRegisterModel(db, 'admin-otp', AdminOtpSchema);
+export { CSRF_HEADER, CSRF_HEADER_VALUE } from '@travel-suite/utils/csrf';
+export { ADMIN_ROLES } from './admin-user.schema.js';
+export { createOrganizationAccess } from './access.js';
+
+
+export function createAdminAuthMiddlewareFromDb({ db, identityDb = db, organization, jwtSecret }) {
+  const access     = createOrganizationAccess({ organization, allowLegacyRole: identityDb === db });
+  const AdminUser  = registerStaffModel({ db, identityDb, access });
+  const { verifyToken } = createJwtUtils({ jwtSecret, jwtExpiresIn: '30d', cookieExpiresInDays: 30, nodeEnv: process.env.NODE_ENV ?? 'production' });
+  return createAdminAuthMiddleware({ AdminUser, verifyToken, access });
+}
+
+export function createAuthRouter({ db, identityDb = db, organization, jwtSecret, jwtExpiresIn = '30d', cookieExpiresInDays = 30, nodeEnv = 'production', sendEmail, brandName = 'Admin', loginUrl, logger, issueMobileSession }) {
+  const access     = createOrganizationAccess({ organization, allowLegacyRole: identityDb === db });
+  const AdminUser  = registerStaffModel({ db, identityDb, access });
+  const AdminOtp   = getOrRegisterModel(identityDb, 'admin-otp', AdminOtpSchema);
   const jwtUtils   = createJwtUtils({ jwtSecret, jwtExpiresIn, cookieExpiresInDays, nodeEnv });
   const service    = createAuthService({ AdminUser });
   const otpService = createOtpService({ AdminUser, AdminOtp, sendEmail, brandName, loginUrl, logger });
-  const middleware = createAdminAuthMiddleware({ AdminUser, verifyToken: jwtUtils.verifyToken });
-  const controller = createAuthController({ service, otpService, jwtUtils });
+  const middleware = createAdminAuthMiddleware({ AdminUser, verifyToken: jwtUtils.verifyToken, access });
+  const controller = createAuthController({ service, otpService, jwtUtils, access });
   const router     = createAuthRouterFromParts({ controller, middleware, validators, db, logger });
 
-  return { router, middleware, AdminUser, AdminOtp, otpEnabled: otpService.enabled };
+  const mobileRouter = issueMobileSession && createAuthRouterFromParts({
+    controller: createAuthController({ service, otpService, jwtUtils, access, issueSession: issueMobileSession }),
+    middleware, validators, db, logger, loginOnly: true,
+  });
+
+  return { router, mobileRouter, middleware, access, AdminUser, AdminOtp, otpEnabled: otpService.enabled };
 }

@@ -1,0 +1,68 @@
+import mongoose from 'mongoose';
+import { getOrRegisterModel } from '@travel-suite/utils/model';
+
+const objectId = mongoose.Schema.Types.ObjectId;
+const scope = { businessNumberId: { type: String, required: true } };
+
+export function createInboxModels(db) {
+  const contact = new mongoose.Schema({
+    ...scope, waId: String, phone: String, name: String, searchName: String,
+  }, { timestamps: true });
+  contact.index({ businessNumberId: 1, waId: 1 }, { unique: true });
+
+  const conversation = new mongoose.Schema({
+    ...scope, contactId: objectId, lastInboundAt: Date, lastMessageAt: Date,
+    preview: String, previewMessageId: objectId,
+    inboundCount: { type: Number, default: 0 }, readThrough: { type: Number, default: 0 },
+  });
+  conversation.index({ businessNumberId: 1, contactId: 1 }, { unique: true });
+  conversation.index({ businessNumberId: 1, lastMessageAt: -1, _id: -1 });
+
+  const message = new mongoose.Schema({
+    ...scope, conversationId: objectId, wamid: String, clientRequestId: String, direction: String,
+    type: String, text: String, sentAt: Date, inboundSequence: Number, sentBy: objectId,
+    status: String, statusRank: Number, statusAt: Date, errorCode: String,
+  });
+  message.index({ businessNumberId: 1, conversationId: 1, sentAt: -1, _id: -1 });
+  message.index({ businessNumberId: 1, wamid: 1 }, {
+    unique: true, partialFilterExpression: { wamid: { $type: 'string' } },
+  });
+  message.index({ businessNumberId: 1, clientRequestId: 1 }, {
+    unique: true, partialFilterExpression: { clientRequestId: { $type: 'string' } },
+  });
+
+  const status = new mongoose.Schema({
+    ...scope, wamid: String, status: String, statusRank: Number, statusAt: Date, errorCode: String,
+    expiresAt: Date,
+  });
+  status.index({ businessNumberId: 1, wamid: 1 }, { unique: true });
+  status.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+  const session = new mongoose.Schema({
+    ...scope, tokenHash: String, userId: objectId, passwordVersion: Date, expiresAt: Date,
+    pushToken: String,
+  });
+  session.index({ businessNumberId: 1, tokenHash: 1 }, { unique: true });
+  session.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  session.index({ businessNumberId: 1, pushToken: 1 }, {
+    unique: true, partialFilterExpression: { pushToken: { $type: 'string' } },
+  });
+
+  const pushJob = new mongoose.Schema({
+    ...scope, messageId: objectId, conversationId: objectId, sessionId: objectId,
+    nextAttempt: Date, attempts: { type: Number, default: 0 }, leaseId: String,
+    doneAt: Date, receiptId: String, deliveredToProviderAt: Date, expiresAt: Date,
+  });
+  pushJob.index({ businessNumberId: 1, messageId: 1, sessionId: 1 }, { unique: true });
+  pushJob.index({ businessNumberId: 1, doneAt: 1, nextAttempt: 1 });
+  pushJob.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+  return {
+    Contact: getOrRegisterModel(db, 'wa-inbox-contact', contact),
+    Conversation: getOrRegisterModel(db, 'wa-inbox-conversation', conversation),
+    Message: getOrRegisterModel(db, 'wa-inbox-message', message),
+    Status: getOrRegisterModel(db, 'wa-inbox-status', status),
+    Session: getOrRegisterModel(db, 'wa-inbox-session', session),
+    PushJob: getOrRegisterModel(db, 'wa-inbox-push-job', pushJob),
+  };
+}

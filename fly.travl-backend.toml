@@ -32,6 +32,7 @@ primary_region = "fra"
   NODE_ENV = "production"
   GA4_MEASUREMENT_ID = "G-JNK7PWB29T"
   PORT = "3001"
+  STAFF_ORGANIZATIONS = "travl,visawadi,emirateslimo,mdt,dt365,airportrides,onward365"
   # No PUPPETEER_* overrides: the image ships Puppeteer's own version-matched Chrome
   # (see Dockerfile). Setting PUPPETEER_EXECUTABLE_PATH here would force a mismatched
   # binary again and re-trigger "Network.enable timed out".

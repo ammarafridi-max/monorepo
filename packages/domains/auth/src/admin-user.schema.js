@@ -3,6 +3,33 @@ import validator from 'validator';
 import bcrypt from 'bcryptjs';
 
 const USERNAME_REGEX = /^[a-z0-9][a-z0-9._-]{7,49}$/;
+export const ADMIN_ROLES = ['admin', 'agent', 'blog-manager', 'support'];
+
+const authorProfileFields = {
+  slug: { type: String, lowercase: true, trim: true, maxlength: 80, default: '' },
+  jobTitle: { type: String, trim: true, maxlength: 120, default: '' },
+  bio: { type: String, trim: true, maxlength: 1500, default: '' },
+  credentials: { type: [String], default: [] },
+  expertise: { type: [String], default: [] },
+  avatarUrl: { type: String, trim: true, default: '' },
+  sameAs: { type: [String], default: [] },
+};
+
+const OrganizationAuthorProfileSchema = new mongoose.Schema(
+  {
+    organization: { type: String, lowercase: true, trim: true, required: true },
+    ...authorProfileFields,
+  },
+  { _id: false },
+);
+
+const MembershipSchema = new mongoose.Schema(
+  {
+    organization: { type: String, lowercase: true, trim: true, required: true },
+    role: { type: String, lowercase: true, enum: ADMIN_ROLES, required: true },
+  },
+  { _id: false },
+);
 
 const AdminUserSchema = new mongoose.Schema(
   {
@@ -39,9 +66,17 @@ const AdminUserSchema = new mongoose.Schema(
     role: {
       type: String,
       lowercase: true,
-      enum: ['admin', 'agent', 'blog-manager', 'support'],
+      enum: ADMIN_ROLES,
       default: 'agent',
       required: true,
+    },
+    isSuperAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    memberships: {
+      type: [MembershipSchema],
+      default: undefined,
     },
     status: {
       type: String,
@@ -54,14 +89,10 @@ const AdminUserSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
-    authorProfile: {
-      slug: { type: String, lowercase: true, trim: true, maxlength: 80, default: '' },
-      jobTitle: { type: String, trim: true, maxlength: 120, default: '' },
-      bio: { type: String, trim: true, maxlength: 1500, default: '' },
-      credentials: { type: [String], default: [] },
-      expertise: { type: [String], default: [] },
-      avatarUrl: { type: String, trim: true, default: '' },
-      sameAs: { type: [String], default: [] },
+    authorProfile: authorProfileFields,
+    authorProfiles: {
+      type: [OrganizationAuthorProfileSchema],
+      default: undefined,
     },
   },
   { timestamps: true, toJSON: true },
@@ -75,6 +106,8 @@ AdminUserSchema.index(
     partialFilterExpression: { 'authorProfile.slug': { $gt: '' } },
   },
 );
+
+AdminUserSchema.index({ 'authorProfiles.organization': 1, 'authorProfiles.slug': 1 });
 
 AdminUserSchema.pre('save', async function () {
   if (!this.isModified('password')) return;

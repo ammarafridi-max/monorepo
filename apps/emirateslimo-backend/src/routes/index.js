@@ -29,7 +29,7 @@ import { createBookingsRouter, createBookingPaymentHandler } from "@travel-suite
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
 import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
 import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conversions";
-import { db } from "../utils/db.js";
+import { db, identityDb } from "../utils/db.js";
 import { sendEmail } from "../utils/email.js";
 import { createLimoNotifications, bookingNotifications } from "../notifications/booking.js";
 import config from "../utils/config.js";
@@ -52,8 +52,10 @@ const googleAds = createGoogleAdsConversions({
 const bookingConversions = googleAds.forAction(config.googleAds.booking);
 
 
-const { router: authRouter, middleware: auth, AdminUser } = createAuthRouter({
+const { router: authRouter, middleware: auth, access, AdminUser } = createAuthRouter({
   db,
+  identityDb,
+  organization: config.brand.key,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -65,7 +67,11 @@ const { router: authRouter, middleware: auth, AdminUser } = createAuthRouter({
 });
 router.use("/auth", authRouter);
 
-router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth }));
+router.use("/admin-users", createAdminUsersRouter({
+  AdminUser,
+  auth,
+  ...(identityDb !== db && { access, organizations: config.staffOrganizations }),
+}));
 
 const blogImageStorage = storage("blog");
 
