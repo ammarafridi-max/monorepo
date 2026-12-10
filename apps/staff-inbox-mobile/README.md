@@ -1,6 +1,6 @@
-# VisaWadi Staff Inbox
+# Travl Staff
 
-This Expo app connects directly to VisaWadi's Express API. The inbox uses the existing staff password and email OTP checks and grants access to one configured VisaWadi staff account with the `admin` or `agent` role. The app stores a revocable, inbox-only bearer token in SecureStore. The existing web JWT cookie and write CSRF header continue to apply to web routes. Mobile sessions expire after seven days by default and are invalidated by a password change, account deactivation, or sign-out.
+The Travl Staff app is the mobile inbox and records app for staff across Travl's organizations. It currently connects to VisaWadi's Express API for chats, leads and applications. Staff sign in with an email code, and any active account with the VisaWadi `admin` or `agent` role can use it. The app stores a revocable, inbox-only bearer token in SecureStore. The existing web JWT cookie and write CSRF header continue to apply to web routes. Mobile sessions expire after seven days by default and are invalidated by a password change, account deactivation, or sign-out.
 
 ## Local fixture run
 

@@ -22,7 +22,7 @@ import { ThemeProvider, useTheme } from './theme.js';
 
 const fallbackOrganization = { key: 'inbox', name: 'Inbox', role: null, inbox: true };
 
-const storageKey = 'visawadi.staffInbox.session';
+const storageKey = 'travl.staff.session';
 const configuredOrigin = process.env.EXPO_PUBLIC_VISAWADI_API_URL;
 const origin = typeof configuredOrigin === 'string' &&
   (configuredOrigin.startsWith('https://') || (__DEV__ && configuredOrigin.startsWith('http://')))
