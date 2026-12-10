@@ -32,5 +32,6 @@ primary_region = "fra"
 [env]
   NODE_ENV = "production"
   PORT = "3001"
+  STAFF_IDENTITY_DB = "travl"
   # ENABLE_REMINDER_CRON is deliberately NOT set here. Turn it on as a secret for
   # exactly one machine, or the 09:00 Asia/Dubai sweep fans out and emails twice.
