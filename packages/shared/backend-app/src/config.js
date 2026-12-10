@@ -40,6 +40,7 @@ export function createBackendConfig({
     staffOrganizations: Object.values(brands)
       .filter(({ key }) => parseList(process.env.STAFF_ORGANIZATIONS, [brandKey]).includes(key))
       .map(({ key, name }) => ({ key, name })),
+    organizationNames: Object.fromEntries(Object.values(brands).map(({ key, name }) => [key, name])),
 
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '30d',

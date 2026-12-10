@@ -91,17 +91,21 @@ export function createInboxService({ models, scope, whatsapp }) {
     return conversation;
   }
 
-  async function list({ search, cursor }) {
+  async function list({ search, cursor, unread = false }) {
     if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
       throw new AppError('Invalid search.', 400);
     }
+    if (typeof unread !== 'boolean') throw new AppError('Invalid unread filter.', 400);
     const term = search?.trim().toLowerCase();
     const filters = term ? [{ 'contact.searchName': new RegExp(escapeRegex(term)) }] : [];
     if (term && /^[+0-9 ()-]+$/.test(term) && /\d/.test(term)) {
       filters.push({ 'contact.phone': new RegExp(term.replace(/\D/g, '')) });
     }
     const pipeline = [
-      { $match: { ...scope, ...pagination(cursor, 'lastMessageAt') } },
+      { $match: {
+        ...scope, ...pagination(cursor, 'lastMessageAt'),
+        ...(unread && { $expr: { $gt: ['$inboundCount', '$readThrough'] } }),
+      } },
       { $sort: conversationOrder },
       { $lookup: {
         from: Contact.collection.name,

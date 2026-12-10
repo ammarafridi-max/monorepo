@@ -1,50 +1,198 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ChevronLeft, Phone, Search, SendHorizontal } from 'lucide-react-native';
+import { useStyles, useTheme } from './theme.js';
 
-export const colors = {
-  ink: '#14273A', muted: '#526477', accent: '#08644E', canvas: '#F4F7F8',
-  paper: '#FFFFFF', line: '#DCE4E8', mint: '#E2F3ED', danger: '#A12822',
-};
 
-export function Button({ title, onPress, disabled, secondary = false }) {
+export function Button({ title, onPress, disabled, busy, secondary = false }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
   return (
     <Pressable
-      accessibilityRole="button" onPress={onPress} disabled={disabled}
+      accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(busy) }}
+      onPress={onPress} disabled={disabled || busy}
       style={({ pressed }) => [styles.button, secondary && styles.secondary, (pressed || disabled) && styles.dim]}
     >
-      <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{title}</Text>
+      {busy ? <ActivityIndicator color={secondary ? colors.tealText : colors.onTeal} /> : (
+        <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{title}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function TextButton({ title, onPress, disabled, tone = 'teal' }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} hitSlop={10}
+      style={({ pressed }) => (pressed || disabled) && styles.dim}>
+      <Text style={[styles.textButton, tone === 'danger' && { color: colors.danger }]}>{title}</Text>
     </Pressable>
   );
 }
 
 export function ErrorNote({ error, retry }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
   if (!error) return null;
   return (
     <View style={styles.error}>
-      <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{error}</Text>
-      {retry && <Button title="Try again" onPress={retry} secondary />}
+      <Text accessibilityLiveRegion="polite" style={styles.errorText}>{error}</Text>
+      {retry && <TextButton title="Try again" onPress={retry} />}
     </View>
   );
 }
 
 export function Loading() {
-  return <ActivityIndicator size="large" color={colors.accent} style={{ margin: 30 }} accessibilityLabel="Loading" />;
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  return <ActivityIndicator size="large" color={colors.teal} style={{ margin: 30 }} accessibilityLabel="Loading" />;
 }
 
-export const styles = StyleSheet.create({
-  input: {
-    backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1,
-    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink,
-  },
-  title: { fontSize: 30, fontWeight: '700', color: colors.ink },
-  muted: { fontSize: 14, color: colors.muted },
-  button: { backgroundColor: colors.accent, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, minHeight: 44, justifyContent: 'center' },
-  secondary: { backgroundColor: colors.mint },
-  dim: { opacity: 0.55 },
-  buttonText: { color: colors.paper, fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  secondaryText: { color: colors.accent },
-  error: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: '#FFF2EF' },
+export function initialsOf(value) {
+  const words = value?.trim().split(/\s+/).filter(Boolean) ?? [];
+  return (words.length > 1 ? [words[0], words.at(-1)] : words)
+    .map((word) => Array.from(word)[0]).join('').toUpperCase() || '?';
+}
+
+export function Avatar({ label, size = 48 }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  return (
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={[styles.avatarText, { fontSize: size * 0.38 }]} accessible={false}>{label}</Text>
+    </View>
+  );
+}
+
+const organizationIcons = {
+  travl: require('../assets/organizations/travl.png'),
+  visawadi: require('../assets/organizations/visawadi.png'),
+  emirateslimo: require('../assets/organizations/emirateslimo.png'),
+  mdt: require('../assets/organizations/mdt.png'),
+  dt365: require('../assets/organizations/dt365.png'),
+};
+
+export function OrganizationTile({ organizationKey, name, active, size = 44 }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  const icon = organizationIcons[organizationKey];
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  if (icon) {
+    return (
+      <View style={[styles.iconFrame, round, active && styles.iconFrameActive]}>
+        <Image source={icon} style={round} resizeMode="cover" accessible={false} />
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.tile, round, active && { backgroundColor: colors.teal }]}>
+      <Text style={[styles.tileText, { fontSize: size * 0.42 }, active && { color: colors.onTeal }]} accessible={false}>
+        {Array.from(name ?? '?')[0].toUpperCase()}
+      </Text>
+    </View>
+  );
+}
+
+const toneColors = (colors, tone) => ({
+  teal: [colors.wash, colors.tealText],
+  amber: [colors.amberWash, colors.amberText],
+  danger: [colors.dangerWash, colors.danger],
+  success: [colors.successWash, colors.successText],
+  muted: [colors.pill, colors.muted],
+}[tone] ?? [colors.pill, colors.muted]);
+
+export function Pill({ label, tone = 'muted' }) {
+  const { colors } = useTheme();
+  const [background, color] = toneColors(colors, tone);
+  return (
+    <View style={{ backgroundColor: background, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      <Text style={{ color, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+export function Progress({ value }) {
+  const { colors } = useTheme();
+  const percent = Math.max(0, Math.min(100, Number(value) || 0));
+  return (
+    <View style={{ height: 5, borderRadius: 3, backgroundColor: colors.pill, overflow: 'hidden' }}>
+      <View style={{ width: `${percent}%`, height: '100%', borderRadius: 3, backgroundColor: percent === 100 ? colors.successText : colors.teal }} />
+    </View>
+  );
+}
+
+export function Chip({ label, active, onPress }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
+      style={{
+        borderRadius: 16, paddingHorizontal: 14, height: 30, justifyContent: 'center', borderWidth: 1.5,
+        backgroundColor: active ? colors.teal : colors.paper, borderColor: active ? colors.teal : colors.line,
+      }}>
+      <Text style={{ color: active ? colors.onTeal : colors.muted, fontSize: 14, fontWeight: active ? '700' : '500' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function RoundButton({ icon: Icon, label, onPress }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onPress}
+      style={({ pressed }) => ({
+        width: 38, height: 38, borderRadius: 19, backgroundColor: colors.wash,
+        alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1,
+      })}>
+      <Icon size={18} color={colors.tealText} strokeWidth={2} />
+    </Pressable>
+  );
+}
+
+export function SearchIcon({ color, size = 22 }) {
+  const { colors } = useTheme();
+  return <Search size={size} color={color ?? colors.ink} strokeWidth={2} />;
+}
+
+export function SendArrow({ color, size = 20 }) {
+  const { colors } = useTheme();
+  return <SendHorizontal size={size} color={color ?? colors.onTeal} strokeWidth={2.2} style={{ marginLeft: 2 }} />;
+}
+
+export function PhoneIcon({ color, size = 18 }) {
+  const { colors } = useTheme();
+  return <Phone size={size} color={color ?? colors.tealText} strokeWidth={2} />;
+}
+
+export function Chevron({ color, size = 26 }) {
+  const { colors } = useTheme();
+  return <ChevronLeft size={size} color={color ?? colors.ink} strokeWidth={2.2} />;
+}
+
+export function useUiStyles() {
+  return useStyles(makeStyles);
+}
+
+const makeStyles = (colors) => ({
   page: { flex: 1, backgroundColor: colors.canvas },
-  header: { padding: 18, gap: 12, backgroundColor: colors.paper, borderBottomColor: colors.line, borderBottomWidth: 1 },
-  empty: { textAlign: 'center', color: colors.muted, padding: 24 },
+  input: {
+    backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1.5,
+    borderRadius: 16, paddingHorizontal: 20, height: 58, fontSize: 17, color: colors.ink,
+  },
+  title: { fontSize: 32, fontWeight: '800', color: colors.ink, letterSpacing: -0.4 },
+  muted: { fontSize: 15, color: colors.muted },
+  button: { backgroundColor: colors.teal, borderRadius: 16, height: 60, justifyContent: 'center', paddingHorizontal: 20 },
+  secondary: { backgroundColor: colors.wash },
+  dim: { opacity: 0.5 },
+  buttonText: { color: colors.onTeal, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  secondaryText: { color: colors.tealText },
+  textButton: { color: colors.tealText, fontSize: 16, fontWeight: '700' },
+  error: { gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.dangerWash, alignItems: 'flex-start' },
+  errorText: { color: colors.danger, fontSize: 15, lineHeight: 21 },
+  empty: { textAlign: 'center', color: colors.muted, padding: 32, fontSize: 15, lineHeight: 22 },
+  avatar: { backgroundColor: colors.wash, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarText: { color: colors.tealText, fontWeight: '700' },
+  tile: { backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center' },
+  tileText: { color: colors.ink, fontWeight: '800' },
+  iconFrame: { overflow: 'hidden', backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  iconFrameActive: { borderWidth: 2, borderColor: colors.teal },
 });

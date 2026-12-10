@@ -1,21 +1,66 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { pagePath } from './api.js';
-import { Button, colors, ErrorNote, Loading, styles } from './ui.js';
+import { CheckCheck, X } from 'lucide-react-native';
+import { Avatar, Button, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
+import { useStyles, useTheme } from './theme.js';
 import { usePage } from './usePage.js';
+import { listTime } from './time.js';
+
+function Chip({ label, active, onPress }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  const local = useStyles(makeLocal);
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
+      style={[local.chip, active && local.chipActive]}>
+      <Text style={[local.chipText, active && local.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ConversationRow({ item, onPress }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  const local = useStyles(makeLocal);
+  const unread = item.unreadCount > 0;
+  const title = item.name || item.phone || 'WhatsApp contact';
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button"
+      accessibilityLabel={`${title}${unread ? `, ${item.unreadCount} unread` : ''}`}
+      style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
+      <Avatar label={item.name ? Array.from(item.name.trim())[0].toUpperCase() : item.phone ? '+' : '?'} size={42} />
+      <View style={local.rowBody}>
+        <View style={local.rowTop}>
+          <Text numberOfLines={1} style={local.name}>{title}</Text>
+          <Text style={[local.time, unread && local.timeUnread]}>{listTime(item.lastMessageAt)}</Text>
+        </View>
+        <View style={local.rowBottom}>
+          {item.previewRead && <CheckCheck size={15} color={colors.tealText} strokeWidth={2.2} accessibilityLabel="Read by recipient" />}
+          <Text numberOfLines={1} style={[local.preview, unread && local.previewUnread]}>{item.preview || 'Attachment'}</Text>
+          {unread && <View style={local.badge}><Text style={local.badgeText}>{item.unreadCount}</Text></View>}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function Inbox({ api, openThread, pushState, enablePush }) {
+  const { colors } = useTheme();
+  const styles = useUiStyles();
+  const local = useStyles(makeLocal);
   const [searchOpen, setSearchOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
+  const [unreadOnly, setUnreadOnly] = useState(false);
   useEffect(() => {
     const timeout = setTimeout(() => setSearch(draft), 300);
     return () => clearTimeout(timeout);
   }, [draft]);
 
   const load = useCallback((cursor) => search.trim()
-    ? api('/conversations/search', { method: 'POST', body: { search: search.trim(), cursor } })
-    : api(pagePath('/conversations', { cursor })), [api, search]);
+    ? api('/conversations/search', { method: 'POST', body: { search: search.trim(), cursor, unread: unreadOnly } })
+    : api(pagePath(unreadOnly ? '/conversations?unread=1' : '/conversations', { cursor })), [api, search, unreadOnly]);
   const { data, error, request, loadingMore, refreshing } = usePage(load);
 
   function toggleSearch() {
@@ -26,90 +71,91 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
     setSearchOpen(!searchOpen);
   }
 
+  const unreadCount = data?.unreadCount ?? 0;
+  const emptyText = search ? 'No matching conversations.'
+    : unreadOnly ? 'You are all caught up.' : 'Incoming WhatsApp messages will appear here.';
   return (
     <View style={styles.page}>
-      <View style={styles.header}>
+      <View style={local.header}>
         <View style={local.heading}>
-          <Text accessibilityRole="header" style={[styles.title, local.headingTitle]}>
-            WhatsApp ({data?.unreadCount ?? 0})
-          </Text>
+          <Text accessibilityRole="header" style={local.title}>Chats</Text>
+          {unreadCount > 0 && <View style={local.newPill}><Text style={local.newText}>{unreadCount} new</Text></View>}
+          <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search conversations'}
-            accessibilityState={{ expanded: searchOpen }} onPress={toggleSearch} style={local.searchButton}>
-            {searchOpen ? <Text style={local.closeSearch} accessible={false}>×</Text> : (
-              <View style={local.searchIcon}>
-                <View style={local.searchLens} />
-                <View style={local.searchHandle} />
-              </View>
-            )}
+            accessibilityState={{ expanded: searchOpen }} onPress={toggleSearch} hitSlop={8} style={local.searchButton}>
+            {searchOpen ? <X size={22} color={colors.ink} strokeWidth={2} /> : <SearchIcon />}
           </Pressable>
         </View>
         {searchOpen && (
-          <TextInput style={styles.input} value={draft} onChangeText={setDraft} maxLength={100} autoFocus
-            accessibilityLabel="Search conversations by name or phone" placeholder="Search conversations"
+          <TextInput style={[styles.input, local.search]} value={draft} onChangeText={setDraft} maxLength={100} autoFocus
+            accessibilityLabel="Search conversations by name or phone" placeholder="Search by name or phone"
             placeholderTextColor={colors.muted} autoCorrect={false} clearButtonMode="while-editing" />
         )}
+        <View style={local.chips}>
+          <Chip label="All" active={!unreadOnly} onPress={() => setUnreadOnly(false)} />
+          <Chip label="Unread" active={unreadOnly} onPress={() => setUnreadOnly(true)} />
+        </View>
         {['disabled', 'settings', 'error'].includes(pushState) && (
-          <Button title={pushState === 'settings' ? 'Open notification settings' : 'Enable notifications'} secondary
-            onPress={pushState === 'settings' ? () => { void Linking.openSettings(); } : enablePush} />
+          <View style={local.pushNote}>
+            <Text style={[styles.muted, { flex: 1 }]}>Turn on notifications to hear about new chats.</Text>
+            <TextButton title={pushState === 'settings' ? 'Settings' : 'Turn on'}
+              onPress={pushState === 'settings' ? () => { void Linking.openSettings(); } : enablePush} />
+          </View>
         )}
       </View>
-      {error && <ErrorNote error={error.message} retry={() => request({ manual: true })} />}
+      {error && <View style={{ paddingHorizontal: 20 }}><ErrorNote error={error.message} retry={() => request({ manual: true })} /></View>}
       {!data && !error ? <Loading /> : (
         <FlatList
           data={data?.items ?? []} keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing} onRefresh={() => request({ manual: true })}
-          ListEmptyComponent={data && <Text style={styles.empty}>{search ? 'No matching conversations.' : 'Incoming WhatsApp messages will appear here.'}</Text>}
+          ItemSeparatorComponent={() => <View style={local.divider} />}
+          ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextCursor && (
-            <Button title={loadingMore ? 'Loading…' : 'Load more'} secondary disabled={loadingMore} onPress={() => request({ more: true })} />
+            <View style={{ padding: 20 }}>
+              <Button title="Load more" secondary busy={loadingMore} onPress={() => request({ more: true })} />
+            </View>
           )}
-          renderItem={({ item }) => (
-            <Pressable onPress={() => openThread(item.id)} accessibilityRole="button" style={local.row}>
-              <View style={local.avatar}><Text style={local.initial}>{(item.name || item.phone || '?')[0].toUpperCase()}</Text></View>
-              <View style={local.rowBody}>
-                <Text numberOfLines={1} style={local.name}>{item.name || item.phone || 'WhatsApp contact'}</Text>
-                <View style={local.previewRow}>
-                  {item.previewRead && (
-                    <View accessible accessibilityLabel="Read by recipient" style={local.readTicks}>
-                      <Text style={local.readTick}>✓</Text>
-                      <Text style={[local.readTick, local.secondTick]}>✓</Text>
-                    </View>
-                  )}
-                  <Text numberOfLines={1} style={[styles.muted, local.previewText]}>{item.preview || 'Attachment'}</Text>
-                </View>
-              </View>
-              <View style={local.rowMeta}>
-                <Text style={styles.muted}>{new Date(item.lastMessageAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
-                {item.unreadCount > 0 && <Text accessibilityLabel={`${item.unreadCount} unread`} style={local.badge}>{item.unreadCount}</Text>}
-              </View>
-            </Pressable>
-          )}
+          renderItem={({ item }) => <ConversationRow item={item} onPress={() => openThread(item.id)} />}
         />
       )}
     </View>
   );
 }
-const local = StyleSheet.create({
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headingTitle: { flex: 1, fontSize: 22 },
+
+const makeLocal = (colors) => ({
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, gap: 14 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  title: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.4 },
+  newPill: { backgroundColor: colors.wash, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  newText: { color: colors.tealText, fontSize: 14, fontWeight: '700' },
   searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  searchIcon: { width: 21, height: 21 },
-  searchLens: { width: 15, height: 15, borderRadius: 8, borderWidth: 2, borderColor: colors.ink },
-  searchHandle: {
-    position: 'absolute', top: 15, left: 12, width: 8, height: 2, borderRadius: 1,
-    backgroundColor: colors.ink, transform: [{ rotate: '45deg' }],
+  search: { height: 48 },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: {
+    borderRadius: 16, paddingHorizontal: 14, height: 30, justifyContent: 'center',
+    backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line,
   },
-  closeSearch: { fontSize: 28, color: colors.ink },
-  row: { minHeight: 78, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.line },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },
-  initial: { color: colors.accent, fontWeight: '700', fontSize: 17 },
-  rowBody: { flex: 1, gap: 5 },
-  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  previewText: { flexShrink: 1 },
-  readTicks: { flexDirection: 'row', alignItems: 'center' },
-  readTick: { color: '#2b5cb0', fontSize: 14, fontWeight: '700' },
-  secondTick: { marginLeft: -6 },
-  name: { color: colors.ink, fontSize: 16, fontWeight: '700' },
-  rowMeta: { alignItems: 'flex-end', gap: 5 },
-  badge: { backgroundColor: colors.accent, color: colors.paper, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2, fontWeight: '700' },
+  chipActive: { backgroundColor: colors.teal, borderColor: colors.teal },
+  chipText: { color: colors.muted, fontSize: 14, fontWeight: '500' },
+  chipTextActive: { color: colors.onTeal, fontWeight: '700' },
+  pushNote: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14,
+    backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
+  rowBody: { flex: 1, gap: 3 },
+  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  rowBottom: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '700' },
+  time: { color: colors.muted, fontSize: 12 },
+  timeUnread: { color: colors.tealText, fontWeight: '600' },
+  preview: { flex: 1, color: colors.muted, fontSize: 14 },
+  previewUnread: { color: colors.ink },
+  badge: {
+    minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6,
+    backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center',
+  },
+  badgeText: { color: colors.onTeal, fontSize: 12, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: colors.line, marginLeft: 74, marginRight: 20 },
 });

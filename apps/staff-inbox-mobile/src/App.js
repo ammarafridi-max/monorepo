@@ -7,7 +7,20 @@ import { notificationsModule, registerPush } from './push.js';
 import Inbox from './Inbox.js';
 import Conversation from './Conversation.js';
 import SignIn from './SignIn.js';
-import { ErrorNote, Loading, styles } from './ui.js';
+import TabBar from './TabBar.js';
+import OrganizationSheet from './OrganizationSheet.js';
+import Upcoming from './Upcoming.js';
+import Leads from './Leads.js';
+import LeadDetail from './LeadDetail.js';
+import Applications from './Applications.js';
+import ApplicationDetail from './ApplicationDetail.js';
+import { moreFor, sections, tabsFor } from './navigation.js';
+import MoreSheet from './MoreSheet.js';
+import Account from './Account.js';
+import { ErrorNote, Loading, useUiStyles } from './ui.js';
+import { ThemeProvider, useTheme } from './theme.js';
+
+const fallbackOrganization = { key: 'inbox', name: 'Inbox', role: null, inbox: true };
 
 const storageKey = 'visawadi.staffInbox.session';
 const configuredOrigin = process.env.EXPO_PUBLIC_VISAWADI_API_URL;
@@ -17,12 +30,26 @@ const origin = typeof configuredOrigin === 'string' &&
 const anonymousApi = createApi({ origin });
 
 export default function App() {
+  return (
+    <ThemeProvider>
+      <StaffApp />
+    </ThemeProvider>
+  );
+}
+
+function StaffApp() {
+  const { dark } = useTheme();
+  const styles = useUiStyles();
   const [session, setSession] = useState(null);
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [thread, openThread] = useState(null);
+  const [record, openRecord] = useState(null);
   const [pushState, setPushState] = useState(null);
+  const [tab, setTab] = useState('chats');
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const activeToken = useRef(null);
   const pendingThread = useRef(null);
   const pushRequest = useRef(null);
@@ -33,6 +60,10 @@ export default function App() {
     activeToken.current = null;
     setSession(null);
     openThread(null);
+    openRecord(null);
+    setTab('chats');
+    setSwitcherOpen(false);
+    setMoreOpen(false);
     setNotice(message);
     setPushState(null);
     storageCleanup.current = SecureStore.deleteItemAsync(storageKey).catch(() => {});
@@ -137,19 +168,53 @@ export default function App() {
     setSession(nextSession);
   }
 
+  async function signOut() {
+    const current = activeToken.current;
+    await api('/session', { method: 'DELETE' }).catch(() => {});
+    await clearLocalSession(current, null);
+  }
+
   const goBack = useCallback(() => openThread(null), []);
+  const closeRecord = useCallback(() => openRecord(null), []);
+  const organizations = session?.user?.organizations?.length ? session.user.organizations : [fallbackOrganization];
+  const organization = organizations.find((entry) => entry.inbox) ?? organizations[0];
+  const enablePush = () => activatePush(true);
+  const activeTab = [...tabsFor(organization.key), ...moreFor(organization.key)].includes(tab) ? tab : 'chats';
+  const signedIn = Boolean(session);
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.page}>
-        <StatusBar barStyle="dark-content" />
+      <SafeAreaView style={styles.page} edges={signedIn ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
+        <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
         {booting ? <Loading /> : bootError ? (
-          <View style={styles.header}><ErrorNote error={bootError} retry={restore} /></View>
+          <View style={{ padding: 20 }}><ErrorNote error={bootError} retry={restore} /></View>
         ) : !session ? (
           <SignIn api={anonymousApi} onSignIn={signIn} notice={notice} />
         ) : thread ? (
           <Conversation key={thread} id={thread} api={api} goBack={goBack} />
+        ) : record?.type === 'lead' ? (
+          <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
+        ) : record?.type === 'application' ? (
+          <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
         ) : (
-          <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={() => activatePush(true)} />
+          <View style={{ flex: 1 }}>
+            <View style={{ flex: 1 }}>
+              {activeTab === 'chats' && <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={enablePush} />}
+              {activeTab === 'leads' && <Leads api={api} openRecord={openRecord} />}
+              {activeTab === 'applications' && <Applications api={api} openRecord={openRecord} />}
+              {sections[activeTab]?.upcoming && <Upcoming title={sections[activeTab].title} message={sections[activeTab].upcoming} />}
+              {activeTab === 'account' && (
+                <Account user={session.user} organization={organization} expiresAt={session.expiresAt}
+                  pushState={pushState} enablePush={enablePush} signOut={signOut} />
+              )}
+            </View>
+            <TabBar tab={activeTab} setTab={setTab} organization={organization}
+              openSwitcher={() => setSwitcherOpen(true)} openMore={() => setMoreOpen(true)} />
+            <MoreSheet visible={moreOpen} items={moreFor(organization.key)} activeKey={activeTab}
+              onClose={() => setMoreOpen(false)} onSelect={(key) => { setMoreOpen(false); setTab(key); }} />
+            <OrganizationSheet visible={switcherOpen} organizations={organizations} activeKey={organization.key}
+              onClose={() => setSwitcherOpen(false)}
+              onSelect={() => { setSwitcherOpen(false); setTab('chats'); }} />
+          </View>
         )}
       </SafeAreaView>
     </SafeAreaProvider>

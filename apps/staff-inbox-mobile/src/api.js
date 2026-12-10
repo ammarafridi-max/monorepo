@@ -41,7 +41,7 @@ export function createApi({ origin, token, onExpired, fetchImpl = fetch }) {
 }
 
 export function pagePath(path, { cursor } = {}) {
-  return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path;
+  return cursor ? `${path}${path.includes('?') ? '&' : '?'}cursor=${encodeURIComponent(cursor)}` : path;
 }
 
 export function createReplyRequestId(crypto = globalThis.crypto) {
@@ -55,4 +55,12 @@ export function createReplyRequestId(crypto = globalThis.crypto) {
 export function notificationThread(data) {
   return typeof data?.conversationId === 'string' && /^[a-f\d]{24}$/i.test(data.conversationId)
     ? data.conversationId : null;
+}
+
+export function withQuery(path, params) {
+  const query = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&');
+  return query ? `${path}?${query}` : path;
 }

@@ -48,6 +48,10 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     token = session.token;
     api = createApi({ origin, token, onExpired: (value) => expireEvents.push(value) });
     assert.equal((await api('/session')).user.email, fixtureUser.email);
+    assert.deepEqual((await api('/session')).user.organizations, [
+      { key: 'visawadi', name: 'VisaWadi', role: 'agent', inbox: true },
+      { key: 'mdt', name: 'My Dummy Ticket', role: 'admin', inbox: false },
+    ]);
     const device = { method: 'PUT', body: { token: 'ExpoPushToken[fixture-device]' } };
     const otherSession = await anonymous('/session/login', post(fixtureUser));
     await createApi({ origin, token: otherSession.token })('/device', device);
@@ -74,6 +78,9 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     const page = await api('/conversations/search', post({ search: 'traveller' }));
     assert.equal(page.unreadCount, 1);
     assert.equal(page.items.length, 1);
+    assert.equal((await api('/conversations?unread=1')).items.length, 1);
+    assert.equal((await api('/conversations/search', post({ search: 'traveller', unread: true }))).items.length, 1);
+    await assert.rejects(api('/conversations/search', post({ search: 'traveller', unread: 'yes' })), { status: 400 });
     conversationId = page.items[0].id;
     const pushJob = await PushJob.findOne().lean();
     assert.equal(String(pushJob.conversationId), conversationId);
@@ -88,6 +95,8 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     assert.equal(thread.items[0].text, 'Hello from a fixture');
     await api(`/conversations/${conversationId}/read`, { method: 'PATCH', body: { through: thread.items[0].inboundSequence } });
     assert.equal((await api('/conversations')).unreadCount, 0);
+    assert.equal((await api('/conversations?unread=1')).items.length, 0);
+    assert.equal((await api('/conversations')).items.length, 1);
   });
 
   await t.test('persistence failure rolls back and replay commits once', async (step) => {

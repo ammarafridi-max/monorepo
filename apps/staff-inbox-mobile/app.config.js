@@ -4,7 +4,7 @@ export default {
   version: "1.0.0",
   platforms: ["ios", "android"],
   orientation: "portrait",
-  userInterfaceStyle: "light",
+  userInterfaceStyle: "automatic",
   ios: { bundleIdentifier: "com.visawadi.staffinbox", supportsTablet: false },
   android: {
     package: "com.visawadi.staffinbox",

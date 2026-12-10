@@ -37,6 +37,8 @@ import { sendEmail } from "../utils/email.js";
 import config from "../utils/config.js";
 import { createStaffInbox } from "../inbox/index.js";
 import { createInboxRouter } from "../inbox/router.js";
+import { createInboxOrganizations } from "../inbox/organizations.js";
+import { createRecordsRouter } from "../inbox/records.js";
 
 const router = Router();
 
@@ -51,7 +53,8 @@ const leadConversions = googleAds.forAction(config.googleAds.lead);
 
 
 export const staffInbox = createStaffInbox({
-  db, config: config.staffInbox, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+  db, config: config.staffInbox, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user),
+  organizationsOf: (user) => inboxOrganizationsOf(user), logger,
 });
 
 const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } = createAuthRouter({
@@ -69,10 +72,11 @@ const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } 
   logger,
 });
 
+const inboxOrganizationsOf = createInboxOrganizations({
+  access, current: config.brand.key, names: config.organizationNames,
+});
+
 router.use("/auth", authRouter);
-if (staffInbox) {
-  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter }));
-}
 
 router.use("/admin-users", createAdminUsersRouter({
   AdminUser,
@@ -118,10 +122,10 @@ const openaiWhatsappCapi = createOpenAICapi({
   message: "[openai-capi] WhatsApp conversion key not configured — click-to-chat events disabled",
 });
 
-router.use(
-  "/visa-leads",
-  createVisaLeadRouter({ db, auth, notifications, metaCapi, openaiCapi, googleAds: leadConversions, frontendUrl: config.frontendUrl }),
-);
+const visaLeads = createVisaLeadRouter({
+  db, auth, notifications, metaCapi, openaiCapi, googleAds: leadConversions, frontendUrl: config.frontendUrl,
+});
+router.use("/visa-leads", visaLeads.router);
 
 router.use(
   "/openai-events",
@@ -196,7 +200,7 @@ router.use("/users", usersRouter);
 
 const visaApplicationStorage = storage("visa-applications");
 
-const { router: visaApplicationsRouter, runReminderSweep } = createVisaApplicationsRouter({
+const { router: visaApplicationsRouter, service: visaApplications, runReminderSweep } = createVisaApplicationsRouter({
   db,
   auth,          
   userAuth,      
@@ -208,6 +212,16 @@ const { router: visaApplicationsRouter, runReminderSweep } = createVisaApplicati
   logger,
 });
 router.use("/visa-applications", visaApplicationsRouter);
+
+if (staffInbox) {
+  const records = createRecordsRouter({
+    leads: visaLeads.service,
+    applications: visaApplications,
+    models: { VisaLead: db.model("visa-lead"), Contact: staffInbox.models.Contact, Conversation: staffInbox.models.Conversation },
+    scope: staffInbox.scope,
+  });
+  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter, records }));
+}
 
 if (config.anthropicApiKey) {
   const { router: assistantRouter } = createAssistantRouter({

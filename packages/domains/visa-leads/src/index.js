@@ -12,5 +12,6 @@ export function createVisaLeadRouter({ db, auth, notifications, metaCapi, openai
 
   const service    = createVisaLeadService({ VisaLead, Visa, notifications, metaCapi, openaiCapi, googleAds, frontendUrl });
   const controller = createVisaLeadController({ service });
-  return createVisaLeadRouterFromParts({ controller, auth });
+  const router     = createVisaLeadRouterFromParts({ controller, auth });
+  return { router, service, controller };
 }

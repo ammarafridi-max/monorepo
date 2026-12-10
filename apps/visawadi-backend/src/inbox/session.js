@@ -4,9 +4,9 @@ import { AppError } from '@travel-suite/utils';
 const hash = (token) => createHash('sha256').update(token).digest('hex');
 const staffRoles = ['admin', 'agent'];
 const passwordVersion = (user) => user.passwordChangedAt ?? new Date(0);
-const publicUser = ({ _id, name, email }) => ({ id: _id, name, email });
 
-export function createInboxSessions({ Session, getAdminUser, roleOf, scope, sessionDays }) {
+export function createInboxSessions({ Session, getAdminUser, roleOf, organizationsOf = () => [], scope, sessionDays }) {
+  const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email, organizations: organizationsOf(user) });
   const eligible = (user) => Boolean(user) && staffRoles.includes(roleOf(user));
 
   const issue = async (user) => {

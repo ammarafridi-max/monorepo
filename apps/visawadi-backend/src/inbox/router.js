@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function createInboxRouter({ sessions, service, mobileRouter }) {
+export function createInboxRouter({ sessions, service, mobileRouter, records }) {
   const router = Router();
   const send = (res, data) => res.json({ status: 'success', data });
 
@@ -23,7 +23,7 @@ export function createInboxRouter({ sessions, service, mobileRouter }) {
     await sessions.unregisterDevice(req.inboxSession);
     res.sendStatus(204);
   });
-  router.get('/conversations', async (req, res) => send(res, await service.list({ cursor: req.query.cursor })));
+  router.get('/conversations', async (req, res) => send(res, await service.list({ cursor: req.query.cursor, unread: req.query.unread === '1' })));
   router.post('/conversations/search', async (req, res) => send(res, await service.list(req.body ?? {})));
   router.get('/conversations/:id', async (req, res) => send(res, await service.thread(req.params.id, req.query.cursor)));
   router.patch('/conversations/:id/read', async (req, res) => {
@@ -33,5 +33,6 @@ export function createInboxRouter({ sessions, service, mobileRouter }) {
   router.post('/conversations/:id/replies', async (req, res) => send(res, await service.reply({
     id: req.params.id, text: req.body?.text, clientRequestId: req.body?.clientRequestId, userId: req.inboxUser.id,
   })));
+  if (records) router.use(records);
   return router;
 }

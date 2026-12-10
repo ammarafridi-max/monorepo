@@ -6,11 +6,16 @@ import { createAuthRouter } from '@travel-suite/auth';
 import { createApp } from '@travel-suite/backend-app/app';
 import { createStaffInbox } from '../../src/inbox/index.js';
 import { createInboxRouter } from '../../src/inbox/router.js';
+import { createInboxOrganizations } from '../../src/inbox/organizations.js';
+import { createRecordsRouter } from '../../src/inbox/records.js';
+import { createVisaLeadRouter } from '@travel-suite/visa-leads';
+import { createVisaApplicationsRouter } from '@travel-suite/visa-applications';
+import { createUsersRouter } from '@travel-suite/users';
 
 export const fixtureUser = { email: 'operator@example.test', password: 'local-fixture-only' };
 const quiet = { info() {}, warn() {}, error() {} };
 
-export async function createFixture({ uri, host = '127.0.0.1', port = 0 }) {
+export async function createFixture({ uri, host = '127.0.0.1', port = 0, recordsRouter }) {
   if (!/^mongodb:\/\/(localhost|127\.0\.0\.1):\d+\//.test(uri ?? '')) {
     throw new Error('Use a dedicated local MongoDB replica set for inbox fixtures.');
   }
@@ -32,12 +37,13 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0 }) {
   };
   const inbox = createStaffInbox({
     db, config, logger: quiet, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), whatsapp: graph,
+    organizationsOf: (user) => createInboxOrganizations({ access, current: 'visawadi', names: { visawadi: 'VisaWadi', mdt: 'My Dummy Ticket' } })(user),
     push: {
       async send(token, id) { pushed.push({ token, id }); return { status: 'ok', id: 'mock-ticket' }; },
       async receipt() { return { status: 'ok' }; },
     },
   });
-  const { AdminUser, access, router: authRouter, mobileRouter } = createAuthRouter({
+  const { AdminUser, access, router: authRouter, mobileRouter, middleware: auth } = createAuthRouter({
     db, organization: 'visawadi', jwtSecret: 'fixture-jwt', nodeEnv: 'test', logger: quiet,
     sendEmail: async ({ textContent }) => { code = /code is (\d{6})/.exec(textContent)[1]; },
     issueMobileSession: inbox.sessions.issue,
@@ -56,7 +62,16 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0 }) {
 
   const router = Router();
   router.use('/auth', authRouter);
-  router.use('/staff-inbox', createInboxRouter({ ...inbox, mobileRouter }));
+  const { middleware: userAuth, User } = createUsersRouter({ db, jwtSecret: 'fixture-user-jwt', nodeEnv: 'test' });
+  const visaLeads = createVisaLeadRouter({ db, auth });
+  const visaApplications = createVisaApplicationsRouter({ db, auth, userAuth, User, logger: quiet });
+  const records = recordsRouter?.({ inbox }) ?? createRecordsRouter({
+    leads: visaLeads.service,
+    applications: visaApplications.service,
+    models: { VisaLead: db.model('visa-lead'), Contact: inbox.models.Contact, Conversation: inbox.models.Conversation },
+    scope: inbox.scope,
+  });
+  router.use('/staff-inbox', createInboxRouter({ ...inbox, mobileRouter, records }));
   const app = createApp({
     brandKey: 'visawadi', config: { nodeEnv: 'test', corsOrigins: [] }, router,
     webhooks: [
@@ -89,5 +104,5 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0 }) {
     await db.dropDatabase();
     await db.close();
   };
-  return { inbox, graph, sent, pushed, config, origin, server, AdminUser, code: () => code, envelope, incoming, postWebhook, close };
+  return { inbox, graph, sent, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
 }

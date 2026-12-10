@@ -9,7 +9,7 @@ setInterval(() => {
   for (const [ip, entry] of rateLimitMap.entries()) {
     if (now > entry.resetAt) rateLimitMap.delete(ip);
   }
-}, 10 * 60 * 1000);
+}, 10 * 60 * 1000).unref();
 
 function leadRateLimiter(req, res, next) {
   if (req.body?.website) return next();
