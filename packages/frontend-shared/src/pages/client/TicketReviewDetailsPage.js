@@ -27,6 +27,17 @@ import { formatDate } from '../../utils/dates';
 import { getTicketPriceByValidity } from '../../utils/dummyTicketPricing';
 import PageLoader from '../../components/ui/v1/PageLoader';
 import { ReviewSectionCard, ReviewRow as Row } from '../../components/ui/v1/ReviewCard';
+import { useEditDummyTicketBooking } from '../../hooks/dummy-tickets/useEditDummyTicketBooking';
+import { normalizePricingOptions } from '../../utils/dummyTicketPricing';
+import {
+  BookingDetailsEditor,
+  EditActions,
+  PassengersEditor,
+  bookingDraftFrom,
+  useEditor,
+  validateBookingDraft,
+  validatePassengers,
+} from '../../components/shared/ticket/ReviewEditors';
 
 const SectionCard = (props) => <ReviewSectionCard {...props} iconSize={12} />;
 
@@ -44,6 +55,11 @@ export default function TicketReviewDetailsPage({ onBeginCheckout, enablePayPal 
   const { dummyTicket, isLoadingDummyTicket, isErrorDummyTicket } = useGetDummyTicket(sessionId);
   const [agreed, setAgreed] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('card');
+  const { editDummyTicketBooking, isEditingDummyTicketBooking } = useEditDummyTicketBooking(sessionId);
+  const bookingEditor = useEditor();
+  const passengerEditor = useEditor();
+  const [bookingDraft, setBookingDraft] = useState(null);
+  const [passengerDraft, setPassengerDraft] = useState([]);
 
   const totalQuantity =
     Number(dummyTicket?.quantity?.adults || 0) +
@@ -153,15 +169,63 @@ export default function TicketReviewDetailsPage({ onBeginCheckout, enablePayPal 
 
   const typeLabel = (key) => key.charAt(0).toUpperCase() + key.slice(1);
 
-  return (
-    <div className="max-w-5xl mx-auto py-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-extrabold text-gray-900">Review Your Booking</h1>
-        <p className="text-sm text-gray-500 mt-1.5">
-          Please check all details carefully before proceeding to payment.
-        </p>
-      </div>
+  const passengerLabel = (index) => {
+    const list = dummyTicket.passengers;
+    const nth = list.slice(0, index + 1).filter((p) => p.type === list[index].type).length;
+    return `${typeLabel(list[index].type)} ${nth}`;
+  };
 
+  const validityOptions = normalizePricingOptions(pricing);
+
+  const basePayload = () => ({ ...dummyTicket, currency: currencyCode || dummyTicket.currency });
+
+  function startBookingEdit() {
+    setBookingDraft(bookingDraftFrom(dummyTicket));
+    bookingEditor.setErrors({});
+    bookingEditor.setEditing(true);
+  }
+
+  async function saveBooking(e) {
+    e.preventDefault();
+    const errors = validateBookingDraft(bookingDraft, dummyTicket.departureDate);
+    bookingEditor.setErrors(errors);
+    if (Object.keys(errors).length) return;
+    try {
+      await editDummyTicketBooking({
+        ...basePayload(),
+        email: bookingDraft.email.trim(),
+        phoneNumber: bookingDraft.phoneNumber,
+        ticketValidity: bookingDraft.ticketValidity,
+        ticketDelivery: { immediate: bookingDraft.immediate, deliveryDate: bookingDraft.immediate ? null : bookingDraft.deliveryDate },
+        message: bookingDraft.message,
+      });
+      bookingEditor.setEditing(false);
+    } catch {
+      return;
+    }
+  }
+
+  function startPassengerEdit() {
+    setPassengerDraft(dummyTicket.passengers.map((p) => ({ ...p })));
+    passengerEditor.setErrors({});
+    passengerEditor.setEditing(true);
+  }
+
+  async function savePassengers(e) {
+    e.preventDefault();
+    const errors = validatePassengers(passengerDraft);
+    passengerEditor.setErrors(errors);
+    if (Object.keys(errors).length) return;
+    try {
+      await editDummyTicketBooking({ ...basePayload(), passengers: passengerDraft });
+      passengerEditor.setEditing(false);
+    } catch {
+      return;
+    }
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto py-6">
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
 
         <div className="flex flex-col gap-5">
@@ -182,22 +246,65 @@ export default function TicketReviewDetailsPage({ onBeginCheckout, enablePayPal 
             </div>
           </SectionCard>
 
-          <SectionCard title="Booking Details">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
-              <Row label="Email"          value={dummyTicket?.email} />
-              <Row label="Phone"          value={`${dummyTicket?.phoneNumber?.code || ''}${dummyTicket?.phoneNumber?.digits || ''}`} />
-              <Row label="Ticket Validity" value={dummyTicket?.ticketValidity} />
-              <Row
-                label="Delivery"
-                value={dummyTicket?.ticketDelivery?.immediate ? 'Immediate' : formatDate(dummyTicket?.ticketDelivery?.deliveryDate)}
+          <SectionCard
+            title="Booking Details"
+            action={
+              <EditActions
+                editing={bookingEditor.editing}
+                saving={isEditingDummyTicketBooking}
+                onEdit={startBookingEdit}
+                onCancel={() => bookingEditor.setEditing(false)}
+                formId="review-booking-form"
               />
-              {dummyTicket?.message && <Row label="Message" value={dummyTicket.message} />}
-            </div>
+            }
+          >
+            {bookingEditor.editing && bookingDraft ? (
+              <form id="review-booking-form" onSubmit={saveBooking} noValidate>
+                <BookingDetailsEditor
+                  draft={bookingDraft}
+                  setDraft={setBookingDraft}
+                  errors={bookingEditor.errors}
+                  validityOptions={validityOptions}
+                  departureDate={dummyTicket?.departureDate}
+                />
+              </form>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+                <Row label="Email"          value={dummyTicket?.email} />
+                <Row label="Phone"          value={`${dummyTicket?.phoneNumber?.code || ''}${dummyTicket?.phoneNumber?.digits || ''}`} />
+                <Row label="Ticket Validity" value={dummyTicket?.ticketValidity} />
+                <Row
+                  label="Delivery"
+                  value={dummyTicket?.ticketDelivery?.immediate ? 'Immediate' : formatDate(dummyTicket?.ticketDelivery?.deliveryDate)}
+                />
+                {dummyTicket?.message && <Row label="Message" value={dummyTicket.message} />}
+              </div>
+            )}
           </SectionCard>
 
           {dummyTicket?.passengers?.length > 0 && (
-            <SectionCard title="Passengers">
-              {Object.entries(groupedPassengers).map(([key, list], groupIdx) =>
+            <SectionCard
+              title="Passengers"
+              action={
+                <EditActions
+                  editing={passengerEditor.editing}
+                  saving={isEditingDummyTicketBooking}
+                  onEdit={startPassengerEdit}
+                  onCancel={() => passengerEditor.setEditing(false)}
+                  formId="review-passengers-form"
+                />
+              }
+            >
+              {passengerEditor.editing ? (
+                <form id="review-passengers-form" onSubmit={savePassengers} noValidate>
+                  <PassengersEditor
+                    passengers={passengerDraft}
+                    setPassengers={setPassengerDraft}
+                    errors={passengerEditor.errors}
+                    labelFor={passengerLabel}
+                  />
+                </form>
+              ) : Object.entries(groupedPassengers).map(([key, list], groupIdx) =>
                 list.map((p, i) => {
                   const isFirst = groupIdx === 0 && i === 0;
                   return (

@@ -125,19 +125,24 @@ const pillStyle = (text) => {
 
 function CopyRow({ label, value, highlight }) {
   const [copied, setCopied] = useState(false);
-  const onCopy = useCallback(async () => {
+  const onCopy = useCallback(async (e) => {
+    const doc = e.currentTarget.ownerDocument;
+    const win = doc.defaultView;
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(value);
+      await win.navigator.clipboard.writeText(value);
+      ok = true;
     } catch {
-      const ta = document.createElement('textarea');
+      const ta = doc.createElement('textarea');
       ta.value = value;
-      document.body.appendChild(ta);
+      doc.body.appendChild(ta);
       ta.select();
-      document.execCommand('copy');
+      ok = doc.execCommand('copy');
       ta.remove();
     }
+    if (!ok) return;
     setCopied(true);
-    setTimeout(() => setCopied(false), 1300);
+    win.setTimeout(() => setCopied(false), 1300);
   }, [value]);
 
   return (

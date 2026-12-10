@@ -9,13 +9,15 @@ export function ReviewSectionCard({
   titleClass = 'text-sm font-semibold text-gray-900',
   linkClass = 'text-xs font-medium',
   iconSize,
+  action,
   children,
 }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
       <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
         <h2 className={titleClass}>{title}</h2>
-        {editHref && (
+        {action}
+        {!action && editHref && (
           <Link
             href={editHref}
             className={`inline-flex items-center gap-1 ${linkClass} text-primary-700 hover:text-primary-900 transition-colors`}

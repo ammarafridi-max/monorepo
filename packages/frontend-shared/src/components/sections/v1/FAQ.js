@@ -10,6 +10,7 @@ export default function FAQ({
   faqs,
   faqHref = "/faq",
   faqLinkLabel = "Read all FAQs",
+  limit = 6,
 }) {
   return (
     <PrimarySection id="faq" className="py-section">
@@ -19,7 +20,7 @@ export default function FAQ({
         </SectionTitle>
 
         <div className="rounded-2xl border border-gray-200 overflow-hidden [&>*:last-child]:border-b-0">
-          {faqs?.slice(0, 6).map((faq, i) => (
+          {faqs?.slice(0, limit).map((faq, i) => (
             <FaqAccordion key={i} question={faq.question}>
               {faq.answer}
             </FaqAccordion>

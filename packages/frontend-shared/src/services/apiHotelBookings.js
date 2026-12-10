@@ -78,6 +78,11 @@ export async function getHotelPricingApi(currency) {
   return await apiFetchPublic(`${URL}/pricing${query}`);
 }
 
+export async function getHotelPricingServerApi(currency, { revalidate = 300 } = {}) {
+  const query = currency ? `?currency=${encodeURIComponent(currency)}` : '';
+  return await apiFetchPublic(`${URL}/pricing${query}`, { next: { revalidate } });
+}
+
 export async function suggestHotelCitiesApi(search, { signal } = {}) {
   return await apiFetchPublic(`${URL}/cities?search=${encodeURIComponent(search)}`, { signal });
 }
