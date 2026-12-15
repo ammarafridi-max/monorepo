@@ -8,7 +8,8 @@
         "EXPO_PUBLIC_TRAVL_API_URL": "https://api.travl.ae",
         "EXPO_PUBLIC_VISAWADI_API_URL": "https://api.visawadi.com",
         "EXPO_PUBLIC_EMIRATESLIMO_API_URL": "https://api.emirateslimo.com"
-      }
+      },
+      "channel": "development"
     },
     "pilot-android": {
       "distribution": "internal",
@@ -20,7 +21,8 @@
         "EXPO_PUBLIC_TRAVL_API_URL": "https://api.travl.ae",
         "EXPO_PUBLIC_VISAWADI_API_URL": "https://api.visawadi.com",
         "EXPO_PUBLIC_EMIRATESLIMO_API_URL": "https://api.emirateslimo.com"
-      }
+      },
+      "channel": "pilot"
     },
     "pilot-ios": {
       "distribution": "store",
@@ -29,7 +31,8 @@
         "EXPO_PUBLIC_TRAVL_API_URL": "https://api.travl.ae",
         "EXPO_PUBLIC_VISAWADI_API_URL": "https://api.visawadi.com",
         "EXPO_PUBLIC_EMIRATESLIMO_API_URL": "https://api.emirateslimo.com"
-      }
+      },
+      "channel": "pilot"
     }
   },
   "cli": {

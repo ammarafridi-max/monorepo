@@ -1,13 +1,19 @@
+const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+
 export default {
   name: "Travl Staff",
   slug: "travl-staff",
   version: "1.0.0",
   platforms: ["ios", "android"],
+  runtimeVersion: { policy: "fingerprint" },
+  ...(projectId && { updates: { url: `https://u.expo.dev/${projectId}` } }),
   orientation: "portrait",
   userInterfaceStyle: "automatic",
+  icon: "./assets/app/icon.png",
   ios: { bundleIdentifier: "com.travl.staff", supportsTablet: false },
   android: {
     package: "com.travl.staff",
+    adaptiveIcon: { foregroundImage: "./assets/app/adaptive-foreground.png", backgroundColor: "#FFFFFF" },
     ...(process.env.GOOGLE_SERVICES_JSON && {
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
     }),
@@ -26,7 +32,7 @@ export default {
   ],
   extra: {
     eas: {
-      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
+      projectId,
     },
     androidMaps: Boolean(process.env.GOOGLE_MAPS_ANDROID_API_KEY),
   },
