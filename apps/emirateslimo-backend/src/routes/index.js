@@ -1,8 +1,9 @@
 import { Router } from "express";
+import { createStaffAlerts } from "@travel-suite/backend-app/staff-alerts";
 import { createAssistantRouter, assistantDatasets } from "@travel-suite/assistant";
 import { logger } from "@travel-suite/utils";
 import { createAuthRouter } from "@travel-suite/auth";
-import { createAdminUsersRouter } from "@travel-suite/admin-users";
+import { createAdminUsersRouter, createAdminBadgesRouter } from "@travel-suite/admin-users";
 import { createBlogRouter, createBlogTagRouter } from "@travel-suite/blog";
 import { createBrandStorage } from "@travel-suite/backend-app/storage";
 import {
@@ -67,6 +68,19 @@ const { router: authRouter, middleware: auth, access, AdminUser } = createAuthRo
   logger,
 });
 router.use("/auth", authRouter);
+
+export const staffAlerts = createStaffAlerts({
+  db, identityDb, organization: config.brand.key, title: config.brand.name,
+  getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+});
+
+router.use("/admin-badges", createAdminBadgesRouter({
+  auth,
+  counters: {
+    pendingChauffeurBookings: () =>
+      db.models.booking?.countDocuments({ "payment.status": "paid", status: "pending" }) ?? 0,
+  },
+}));
 
 router.use("/admin-users", createAdminUsersRouter({
   AdminUser,
@@ -169,6 +183,7 @@ export const stripeWebhookHandler = createStripeWebhookHandler({
   handlers: {
     booking: createBookingPaymentHandler({
       ga4,
+      staffAlerts,
       db,
       notifications: bookingNotifications(notifications),
       metaCapi,

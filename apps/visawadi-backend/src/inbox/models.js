@@ -56,15 +56,6 @@ export function createInboxModels(db) {
     unique: true, partialFilterExpression: { pushToken: { $type: 'string' } },
   });
 
-  const pushJob = new mongoose.Schema({
-    ...scope, messageId: objectId, conversationId: objectId, sessionId: objectId,
-    nextAttempt: Date, attempts: { type: Number, default: 0 }, leaseId: String,
-    doneAt: Date, receiptId: String, deliveredToProviderAt: Date, expiresAt: Date,
-  });
-  pushJob.index({ businessNumberId: 1, messageId: 1, sessionId: 1 }, { unique: true });
-  pushJob.index({ businessNumberId: 1, doneAt: 1, nextAttempt: 1 });
-  pushJob.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
   const quickReply = new mongoose.Schema({
     ...scope, title: String, text: String, createdBy: objectId, updatedBy: objectId,
   }, { timestamps: true });
@@ -87,7 +78,6 @@ export function createInboxModels(db) {
     Message: getOrRegisterModel(db, 'wa-inbox-message', message),
     Status: getOrRegisterModel(db, 'wa-inbox-status', status),
     Session: getOrRegisterModel(db, 'wa-inbox-session', session),
-    PushJob: getOrRegisterModel(db, 'wa-inbox-push-job', pushJob),
     QuickReply: getOrRegisterModel(db, 'wa-inbox-quick-reply', quickReply),
     Place: getOrRegisterModel(db, 'wa-inbox-place', place),
     Tag: getOrRegisterModel(db, 'wa-inbox-tag', tag),

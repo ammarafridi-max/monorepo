@@ -14,7 +14,7 @@ export async function registerPush(api, { prompt = false } = {}) {
   if (!projectId) return 'build-required';
   if (Platform.OS === 'android') {
     await notifications.setNotificationChannelAsync('inbox', {
-      name: 'Inbox', importance: notifications.AndroidImportance.HIGH,
+      name: 'Orders and messages', importance: notifications.AndroidImportance.HIGH,
     });
   }
   let permission = await notifications.getPermissionsAsync();

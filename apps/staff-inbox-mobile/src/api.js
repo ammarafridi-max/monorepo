@@ -85,6 +85,15 @@ export function notificationThread(data) {
     ? data.conversationId : null;
 }
 
+export function notificationTarget(data) {
+  const conversationId = notificationThread(data);
+  if (conversationId) return { organization: 'visawadi', type: 'conversation', id: conversationId };
+  const { organization, type, id } = data ?? {};
+  if (typeof organization !== 'string' || !/^[a-z0-9]{2,30}$/.test(organization)) return null;
+  const record = typeof type === 'string' && /^[A-Za-z]{2,30}$/.test(type) && typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+  return record ? { organization, type, id } : { organization, type: null, id: null };
+}
+
 export function withQuery(path, params) {
   const query = Object.entries(params)
     .filter(([, value]) => value !== undefined && value !== null && value !== '')

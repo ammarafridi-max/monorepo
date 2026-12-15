@@ -7,7 +7,7 @@ import config from "./utils/config.js";
 // must stay above the ./app.js import: routes/index.js builds the domain factories at module load
 import "./utils/validateEnv.js";
 import app from "./app.js";
-import { runVisaReminderSweep, staffInbox } from "./routes/index.js";
+import { runVisaReminderSweep, staffAlerts, staffInbox } from "./routes/index.js";
 
 function nextDailyRun(hour, timeZone) {
   const now = new Date();
@@ -57,9 +57,10 @@ startServer({
   connect: async () => {
     await connectDB();
     await staffInbox?.prepare();
+    await staffAlerts.prepare();
   },
   onListening: (server) => {
     scheduleReminderSweep();
-    staffInbox?.worker.start(server);
+    staffAlerts.start(server);
   },
 });

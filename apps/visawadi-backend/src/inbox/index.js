@@ -3,9 +3,8 @@ import { createInboxModels } from './models.js';
 import { createInboxSessions } from './session.js';
 import { createInboxService } from './service.js';
 import { createInboxWebhook } from './webhook.js';
-import { createExpoPushClient, createPushWorker } from './push.js';
 
-export function createStaffInbox({ db, config, getAdminUser, roleOf, organizationsOf, logger, whatsapp, push, storage }) {
+export function createStaffInbox({ db, config, getAdminUser, roleOf, organizationsOf, logger, whatsapp, storage, alerts }) {
   if (!config.enabled) return null;
   if (!/^\d+$/.test(config.phoneNumberId ?? '') || !/^\d+$/.test(config.wabaId ?? '') ||
       !config.accessToken || !config.appSecret || !config.verifyToken ||
@@ -19,12 +18,9 @@ export function createStaffInbox({ db, config, getAdminUser, roleOf, organizatio
     Session: models.Session, getAdminUser, roleOf, organizationsOf, scope, sessionDays: config.sessionDays,
   });
   const service = createInboxService({
-    models, scope, whatsapp: whatsapp ?? createWhatsAppClient({ ...config, timeoutMs: 15_000 }), storage, logger,
+    models, scope, whatsapp: whatsapp ?? createWhatsAppClient({ ...config, timeoutMs: 15_000 }), storage, logger, alerts,
   });
   const webhook = createInboxWebhook({ config, service, logger });
-  const worker = createPushWorker({
-    models, scope, sessions, push: push ?? createExpoPushClient({ accessToken: config.expoAccessToken }), logger,
-  });
 
   async function prepare() {
     const hello = await db.db.admin().command({ hello: 1 });
@@ -35,5 +31,5 @@ export function createStaffInbox({ db, config, getAdminUser, roleOf, organizatio
     }));
   }
 
-  return { models, scope, sessions, service, webhook, worker, prepare };
+  return { models, scope, sessions, service, webhook, prepare };
 }

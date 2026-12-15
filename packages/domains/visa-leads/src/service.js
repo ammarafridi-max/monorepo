@@ -29,7 +29,7 @@ function isValidPhone(phone) {
   }
 }
 
-export function createVisaLeadService({ VisaLead, Visa, notifications, metaCapi, openaiCapi, googleAds, frontendUrl }) {
+export function createVisaLeadService({ VisaLead, Visa, notifications, metaCapi, openaiCapi, googleAds, frontendUrl, staffAlerts = null }) {
 
   const submitLead = async ({
     firstName, lastName, nationality, email, phone,
@@ -76,6 +76,12 @@ export function createVisaLeadService({ VisaLead, Visa, notifications, metaCapi,
       ipAddress,
       userAgent,
       attribution: sanitizeAttribution(attribution),
+    });
+
+    await staffAlerts?.notify({
+      key: `visa-lead:${lead._id}`,
+      body: `New lead from ${[lead.firstName, lead.lastName].filter(Boolean).join(' ')}`,
+      data: { type: 'lead', id: String(lead._id) },
     });
 
     if (notifications?.sendVisaLeadToAdmin) {

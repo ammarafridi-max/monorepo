@@ -13,7 +13,8 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
   const fixture = await createFixture({ uri });
   t.after(fixture.close);
   const { inbox, origin, envelope, incoming, postWebhook, config } = fixture;
-  const { Message, Conversation, Session, PushJob } = inbox.models;
+  const { Message, Conversation, Session } = inbox.models;
+  const { Alert, Device } = fixture.alerts;
   const anonymous = createApi({ origin });
   const expireEvents = [];
   let api;
@@ -57,6 +58,12 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     await createApi({ origin, token: otherSession.token })('/device', device);
     await api('/device', device);
     assert.equal(await Session.countDocuments({ pushToken: 'ExpoPushToken[fixture-device]' }), 1);
+    const later = new Date(Date.now() + 86_400_000);
+    const [operator, outsider] = await Promise.all(['operator@example.test', 'other@example.test'].map((email) => fixture.AdminUser.findOne({ email })));
+    await Device.create([
+      { token: 'ExpoPushToken[fixture-device]', userId: operator._id, sessionId: operator._id, expiresAt: later },
+      { token: 'ExpoPushToken[fixture-outsider]', userId: outsider._id, sessionId: outsider._id, expiresAt: later },
+    ]);
   });
 
   await t.test('signed replay, scope filtering, push deduplication and read marker', async () => {
@@ -73,7 +80,7 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     assert.deepEqual(replay.map(({ status }) => status), [200, 200, 200, 200]);
     assert.equal((await postWebhook(payload)).status, 200);
     assert.equal(await Message.countDocuments(), 1);
-    assert.equal(await PushJob.countDocuments(), 1);
+    assert.equal(await Alert.countDocuments(), 1);
 
     const page = await api('/conversations/search', post({ search: 'traveller' }));
     assert.equal(page.unreadCount, 1);
@@ -82,11 +89,13 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     assert.equal((await api('/conversations/search', post({ search: 'traveller', unread: true }))).items.length, 1);
     await assert.rejects(api('/conversations/search', post({ search: 'traveller', unread: 'yes' })), { status: 400 });
     conversationId = page.items[0].id;
-    const pushJob = await PushJob.findOne().lean();
-    assert.equal(String(pushJob.conversationId), conversationId);
-    assert.equal(await inbox.worker.runOnce(), true);
-    assert.equal(await inbox.worker.runOnce(), false);
-    assert.equal(notificationThread({ conversationId: fixture.pushed[0].id }), conversationId);
+    assert.equal(await fixture.alerts.runOnce(), true);
+    assert.equal(await fixture.alerts.runOnce(), false);
+    assert.deepEqual(fixture.pushed, [{
+      token: 'ExpoPushToken[fixture-device]', title: 'VisaWadi', body: 'New message from Fixture Traveller',
+      data: { type: 'conversation', id: conversationId, conversationId, organization: 'visawadi' },
+    }]);
+    assert.equal(notificationThread(fixture.pushed[0].data), conversationId);
     assert.equal((await api('/conversations/search', post({ search: '+1 (555)' }))).items[0].id, conversationId);
 
     const foreign = await Conversation.create({ businessNumberId: '999' });
@@ -101,7 +110,7 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
 
   await t.test('persistence failure rolls back and replay commits once', async (step) => {
     const payload = envelope(incoming('wamid.fixture-media', Number(readTimestamp()) - 60, 'image'));
-    const insert = step.mock.method(PushJob, 'insertMany', async () => { throw new Error('fixture write failure'); });
+    const insert = step.mock.method(Alert, 'updateOne', async () => { throw new Error('fixture write failure'); });
     assert.equal((await postWebhook(payload)).status, 503);
     assert.equal(await Message.countDocuments(), 1);
     assert.equal((await api('/conversations')).unreadCount, 0);
@@ -111,7 +120,7 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     const list = await api('/conversations');
     assert.equal(list.unreadCount, 1);
     assert.equal(list.items[0].preview, 'Hello from a fixture');
-    assert.equal(await PushJob.countDocuments(), 2);
+    assert.equal(await Alert.countDocuments(), 2);
     const thread = await api(`/conversations/${conversationId}`);
     assert.deepEqual(thread.items.map(({ type, text }) => [type, text]), [['text', 'Hello from a fixture'], ['image', null]]);
   });
@@ -175,7 +184,8 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
 
     await api('/session', { method: 'DELETE' });
     assert.equal(await Session.countDocuments({ pushToken: 'ExpoPushToken[fixture-device]' }), 0);
-    assert.equal(await inbox.worker.runOnce(), true);
+    await Device.deleteMany({ userId: (await fixture.AdminUser.findOne({ email: fixtureUser.email }))._id });
+    assert.equal(await fixture.alerts.runOnce(), true);
     assert.equal(fixture.pushed.length, 1);
     await assert.rejects(api('/session'), { status: 401 });
     assert.deepEqual(expireEvents, [token]);

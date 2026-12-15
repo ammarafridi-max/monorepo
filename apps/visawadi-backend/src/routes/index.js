@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { createAssistantRouter, assistantDatasets } from "@travel-suite/assistant";
 import { createAuthRouter } from "@travel-suite/auth";
-import { createAdminUsersRouter } from "@travel-suite/admin-users";
+import { createAdminUsersRouter, createAdminBadgesRouter } from "@travel-suite/admin-users";
 import { createBlogRouter, createBlogTagRouter } from "@travel-suite/blog";
 import { createVisaRouter } from "@travel-suite/visa";
 import { createVisaLeadRouter } from "@travel-suite/visa-leads";
@@ -35,6 +35,7 @@ import { logger } from "@travel-suite/utils";
 import { db, identityDb } from "../utils/db.js";
 import { sendEmail } from "../utils/email.js";
 import config from "../utils/config.js";
+import { createStaffAlerts } from "@travel-suite/backend-app/staff-alerts";
 import { createStaffInbox } from "../inbox/index.js";
 import { createInboxRouter } from "../inbox/router.js";
 import { createInboxOrganizations } from "../inbox/organizations.js";
@@ -52,9 +53,14 @@ const googleAds = createGoogleAdsConversions({
 const leadConversions = googleAds.forAction(config.googleAds.lead);
 
 
+export const staffAlerts = createStaffAlerts({
+  db, identityDb, organization: config.brand.key, title: config.brand.name,
+  getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+});
+
 export const staffInbox = createStaffInbox({
   db, config: config.staffInbox, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user),
-  organizationsOf: (user) => inboxOrganizationsOf(user), logger, storage: storage("whatsapp-inbox"),
+  organizationsOf: (user) => inboxOrganizationsOf(user), logger, storage: storage("whatsapp-inbox"), alerts: staffAlerts,
 });
 
 const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } = createAuthRouter({
@@ -78,6 +84,11 @@ const inboxOrganizationsOf = createInboxOrganizations({
 });
 
 router.use("/auth", authRouter);
+
+router.use("/admin-badges", createAdminBadgesRouter({
+  auth,
+  counters: staffInbox ? { unreadChats: () => staffInbox.service.pendingChats() } : {},
+}));
 
 router.use("/admin-users", createAdminUsersRouter({
   AdminUser,
@@ -124,7 +135,7 @@ const openaiWhatsappCapi = createOpenAICapi({
 });
 
 const visaLeads = createVisaLeadRouter({
-  db, auth, notifications, metaCapi, openaiCapi, googleAds: leadConversions, frontendUrl: config.frontendUrl,
+  db, auth, notifications, metaCapi, openaiCapi, googleAds: leadConversions, frontendUrl: config.frontendUrl, staffAlerts,
 });
 router.use("/visa-leads", visaLeads.router);
 

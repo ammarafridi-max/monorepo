@@ -61,8 +61,8 @@ function messageInfo(message, quoted = null) {
   };
 }
 
-export function createInboxService({ models, scope, whatsapp, storage, logger }) {
-  const { Contact, Conversation, Message, Status, Session, PushJob, Place, Tag } = models;
+export function createInboxService({ models, scope, whatsapp, storage, logger, alerts }) {
+  const { Contact, Conversation, Message, Status, Place, Tag } = models;
 
   async function tagsFor(contacts) {
     const ids = [...new Set(contacts.flatMap((contact) => (contact?.tagIds ?? []).map(String)))];
@@ -97,14 +97,11 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
             ...(contextWamid && { contextWamid }), ...(media && { media }), ...(location && { location }),
           }], { session });
           await updatePreview(conversation._id, message._id, sentAt, previewLabel({ type, text, location, media }), session);
-          const devices = await Session.find({ ...scope, pushToken: { $type: 'string' }, expiresAt: { $gt: new Date() } })
-            .select('_id').session(session).lean();
-          if (devices.length) {
-            await PushJob.insertMany(devices.map(({ _id }) => ({
-              ...scope, messageId: message._id, conversationId: conversation._id, sessionId: _id,
-              nextAttempt: new Date(), expiresAt: new Date(Date.now() + 2 * windowMs), doneAt: null,
-            })), { session });
-          }
+          await alerts?.enqueue({
+            key: `wa-message:${message._id}`,
+            body: `New message from ${contact.savedName || contact.name || (contact.phone ? `+${contact.phone}` : 'a customer')}`,
+            data: { type: 'conversation', id: String(conversation._id), conversationId: String(conversation._id) },
+          }, { session });
         }, { writeConcern: { w: 'majority' } });
       } catch (err) {
         if (err.code !== 11000 || attempt === 2) throw err;
@@ -495,8 +492,10 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
     };
   }
 
+  const pendingChats = () => Conversation.countDocuments({ ...scope, $expr: { $gt: ['$inboundCount', '$readThrough'] } });
+
   return {
-    recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags,
+    pendingChats, recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags,
     sendAttachment, sendPlace, mediaLink, storeInboundMediaLater,
   };
 }

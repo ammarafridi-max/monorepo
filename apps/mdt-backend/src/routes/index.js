@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createStaffAlerts } from "@travel-suite/backend-app/staff-alerts";
 import { createAssistantRouter, assistantDatasets } from "@travel-suite/assistant";
 import { createAuthRouter } from "@travel-suite/auth";
 import { createAdminUsersRouter, createAdminBadgesRouter } from "@travel-suite/admin-users";
@@ -81,6 +82,7 @@ const {
   db,
   identityDb,
   organization: config.brand.key,
+  staffTokens: config.staffTokens,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -92,6 +94,11 @@ const {
 });
 
 router.use("/auth", authRouter);
+
+export const staffAlerts = createStaffAlerts({
+  db, identityDb, organization: config.brand.key, title: config.brand.name,
+  getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+});
 
 router.use("/admin-users", createAdminUsersRouter({
   AdminUser,
@@ -165,6 +172,7 @@ const {
   metaCapi,
   openaiCapi,
   googleAds: ticketsConversions,
+  staffAlerts,
 });
 router.use("/tickets", ticketsRouter);
 router.use("/pricing", pricingRouter);

@@ -17,7 +17,8 @@
     "./notifications": "./src/notifications.js",
     "./insurance-emails": "./src/insurance-emails.js",
     "./tracking": "./src/tracking.js",
-    "./payment-link": "./src/payment-link.js"
+    "./payment-link": "./src/payment-link.js",
+    "./staff-alerts": "./src/staff-alerts.js"
   },
   "scripts": {},
   "dependencies": {

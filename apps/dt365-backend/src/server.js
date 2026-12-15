@@ -5,5 +5,15 @@ import config from "./utils/config.js";
 // must stay above the ./app.js import: routes/index.js builds the domain factories at module load
 import "./utils/validateEnv.js";
 import app from "./app.js";
+import { staffAlerts } from "./routes/index.js";
 
-startServer({ app, config, name: "dt365-backend", connect: connectDB });
+startServer({
+  app,
+  config,
+  name: "dt365-backend",
+  connect: async () => {
+    await connectDB();
+    await staffAlerts.prepare();
+  },
+  onListening: (server) => staffAlerts.start(server),
+});

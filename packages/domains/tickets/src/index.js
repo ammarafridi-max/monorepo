@@ -13,7 +13,7 @@ import { getOrRegisterModel } from '@travel-suite/utils/model';
 import { logger } from '@travel-suite/utils';
 
 
-export function createTicketsRouter({ db, auth, stripe, paypal, notifications, frontendUrl, AffiliateModel, brevo, reviewListId, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, audienceRecipient = null, brandName = 'Dummy ticket', airlineRules = null, fulfillmentEnvironment = null, defaultPriceBook }) {
+export function createTicketsRouter({ db, auth, stripe, paypal, notifications, frontendUrl, AffiliateModel, brevo, reviewListId, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, audienceRecipient = null, brandName = 'Dummy ticket', airlineRules = null, fulfillmentEnvironment = null, defaultPriceBook, staffAlerts = null }) {
   if (!AffiliateModel) {
     throw new Error('createTicketsRouter requires AffiliateModel: pass the Affiliate model registered from @travel-suite/affiliates');
   }
@@ -28,7 +28,7 @@ export function createTicketsRouter({ db, auth, stripe, paypal, notifications, f
 
   const paidOrderBus = createPaidOrderBus();
 
-  const service = createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, airlineRules, fulfillmentEnvironment });
+  const service = createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, airlineRules, fulfillmentEnvironment, staffAlerts });
   const audienceService = createAudienceService({
     Ticket,
     Currency,

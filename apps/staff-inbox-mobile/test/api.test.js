@@ -54,3 +54,15 @@ test('organization requests reuse a pass and fetch a fresh one when it is reject
   assert.equal(seen[0][0], 'https://fixture.example.test/api/insurance?page=1');
   assert.deepEqual(passes, ['travl', 'travl']);
 });
+
+test('notification taps resolve to an organization and record, ignoring anything malformed', async () => {
+  const { notificationTarget } = await import('../src/api.js');
+  const conversationId = '0123456789abcdef01234567';
+  assert.deepEqual(notificationTarget({ conversationId, organization: 'visawadi', type: 'conversation', id: conversationId }),
+    { organization: 'visawadi', type: 'conversation', id: conversationId });
+  assert.deepEqual(notificationTarget({ organization: 'emirateslimo', type: 'limoOrder', id: conversationId }),
+    { organization: 'emirateslimo', type: 'limoOrder', id: conversationId });
+  assert.deepEqual(notificationTarget({ organization: 'mdt', type: 'ticket', id: '../x' }), { organization: 'mdt', type: null, id: null });
+  assert.equal(notificationTarget({ organization: 'Bad Org' }), null);
+  assert.equal(notificationTarget(null), null);
+});

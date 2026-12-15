@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, StatusBar, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
-import { createApi, createOrganizationApi, notificationThread } from './api.js';
+import { createApi, createOrganizationApi, notificationTarget } from './api.js';
 import { notificationsModule, registerPush } from './push.js';
 import Inbox from './Inbox.js';
 import Conversation from './Conversation.js';
@@ -41,6 +41,7 @@ const secure = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY 
 const anonymousApi = createApi({ origin: hubOrigin, prefix: '/api/staff-app' });
 const inboxOrigin = originOf(inboxOrganization);
 const expiredNotice = 'Your session expired. Sign in again.';
+const openableRecords = { visawadi: ['lead'], travl: ['ticket'], emirateslimo: ['limoOrder'] };
 
 export default function App() {
   return (
@@ -69,7 +70,7 @@ function StaffApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuSheet, setMenuSheet] = useState(null);
   const activeToken = useRef(null);
-  const pendingThread = useRef(null);
+  const pendingTarget = useRef(null);
   const pushRequest = useRef(null);
   const storageCleanup = useRef(null);
 
@@ -160,17 +161,17 @@ function StaffApp() {
   }, [token, hasInbox, inboxToken, hubApi, inboxAttempt]);
 
   const activatePush = useCallback(async (prompt) => {
-    if (!inboxToken || pushRequest.current === inboxToken) return;
-    pushRequest.current = inboxToken;
+    if (!token || pushRequest.current === token) return;
+    pushRequest.current = token;
     try {
-      const state = await registerPush(api, { prompt });
-      if (inboxToken) setPushState(state);
+      const state = await registerPush(hubApi, { prompt });
+      if (activeToken.current === token) setPushState(state);
     } catch {
       setPushState('error');
     } finally {
-      if (pushRequest.current === inboxToken) pushRequest.current = null;
+      if (pushRequest.current === token) pushRequest.current = null;
     }
-  }, [api, inboxToken]);
+  }, [hubApi, token]);
 
   const openInboxThread = useCallback((id) => {
     setOrganizationKey(inboxOrganization);
@@ -178,11 +179,24 @@ function StaffApp() {
     openThread(id);
   }, []);
 
+  const openTarget = useCallback((target) => {
+    if (target.type === 'conversation') {
+      openInboxThread(target.id);
+      return;
+    }
+    setOrganizationKey(target.organization);
+    setTab(null);
+    openThread(null);
+    const openable = kindOf(target.organization) && openableRecords[target.organization]?.includes(target.type);
+    openRecord(openable ? { type: target.type, id: target.id } : null);
+    void SecureStore.setItemAsync(organizationStoreKey, target.organization).catch(() => {});
+  }, [openInboxThread]);
+
   useEffect(() => {
-    if (!inboxToken) return undefined;
-    if (pendingThread.current) {
-      openInboxThread(pendingThread.current);
-      pendingThread.current = null;
+    if (!token) return undefined;
+    if (pendingTarget.current) {
+      openTarget(pendingTarget.current);
+      pendingTarget.current = null;
     }
     void activatePush(false);
     const listener = AppState.addEventListener('change', (state) => { if (state === 'active') void activatePush(false); });
@@ -192,7 +206,7 @@ function StaffApp() {
       if (active && notifications) tokenListener = notifications.addPushTokenListener(() => { void activatePush(false); });
     }).catch(() => {});
     return () => { active = false; listener.remove(); tokenListener?.remove(); };
-  }, [inboxToken, activatePush, openInboxThread]);
+  }, [token, activatePush, openTarget]);
 
   useEffect(() => {
     let active = true;
@@ -203,17 +217,17 @@ function StaffApp() {
         handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
       });
       const receive = (response) => {
-        const id = notificationThread(response?.notification.request.content.data);
-        if (!id) return;
-        if (activeToken.current) openInboxThread(id);
-        else pendingThread.current = id;
+        const target = notificationTarget(response?.notification.request.content.data);
+        if (!target) return;
+        if (activeToken.current) openTarget(target);
+        else pendingTarget.current = target;
         notifications.clearLastNotificationResponse();
       };
       listener = notifications.addNotificationResponseReceivedListener(receive);
       receive(notifications.getLastNotificationResponse());
     }).catch(() => {});
     return () => { active = false; listener?.remove(); };
-  }, [openInboxThread]);
+  }, [openTarget]);
 
   async function signIn(nextSession) {
     await storageCleanup.current;
@@ -252,7 +266,7 @@ function StaffApp() {
   const inboxPending = kind === 'inbox' && !inboxToken;
   const account = activeTab === 'account' && (
     <Account user={session.user} organization={organization} expiresAt={session.expiresAt}
-      pushState={hasInbox ? pushState : null} enablePush={enablePush} signOut={signOut} />
+      pushState={pushState} enablePush={enablePush} signOut={signOut} />
   );
 
   let screen = null;
@@ -326,7 +340,7 @@ function StaffApp() {
                 <Places visible={menuSheet === 'places'} api={api} onClose={closeMenuSheet} />
               </>
             )}
-            <OrganizationSheet visible={switcherOpen} organizations={organizations} activeKey={organization?.key}
+            <OrganizationSheet visible={switcherOpen} organizations={organizations} activeKey={organization?.key} hubApi={hubApi}
               onClose={() => setSwitcherOpen(false)} onSelect={chooseOrganization} />
           </View>
         )}

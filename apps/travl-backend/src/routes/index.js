@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createStaffAlerts } from "@travel-suite/backend-app/staff-alerts";
 import { createAssistantRouter, assistantDatasets } from "@travel-suite/assistant";
 import rateLimit from "express-rate-limit";
 import { createAuthRouter, createStaffTokenSigner } from "@travel-suite/auth";
@@ -99,6 +100,12 @@ const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } 
 });
 
 router.use("/auth", authRouter);
+
+export const staffAlerts = createStaffAlerts({
+  db, organization: config.brand.key, title: config.brand.name,
+  getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+});
+
 if (staffApp) router.use("/staff-app", staffApp.router({ mobileRouter }));
 
 router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth, access, organizations: config.staffOrganizations }));
@@ -202,6 +209,7 @@ const {
   sendEmail,
   metaCapi,
   googleAds: ticketsConversions,
+  staffAlerts,
 });
 router.use("/tickets", ticketsRouter);
 router.use("/pricing", pricingRouter);

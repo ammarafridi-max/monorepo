@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createStaffAlerts } from "@travel-suite/backend-app/staff-alerts";
 import { createAuthRouter } from "@travel-suite/auth";
 import { createAdminUsersRouter, createAdminBadgesRouter } from "@travel-suite/admin-users";
 import {
@@ -93,6 +94,7 @@ const {
   db,
   identityDb,
   organization: config.brand.key,
+  staffTokens: config.staffTokens,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -104,6 +106,11 @@ const {
 });
 
 router.use("/auth", authRouter);
+
+export const staffAlerts = createStaffAlerts({
+  db, identityDb, organization: config.brand.key, title: config.brand.name,
+  getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
+});
 
 router.use("/admin/fulfillment", createFulfillmentAdminRouter({
   db,
@@ -205,6 +212,7 @@ const {
   metaCapi,
   openaiCapi,
   googleAds: ticketsConversions,
+  staffAlerts,
   audienceRecipient: config.audienceExportEmail,
   brandName: config.brand.name,
 });
@@ -218,6 +226,8 @@ router.use(
     counters: {
       pendingDummyTickets: () =>
         TicketModel.countDocuments({ paymentStatus: "PAID", orderStatus: "PENDING" }),
+      pendingHotelBookings: () =>
+        db.models["hotel-booking"]?.countDocuments({ paymentStatus: "PAID", orderStatus: "PENDING" }) ?? 0,
       unreadChats: () =>
         db.models.conversation
           ? db.models.conversation.countDocuments({ status: "OPEN", unreadCount: { $gt: 0 } })
@@ -248,6 +258,7 @@ const {
   CurrencyModel,
   reservationStorage,
   sendEmail,
+  staffAlerts,
 });
 router.use("/hotel-bookings", hotelBookingsRouter);
 router.use("/hotel-booking-pricing", hotelPricingRouter);

@@ -8,7 +8,7 @@ import { deliverPaymentConfirmations } from './confirmation-delivery.js';
 import { getOrRegisterModel } from '@travel-suite/utils/model';
 
 
-export function createBookingPaymentHandler({ db, notifications, metaCapi, googleAds, ga4, frontendUrl }) {
+export function createBookingPaymentHandler({ db, notifications, metaCapi, googleAds, ga4, frontendUrl, staffAlerts = null }) {
   const Booking = getOrRegisterModel(db, 'booking', BookingSchema);
 
   const reportPurchaseToMeta = async (booking) => {
@@ -91,6 +91,13 @@ export function createBookingPaymentHandler({ db, notifications, metaCapi, googl
       },
       logger,
       label: 'limo-bookings',
+    });
+
+    const { firstName, lastName, email } = booking.bookingDetails || {};
+    await staffAlerts?.notify({
+      key: `limo-booking:${booking._id}`,
+      body: `New booking from ${[firstName, lastName].filter(Boolean).join(' ') || email || 'a customer'}`,
+      data: { type: 'limoOrder', id: String(booking._id) },
     });
 
     await deliverPaymentConfirmations({ Booking, booking, notifications });

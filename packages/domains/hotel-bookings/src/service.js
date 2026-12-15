@@ -63,6 +63,7 @@ export function createHotelBookingService({
   reservationStorage,
   sendEmail,
   ga4,
+  staffAlerts = null,
   maxHotelsReturned = 20,
 }) {
   const searchHotels = async ({ cityName, countryCode, checkIn, checkOut, occupancy, currency }) => {
@@ -244,6 +245,10 @@ export function createHotelBookingService({
       },
       logger,
       label: 'hotel-bookings',
+    });
+
+    await staffAlerts?.notify({
+      key: `hotel-booking:${sessionId}`, body: 'New hotel reservation order', data: { type: 'hotelBooking', id: sessionId },
     });
 
     await notifyAdminOfPayment(reservation);

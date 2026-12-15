@@ -37,7 +37,6 @@ export default createBackendConfig({
       accessToken: process.env.STAFF_INBOX_WHATSAPP_ACCESS_TOKEN,
       appSecret: process.env.STAFF_INBOX_WHATSAPP_APP_SECRET,
       verifyToken: process.env.STAFF_INBOX_WHATSAPP_VERIFY_TOKEN,
-      expoAccessToken: process.env.STAFF_INBOX_EXPO_ACCESS_TOKEN,
       sessionDays: parseNumber(process.env.STAFF_INBOX_SESSION_DAYS, 7),
     },
 

@@ -60,3 +60,17 @@ export function activityText({ action, from, to }) {
   if (action === 'status_changed') return `Status changed from ${humanize(from)} to ${humanize(to)}`;
   return humanize(action);
 }
+
+const pendingLabels = [
+  ['pendingDummyTickets', 'ticket'],
+  ['pendingHotelBookings', 'hotel'],
+  ['pendingChauffeurBookings', 'chauffeur booking'],
+  ['unreadChats', 'chat'],
+];
+
+export function pendingText(counts) {
+  return pendingLabels
+    .filter(([key]) => Number(counts?.[key]) > 0)
+    .map(([key, label]) => `${counts[key]} ${label}${Number(counts[key]) === 1 ? '' : 's'} pending`)
+    .join(' • ');
+}

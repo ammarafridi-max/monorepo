@@ -66,7 +66,7 @@ async function createHub() {
     await db.dropDatabase();
     await db.close();
   };
-  return { call, close, publicKey, code: () => code };
+  return { call, close, publicKey, code: () => code, devices: staffApp.devices };
 }
 
 test('staff sign in once at the hub and get a pass for each of their organizations', fixtureOption, async (t) => {
@@ -94,7 +94,20 @@ test('staff sign in once at the hub and get a pass for each of their organizatio
   assert.equal((await call('/auth/me', { token: pass.data.token })).status, 401);
   assert.equal((await call('/auth/me', { token })).status, 401);
 
+  const phone = 'ExpoPushToken[fixture-phone]';
+  assert.equal((await call('/staff-app/device', { method: 'PUT', body: { token: 'not-a-token' }, token })).status, 400);
+  assert.equal((await call('/staff-app/device', { method: 'PUT', body: { token: phone } })).status, 401);
+  assert.equal((await call('/staff-app/device', { method: 'PUT', body: { token: phone }, token })).status, 204);
+  assert.equal((await call('/staff-app/device', { method: 'PUT', body: { token: phone }, token })).status, 204);
+  const registered = await hub.devices.Device.find({ token: phone }).lean();
+  assert.equal(registered.length, 1);
+  assert.equal(String(registered[0].userId), String(session.data.user.id));
+  assert.equal((await call('/staff-app/device', { method: 'DELETE', token })).status, 204);
+  assert.equal(await hub.devices.Device.countDocuments(), 0);
+  await call('/staff-app/device', { method: 'PUT', body: { token: phone }, token });
+
   assert.equal((await call('/staff-app/session', { method: 'DELETE', token })).status, 204);
+  assert.equal(await hub.devices.Device.countDocuments(), 0);
   assert.equal((await call('/staff-app/session', { token })).status, 401);
 });
 

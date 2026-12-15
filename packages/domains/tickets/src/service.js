@@ -357,7 +357,7 @@ function buildTicketFilter(query = {}) {
 const countWhen = (condition) => ({ $sum: { $cond: [condition, 1, 0] } });
 const IS_PAID = { $eq: ['$paymentStatus', 'PAID'] };
 
-export function createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, airlineRules = null, fulfillmentEnvironment = null }) {
+export function createTicketService({ Ticket, Affiliate, pricingService, currencyService, stripe, paypal, notifications, frontendUrl, brevo, reviewListId, paidOrderBus, reservationStorage, sendEmail, metaCapi, openaiCapi, googleAds, ga4, airlineRules = null, fulfillmentEnvironment = null, staffAlerts = null }) {
   // getUnitPrice already prices in the requested currency, so nothing here converts a second time.
   const resolveTicketAmount = async ({ validity, passengers, targetCode }) => {
     const { currency: currencyCode, unitPrice } = await pricingService.getUnitPrice(
@@ -1050,6 +1050,8 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
   });
 
   const announcePaidTicket = async (ticket) => {
+    await staffAlerts?.notify({ key: `ticket:${ticket.sessionId}`, body: 'New dummy ticket order', data: { type: 'ticket', id: ticket.sessionId } });
+
     await notifications.sendTicketPaymentToAdmin({
       createdAt: ticket.createdAt,
       type: ticket.type,
