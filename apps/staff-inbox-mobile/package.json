@@ -7,7 +7,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "test": "node --test test/*.test.js",
-    "update:pilot": "EXPO_PUBLIC_EAS_PROJECT_ID=debe455d-dd0d-47f1-b4d8-4f6305974096 EXPO_PUBLIC_TRAVL_API_URL=https://api.travl.ae EXPO_PUBLIC_VISAWADI_API_URL=https://api.visawadi.com EXPO_PUBLIC_EMIRATESLIMO_API_URL=https://api.emirateslimo.com EXPO_PUBLIC_DT365_API_URL=https://api.dummyticket365.com eas update --channel pilot --environment preview"
+    "update:pilot": "EXPO_PUBLIC_EAS_PROJECT_ID=debe455d-dd0d-47f1-b4d8-4f6305974096 EXPO_PUBLIC_TRAVL_API_URL=https://api.travl.ae EXPO_PUBLIC_VISAWADI_API_URL=https://api.visawadi.com EXPO_PUBLIC_EMIRATESLIMO_API_URL=https://api.emirateslimo.com eas update --channel pilot --environment preview"
   },
   "dependencies": {
     "expo": "~58.1.2",
