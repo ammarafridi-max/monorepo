@@ -18,7 +18,7 @@ const statuses = {
   'in-progress': ['In progress', 'teal'], completed: ['Completed', 'success'], cancelled: ['Cancelled', 'danger'],
 };
 const payments = {
-  paid: ['Paid', 'success'], unpaid: ['Unpaid', 'muted'], pending: ['Pending', 'amber'], failed: ['Failed', 'danger'], refunded: ['Refunded', 'muted'],
+  paid: ['Paid', 'success'], unpaid: ['Unpaid', 'muted'], pending: ['Payment pending', 'amber'], failed: ['Failed', 'danger'], refunded: ['Refunded', 'muted'],
 };
 const label = (map, value) => map[value]?.[0] ?? value ?? '';
 
@@ -67,6 +67,7 @@ function OrderRow({ item, onPress }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const [text, tone] = statuses[item.status] ?? [item.status, 'muted'];
+  const [paid, paidTone] = payments[item.payment?.status] ?? [item.payment?.status, 'muted'];
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
@@ -80,6 +81,7 @@ function OrderRow({ item, onPress }) {
             {[item.bookingRef, [item.pickupDate, item.pickupTime].filter(Boolean).join(' '), item.vehicle?.brand && vehicleName(item.vehicle)]
               .filter(Boolean).join(' · ')}
           </Text>
+          {paid ? <Pill label={paid} tone={paidTone} /> : null}
           <Pill label={text} tone={tone} />
         </View>
       </View>

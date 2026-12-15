@@ -61,7 +61,8 @@ function TicketRow({ item, onPress }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const name = leadName(item);
-  const status = statusOf(item.paymentStatus === 'PAID' ? item.orderStatus : item.paymentStatus);
+  const payment = statusOf(item.paymentStatus);
+  const order = item.orderStatus && statusOf(item.orderStatus);
   const others = item.passengers?.length > 1 ? `+${item.passengers.length - 1}` : null;
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
@@ -73,7 +74,8 @@ function TicketRow({ item, onPress }) {
         </View>
         <View style={local.bottom}>
           <Text numberOfLines={1} style={local.detail}>{[route(item), item.type, delivery(item)].filter(Boolean).join(' · ')}</Text>
-          <Pill label={status.label} tone={status.tone} />
+          <Pill label={payment.label} tone={payment.tone} />
+          {order && <Pill label={order.label} tone={order.tone} />}
         </View>
       </View>
     </Pressable>
