@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Dimensions, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Dimensions, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createReplyRequestId, pagePath } from './api.js';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { CheckCheck, FileText, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Plus, X } from 'lucide-react-native';
+import { Check, CheckCheck, FileText, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Plus, X } from 'lucide-react-native';
 import { Avatar, Button, Chevron, ErrorNote, Loading, PhoneIcon, SendArrow, initialsOf, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { clockTime, dayLabel, replyWindow, sameDay } from './time.js';
@@ -18,9 +18,13 @@ import BottomSheet from './BottomSheet.js';
 import ContactCard from './ContactCard.js';
 import { TagRow } from './tags.js';
 
-const statusText = {
-  accepted: 'Sent', sent: 'Sent', delivered: 'Delivered', read: 'Read',
-};
+function StatusMark({ status, color }) {
+  if (status === 'sending') return <ActivityIndicator size={11} color={color} accessibilityLabel="Sending" />;
+  if (status === 'read') return <CheckCheck size={14} color={color} strokeWidth={2.4} accessibilityLabel="Read" />;
+  if (['accepted', 'sent', 'delivered'].includes(status)) return <Check size={14} color={color} strokeWidth={2.4} accessibilityLabel="Delivered" />;
+  return null;
+}
+
 const composerOptions = [
   { key: 'attach', label: 'Attach', icon: Paperclip },
   { key: 'location', label: 'Location', icon: MapPin },
@@ -253,7 +257,10 @@ export default function Conversation({ api, id, goBack }) {
           <Image source={{ uri: photo }} style={local.photo} onError={() => setFailedPhoto(photo)} />
         ) : <Avatar label={conversation.name ? Array.from(conversation.name.trim())[0].toUpperCase() : initialsOf(conversation.phone)} size={36} />)}
         <View style={{ flex: 1, gap: 2 }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={local.title}>{title}</Text>
+          <View style={local.titleRow}>
+            <Text accessibilityRole="header" numberOfLines={1} style={local.title}>{title}</Text>
+            {conversation?.tags?.length > 0 && <TagRow tags={conversation.tags} />}
+          </View>
           {conversation && (
             <Text numberOfLines={1} style={local.subtitle}
               accessibilityLabel={`${conversation.name && phone ? `${phone}. ` : ''}${replyState.hours} hours left to reply`}>
@@ -261,7 +268,6 @@ export default function Conversation({ api, id, goBack }) {
               <Text style={canReply ? local.hours : local.hoursClosed}>{replyState.hours}h</Text>
             </Text>
           )}
-          {conversation?.tags?.length > 0 && <TagRow tags={conversation.tags} limit={3} />}
         </View>
         </Pressable>
         {phone && (
@@ -287,8 +293,7 @@ export default function Conversation({ api, id, goBack }) {
             const older = items[index + 1];
             const rich = Boolean(item.media || item.location);
             const attachment = !item.text && !rich && (attachmentTypes[item.type] ?? 'Unsupported message');
-            const status = item.pending ? (item.state === 'sent' ? 'sent' : null) : item.status;
-            const meta = `${clockTime(item.sentAt)}${outbound && statusText[status] ? ` · ${statusText[status]}` : ''}`;
+            const status = item.pending ? (item.state === 'sent' ? 'sent' : item.state) : item.status;
             return (
               <View style={local.item}>
                 {(!older || !sameDay(item.sentAt, older.sentAt)) && (
@@ -314,8 +319,8 @@ export default function Conversation({ api, id, goBack }) {
                     </Text>
                   )}
                   <View style={local.metaRow}>
-                    <Text style={[local.metaText, outbound && local.metaOut]}>{meta}</Text>
-                    {outbound && item.status === 'read' && <CheckCheck size={13} color={colors.onTeal} strokeWidth={2.4} />}
+                    <Text style={[local.metaText, outbound && local.metaOut]}>{clockTime(item.sentAt)}</Text>
+                    {outbound && <StatusMark status={status} color={colors.onTeal} />}
                   </View>
                 </Pressable>
                 {(item.customerReaction || item.staffReaction) && (
@@ -325,7 +330,6 @@ export default function Conversation({ api, id, goBack }) {
                     ))}
                   </View>
                 )}
-                {(item.state === 'sending' || item.status === 'sending') && <Text style={local.sending}>Sending</Text>}
                 {item.state === 'uncertain' && (
                   <View style={local.pendingActions}>
                     <Text style={local.unknown}>Not confirmed.</Text>
@@ -450,7 +454,8 @@ const makeLocal = (colors) => ({
   identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   back: { width: 28, height: 44, justifyContent: 'center', marginLeft: -4 },
   photo: { width: 36, height: 36, borderRadius: 18 },
-  title: { color: colors.ink, fontSize: 16, fontWeight: '800' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { flexShrink: 1, color: colors.ink, fontSize: 16, fontWeight: '800' },
   subtitle: { color: colors.muted, fontSize: 13 },
   hours: { color: colors.tealText, fontWeight: '600' },
   hoursClosed: { color: colors.amberText, fontWeight: '600' },
@@ -471,7 +476,6 @@ const makeLocal = (colors) => ({
   metaOut: { color: 'rgba(255,255,255,0.85)' },
   failed: { color: colors.danger, fontSize: 12, fontWeight: '700' },
   below: { alignSelf: 'flex-end', marginTop: 4 },
-  sending: { alignSelf: 'flex-end', color: colors.muted, fontSize: 12, marginTop: 4 },
   pendingActions: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 10, marginTop: 4 },
   action: { color: colors.tealText, fontSize: 12, fontWeight: '700' },
   unknown: { color: colors.amberText, fontSize: 12, fontWeight: '600' },

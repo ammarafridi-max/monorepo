@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { createAssistantRouter, assistantDatasets } from "@travel-suite/assistant";
 import rateLimit from "express-rate-limit";
-import { createAuthRouter } from "@travel-suite/auth";
+import { createAuthRouter, createStaffTokenSigner } from "@travel-suite/auth";
+import { createStaffApp, createStaffOrganizations } from "../staff-app/index.js";
 import { createInsuranceRouter } from "@travel-suite/insurance";
 import { createAdminUsersRouter, createAdminBadgesRouter } from "@travel-suite/admin-users";
 import { createBlogRouter, createBlogTagRouter } from "@travel-suite/blog";
@@ -71,9 +72,20 @@ const ticketsConversions = googleAds.forAction(config.googleAds.tickets);
 const brevo = createBrevoClient({ apiKey: config.brevoApiKey, logger });
 
 
-const { router: authRouter, middleware: auth, access, AdminUser } = createAuthRouter({
+const signStaffToken = config.staffTokens.privateKey
+  ? createStaffTokenSigner({ privateKey: config.staffTokens.privateKey })
+  : null;
+const staffApp = signStaffToken && createStaffApp({
+  db,
+  getAdminUser: () => AdminUser,
+  organizationsOf: createStaffOrganizations({ organizations: config.staffOrganizations, home: config.brand.key }),
+  signStaffToken,
+});
+
+const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } = createAuthRouter({
   db,
   organization: config.brand.key,
+  staffTokens: config.staffTokens,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -81,10 +93,13 @@ const { router: authRouter, middleware: auth, access, AdminUser } = createAuthRo
   sendEmail,
   brandName: config.brand.name,
   loginUrl: `${config.frontendUrl}/admin/login`,
+  issueMobileSession: staffApp?.sessions.issue,
+  mobileAccess: staffApp?.access,
   logger,
 });
 
 router.use("/auth", authRouter);
+if (staffApp) router.use("/staff-app", staffApp.router({ mobileRouter }));
 
 router.use("/admin-users", createAdminUsersRouter({ AdminUser, auth, access, organizations: config.staffOrganizations }));
 

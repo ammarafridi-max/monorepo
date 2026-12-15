@@ -8,6 +8,7 @@ import { createOrganizationAccess } from './access.js';
 import { createAuthController } from './controller.js';
 import { createAuthRouterFromParts } from './router.js';
 import * as validators from './validators.js';
+import { createStaffTokenSigner, createStaffTokenVerifier } from './staff-token.js';
 import { getOrRegisterModel } from '@travel-suite/utils/model';
 
 function registerStaffModel({ db, identityDb, access }) {
@@ -32,6 +33,7 @@ function registerStaffModel({ db, identityDb, access }) {
 export { CSRF_HEADER, CSRF_HEADER_VALUE } from '@travel-suite/utils/csrf';
 export { ADMIN_ROLES } from './admin-user.schema.js';
 export { createOrganizationAccess } from './access.js';
+export { createStaffTokenSigner, createStaffTokenVerifier } from './staff-token.js';
 
 
 export function createAdminAuthMiddlewareFromDb({ db, identityDb = db, organization, jwtSecret }) {
@@ -41,19 +43,25 @@ export function createAdminAuthMiddlewareFromDb({ db, identityDb = db, organizat
   return createAdminAuthMiddleware({ AdminUser, verifyToken, access });
 }
 
-export function createAuthRouter({ db, identityDb = db, organization, jwtSecret, jwtExpiresIn = '30d', cookieExpiresInDays = 30, nodeEnv = 'production', sendEmail, brandName = 'Admin', loginUrl, logger, issueMobileSession }) {
+export function createAuthRouter({ db, identityDb = db, organization, jwtSecret, jwtExpiresIn = '30d', cookieExpiresInDays = 30, nodeEnv = 'production', sendEmail, brandName = 'Admin', loginUrl, logger, issueMobileSession, mobileAccess, staffTokens = {} }) {
   const access     = createOrganizationAccess({ organization, allowLegacyRole: identityDb === db });
   const AdminUser  = registerStaffModel({ db, identityDb, access });
   const AdminOtp   = getOrRegisterModel(identityDb, 'admin-otp', AdminOtpSchema);
   const jwtUtils   = createJwtUtils({ jwtSecret, jwtExpiresIn, cookieExpiresInDays, nodeEnv });
   const service    = createAuthService({ AdminUser });
   const otpService = createOtpService({ AdminUser, AdminOtp, sendEmail, brandName, loginUrl, logger });
-  const middleware = createAdminAuthMiddleware({ AdminUser, verifyToken: jwtUtils.verifyToken, access });
-  const controller = createAuthController({ service, otpService, jwtUtils, access });
-  const router     = createAuthRouterFromParts({ controller, middleware, validators, db, logger });
+  const verifyStaffToken = staffTokens.publicKey && organization
+    ? createStaffTokenVerifier({ publicKey: staffTokens.publicKey, organization })
+    : null;
+  const signStaffToken = staffTokens.privateKey ? createStaffTokenSigner({ privateKey: staffTokens.privateKey }) : null;
+  const middleware = createAdminAuthMiddleware({ AdminUser, verifyToken: jwtUtils.verifyToken, verifyStaffToken, access });
+  const controller = createAuthController({
+    service, otpService, jwtUtils, access, signStaffToken, tokenOrganizations: staffTokens.organizations ?? [],
+  });
+  const router     = createAuthRouterFromParts({ controller, middleware, validators, db, logger, issuesStaffTokens: Boolean(signStaffToken) });
 
   const mobileRouter = issueMobileSession && createAuthRouterFromParts({
-    controller: createAuthController({ service, otpService, jwtUtils, access, issueSession: issueMobileSession }),
+    controller: createAuthController({ service, otpService, jwtUtils, access: mobileAccess ?? access, issueSession: issueMobileSession }),
     middleware, validators, db, logger, loginOnly: true,
   });
 

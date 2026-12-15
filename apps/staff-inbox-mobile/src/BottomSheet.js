@@ -60,7 +60,7 @@ export default function BottomSheet({ visible, title, onClose, children }) {
           }]}>
           <View style={local.handleArea}><View style={local.handle} /></View>
           {title && <Text accessibilityRole="header" style={local.title}>{title}</Text>}
-          <View style={local.list}>{children}</View>
+          <View style={[local.list, !title && { paddingTop: 0 }]}>{children}</View>
         </Animated.View>
       </View>
     </Modal>

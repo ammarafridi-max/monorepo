@@ -4,29 +4,31 @@ import { ChevronLeft, Phone, Search, SendHorizontal } from 'lucide-react-native'
 import { useStyles, useTheme } from './theme.js';
 
 
-export function Button({ title, onPress, disabled, busy, secondary = false }) {
+export function Button({ title, onPress, disabled, busy, secondary = false, compact = false }) {
   const { colors } = useTheme();
   const styles = useUiStyles();
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(busy) }}
       onPress={onPress} disabled={disabled || busy}
-      style={({ pressed }) => [styles.button, secondary && styles.secondary, (pressed || disabled) && styles.dim]}
+      style={({ pressed }) => [styles.button, compact && styles.compact, secondary && styles.secondary, (pressed || disabled) && styles.dim]}
     >
       {busy ? <ActivityIndicator color={secondary ? colors.tealText : colors.onTeal} /> : (
-        <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{title}</Text>
+        <Text style={[styles.buttonText, compact && styles.compactText, secondary && styles.secondaryText]}>{title}</Text>
       )}
     </Pressable>
   );
 }
 
-export function TextButton({ title, onPress, disabled, tone = 'teal' }) {
+export function TextButton({ title, onPress, disabled, tone = 'teal', compact = false, icon: Icon }) {
   const { colors } = useTheme();
   const styles = useUiStyles();
+  const color = tone === 'danger' ? colors.danger : colors.tealText;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} hitSlop={10}
-      style={({ pressed }) => (pressed || disabled) && styles.dim}>
-      <Text style={[styles.textButton, tone === 'danger' && { color: colors.danger }]}>{title}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={disabled} hitSlop={10}
+      style={({ pressed }) => [styles.textButtonRow, (pressed || disabled) && styles.dim]}>
+      {Icon && <Icon size={compact ? 15 : 17} color={color} strokeWidth={2.2} />}
+      <Text style={[styles.textButton, compact && styles.compactText, { color }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -181,10 +183,13 @@ const makeStyles = (colors) => ({
   title: { fontSize: 32, fontWeight: '800', color: colors.ink, letterSpacing: -0.4 },
   muted: { fontSize: 15, color: colors.muted },
   button: { backgroundColor: colors.teal, borderRadius: 16, height: 60, justifyContent: 'center', paddingHorizontal: 20 },
+  compact: { height: 36, borderRadius: 10, paddingHorizontal: 14, minWidth: 70 },
+  compactText: { fontSize: 14 },
   secondary: { backgroundColor: colors.wash },
   dim: { opacity: 0.5 },
   buttonText: { color: colors.onTeal, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   secondaryText: { color: colors.tealText },
+  textButtonRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   textButton: { color: colors.tealText, fontSize: 16, fontWeight: '700' },
   error: { gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.dangerWash, alignItems: 'flex-start' },
   errorText: { color: colors.danger, fontSize: 15, lineHeight: 21 },

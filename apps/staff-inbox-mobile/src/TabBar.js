@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrganizationTile, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
-import { moreFor, sections, tabsFor } from './navigation.js';
+import { menuScreens, sections, tabsFor } from './navigation.js';
 
 const iconWeight = (active) => (active ? 2.3 : 1.8);
 
@@ -21,7 +21,7 @@ function Tab({ label, active, onPress, accessibilityLabel, children }) {
   );
 }
 
-export default function TabBar({ tab, setTab, organization, openSwitcher, openMore }) {
+export default function TabBar({ tab, setTab, organization, openSwitcher, openMenu }) {
   const local = useStyles(makeLocal);
   const insets = useSafeAreaInsets();
   return (
@@ -36,9 +36,9 @@ export default function TabBar({ tab, setTab, organization, openSwitcher, openMo
           );
         }
         const { label, icon: Icon } = sections[key];
-        const active = key === 'more' ? moreFor(organization?.key).includes(tab) : tab === key;
+        const active = key === 'menu' ? menuScreens(organization).includes(tab) : tab === key;
         return (
-          <Tab key={key} label={label} active={active} onPress={key === 'more' ? openMore : () => setTab(key)}>
+          <Tab key={key} label={label} active={active} onPress={key === 'menu' ? openMenu : () => setTab(key)}>
             {(color) => <Icon size={23} color={color} strokeWidth={active ? 2.3 : 1.8} />}
           </Tab>
         );

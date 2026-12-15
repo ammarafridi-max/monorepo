@@ -16,7 +16,7 @@ function singleFile(req, res, next) {
   });
 }
 
-export function createInboxRouter({ sessions, service, models, scope, mobileRouter, records }) {
+export function createInboxRouter({ sessions, service, models, scope, mobileRouter, records, exchange }) {
   const router = Router();
   const send = (res, data) => res.json({ status: 'success', data });
 
@@ -24,6 +24,12 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
     res.set('Cache-Control', 'no-store');
     next();
   });
+  if (exchange) {
+    router.post('/session/exchange', exchange, async (req, res) => {
+      if (req.authenticatedVia !== 'staff-token') throw new AppError('Open the inbox with a staff token.', 401);
+      send(res, await sessions.issue(req.user));
+    });
+  }
   router.use('/session', mobileRouter);
   router.use(sessions.protect);
   router.get('/session', (req, res) => send(res, { user: req.inboxUser, expiresAt: req.inboxSession.expiresAt }));

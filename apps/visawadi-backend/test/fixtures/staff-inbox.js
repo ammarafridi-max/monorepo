@@ -15,7 +15,7 @@ import { createUsersRouter } from '@travel-suite/users';
 export const fixtureUser = { email: 'operator@example.test', password: 'local-fixture-only' };
 const quiet = { info() {}, warn() {}, error() {} };
 
-export async function createFixture({ uri, host = '127.0.0.1', port = 0, recordsRouter }) {
+export async function createFixture({ uri, host = '127.0.0.1', port = 0, recordsRouter, staffTokenPublicKey }) {
   if (!/^mongodb:\/\/(localhost|127\.0\.0\.1):\d+\//.test(uri ?? '')) {
     throw new Error('Use a dedicated local MongoDB replica set for inbox fixtures.');
   }
@@ -84,6 +84,7 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     db, organization: 'visawadi', jwtSecret: 'fixture-jwt', nodeEnv: 'test', logger: quiet,
     sendEmail: async ({ textContent }) => { code = /code is (\d{6})/.exec(textContent)[1]; },
     issueMobileSession: inbox.sessions.issue,
+    staffTokens: { publicKey: staffTokenPublicKey },
   });
   await inbox.prepare();
   await AdminUser.create([
@@ -108,7 +109,7 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     models: { VisaLead: db.model('visa-lead'), Contact: inbox.models.Contact, Conversation: inbox.models.Conversation },
     scope: inbox.scope,
   });
-  router.use('/staff-inbox', createInboxRouter({ ...inbox, mobileRouter, records }));
+  router.use('/staff-inbox', createInboxRouter({ ...inbox, mobileRouter, records, exchange: auth.protect }));
   const app = createApp({
     brandKey: 'visawadi', config: { nodeEnv: 'test', corsOrigins: [] }, router,
     webhooks: [

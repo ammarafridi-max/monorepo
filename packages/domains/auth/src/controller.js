@@ -1,6 +1,7 @@
 import { AppError, catchAsync } from '@travel-suite/utils';
+import { createOrganizationAccess } from './access.js';
 
-export function createAuthController({ service, otpService, jwtUtils, access, issueSession }) {
+export function createAuthController({ service, otpService, jwtUtils, access, issueSession, signStaffToken, tokenOrganizations = [] }) {
   const { signToken, createCookieOptions } = jwtUtils;
 
   const authorize = (user) => {
@@ -82,5 +83,20 @@ export function createAuthController({ service, otpService, jwtUtils, access, is
     res.status(200).json({ status: 'success', message: 'Admin user updated successfully', data: user });
   });
 
-  return { login, requestOtp, verifyOtp, forgotPassword, resetPassword, logout, updatePassword, currentUserInfo, updateCurrentUser };
+  const issueOrganizationToken = catchAsync(async (req, res) => {
+    if (req.authenticatedVia !== 'cookie') throw new AppError('Sign in to request an organization token.', 401);
+    const { organization } = req.body ?? {};
+    if (typeof organization !== 'string' || !tokenOrganizations.includes(organization)) {
+      throw new AppError('Unknown organization.', 400);
+    }
+    const role = createOrganizationAccess({
+      organization,
+      allowLegacyRole: organization === access.organization,
+    }).roleOf(req.user);
+    if (!role) throw new AppError('You are not a member of this organization.', 403);
+    const { token, expiresAt } = signStaffToken(req.user, organization);
+    res.status(200).json({ status: 'success', data: { token, expiresAt, organization, role } });
+  });
+
+  return { login, requestOtp, verifyOtp, forgotPassword, resetPassword, logout, updatePassword, currentUserInfo, updateCurrentUser, issueOrganizationToken };
 }

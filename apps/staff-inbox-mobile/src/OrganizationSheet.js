@@ -18,7 +18,7 @@ export default function OrganizationSheet({ visible, organizations, activeKey, o
     <BottomSheet visible={visible} title="Switch organization" onClose={onClose}>
       {organizations.map((organization) => {
         const active = organization.key === activeKey;
-        const available = organization.inbox;
+        const available = organization.available;
         return (
           <Pressable key={organization.key} disabled={!available}
             accessibilityRole="button" accessibilityState={{ selected: active, disabled: !available }}
@@ -28,7 +28,7 @@ export default function OrganizationSheet({ visible, organizations, activeKey, o
             <View style={{ flex: 1, gap: 1 }}>
               <Text style={[local.name, !available && local.unavailable]} numberOfLines={1}>{organization.name}</Text>
               <Text style={local.role} numberOfLines={1}>
-                {roleName(organization.role)}{available ? '' : ' · Inbox not in the app yet'}
+                {roleName(organization.role)}{available ? '' : ' · Not in the app yet'}
               </Text>
             </View>
             {active && <Check size={18} color={colors.tealText} strokeWidth={2.6} style={local.check} />}

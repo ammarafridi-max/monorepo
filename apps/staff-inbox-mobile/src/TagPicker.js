@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Check, Plus } from 'lucide-react-native';
+import { Check, Plus, Trash2 } from 'lucide-react-native';
+import BottomSheet from './BottomSheet.js';
 import { Button, ErrorNote, TextButton } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { TagPill, tagColorKeys, useTagColor } from './tags.js';
@@ -88,9 +89,64 @@ export default function TagPicker({ api, path, selected, onSaved, onCancel }) {
         <Text style={local.newText}>New tag</Text>
       </Pressable>
       {tags?.length > 0 && <Text style={local.hint}>Long press a tag to rename or delete it.</Text>}
-      <Button title="Save tags" busy={busy} disabled={!tags} onPress={save} />
-      <View style={{ alignItems: 'center' }}><TextButton title="Cancel" onPress={onCancel} disabled={busy} /></View>
+      <View style={local.formActions}>
+        <View style={local.spacer} />
+        <TextButton compact title="Cancel" onPress={onCancel} disabled={busy} />
+        <Button compact title="Save tags" busy={busy} disabled={!tags} onPress={save} />
+      </View>
     </View>
+  );
+}
+
+export function TagManager({ visible, api, onClose }) {
+  const { colors } = useTheme();
+  const local = useStyles(makeLocal);
+  const [tags, setTags] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setTags((await api('/tags')).items);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    if (!visible) return;
+    setEditing(null);
+    void load();
+  }, [visible, load]);
+
+  return (
+    <BottomSheet visible={visible} title="Tags" onClose={onClose}>
+      {editing ? (
+        <TagForm api={api} tag={editing} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); void load(); }} />
+      ) : (
+        <View style={local.wrap}>
+          <ErrorNote error={error} retry={load} />
+          {!tags && !error ? <ActivityIndicator color={colors.tealText} style={{ paddingVertical: 16 }} /> : (
+            <ScrollView style={{ maxHeight: 360 }}>
+              {(tags ?? []).map((tag) => (
+                <Pressable key={tag.id} accessibilityRole="button" accessibilityHint="Rename, recolour or delete this tag"
+                  onPress={() => setEditing(tag)} style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
+                  <TagPill tag={tag} />
+                </Pressable>
+              ))}
+              {tags && !tags.length && <Text style={local.empty}>No tags yet. Create the first one below.</Text>}
+            </ScrollView>
+          )}
+          <Pressable accessibilityRole="button" onPress={() => setEditing({ name: '', color: 'teal' })}
+            style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
+            <Plus size={18} color={colors.tealText} strokeWidth={2.2} />
+            <Text style={local.newText}>New tag</Text>
+          </Pressable>
+          {tags?.length > 0 && <Text style={local.hint}>Tap a tag to rename, recolour or delete it.</Text>}
+        </View>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -135,16 +191,16 @@ function TagForm({ api, tag, onDone, onCancel }) {
       <View style={local.swatches}>
         {tagColorKeys.map((key) => <Swatch key={key} colorKey={key} active={color === key} onPress={() => setColor(key)} />)}
       </View>
-      {name.trim() ? <View style={{ alignItems: 'center' }}><TagPill tag={{ name: name.trim(), color }} /></View> : null}
       <ErrorNote error={error} />
-      <Button title="Save" busy={busy} disabled={!name.trim()}
-        onPress={() => run(() => api(tag.id ? `/tags/${tag.id}` : '/tags', { method: tag.id ? 'PATCH' : 'POST', body: { name, color } }))} />
       <View style={local.formActions}>
-        <TextButton title="Cancel" onPress={onCancel} disabled={busy} />
         {tag.id && (
-          <TextButton title="Delete tag" tone="danger" disabled={busy}
+          <TextButton compact title="Delete" icon={Trash2} tone="danger" disabled={busy}
             onPress={() => run(async () => { await api(`/tags/${tag.id}`, { method: 'DELETE' }); return null; })} />
         )}
+        <View style={local.spacer} />
+        <TextButton compact title="Cancel" onPress={onCancel} disabled={busy} />
+        <Button compact title="Save" busy={busy} disabled={!name.trim()}
+          onPress={() => run(() => api(tag.id ? `/tags/${tag.id}` : '/tags', { method: tag.id ? 'PATCH' : 'POST', body: { name, color } }))} />
       </View>
       {tag.id && <Text style={local.hint}>Deleting removes this tag from every contact.</Text>}
     </View>
@@ -165,5 +221,6 @@ const makeLocal = (colors) => ({
     paddingHorizontal: 14, paddingVertical: 9, fontSize: 15, color: colors.ink,
   },
   swatches: { flexDirection: 'row', justifyContent: 'space-between' },
-  formActions: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
+  formActions: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingLeft: 6 },
+  spacer: { flex: 1 },
 });

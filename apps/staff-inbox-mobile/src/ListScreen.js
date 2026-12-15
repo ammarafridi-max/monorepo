@@ -14,7 +14,7 @@ export function useDebounced(value, delay = 300) {
 }
 
 export default function ListScreen({
-  title, list, filters, filter, setFilter, search, setSearch, searchLabel, emptyText, renderItem,
+  title, list, filters, filter, setFilter, search, setSearch, searchLabel, emptyText, renderItem, headerAction,
 }) {
   const { colors } = useTheme();
   const styles = useUiStyles();
@@ -34,6 +34,7 @@ export default function ListScreen({
           <Text accessibilityRole="header" style={local.title}>{title}</Text>
           {data && <Text style={local.total}>{data.total}</Text>}
           <View style={{ flex: 1 }} />
+          {headerAction}
           <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : `Search ${title.toLowerCase()}`}
             onPress={toggleSearch} hitSlop={8} style={local.searchButton}>
             {searchOpen ? <X size={22} color={colors.ink} strokeWidth={2} /> : <SearchIcon />}

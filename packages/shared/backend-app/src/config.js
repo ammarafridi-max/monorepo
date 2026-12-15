@@ -30,6 +30,9 @@ export function createBackendConfig({
 }) {
   const brand = getBrand(brandKey);
   const port = parseNumber(process.env.PORT, defaultPort);
+  const staffOrganizations = Object.values(brands)
+    .filter(({ key }) => parseList(process.env.STAFF_ORGANIZATIONS, [brandKey]).includes(key))
+    .map(({ key, name }) => ({ key, name }));
 
   const base = {
     brand,
@@ -37,10 +40,13 @@ export function createBackendConfig({
     port,
     mongoUri: process.env.MONGO_URI,
     staffIdentityDb: process.env.STAFF_IDENTITY_DB || null,
-    staffOrganizations: Object.values(brands)
-      .filter(({ key }) => parseList(process.env.STAFF_ORGANIZATIONS, [brandKey]).includes(key))
-      .map(({ key, name }) => ({ key, name })),
+    staffOrganizations,
     organizationNames: Object.fromEntries(Object.values(brands).map(({ key, name }) => [key, name])),
+    staffTokens: {
+      publicKey: process.env.STAFF_TOKEN_PUBLIC_KEY || null,
+      privateKey: process.env.STAFF_TOKEN_PRIVATE_KEY || null,
+      organizations: staffOrganizations.map(({ key }) => key),
+    },
 
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '30d',

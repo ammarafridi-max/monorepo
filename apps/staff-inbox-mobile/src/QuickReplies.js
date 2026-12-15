@@ -57,8 +57,8 @@ export default function QuickReplies({ visible, api, onPick, onClose }) {
           {!items && !error ? <ActivityIndicator color={colors.tealText} style={{ paddingVertical: 24 }} /> : (
             <ScrollView style={{ maxHeight: listHeight }} keyboardShouldPersistTaps="handled">
               {shown.map((reply) => (
-                <Pressable key={reply.id} accessibilityRole="button" accessibilityHint="Inserts this reply. Long press to edit."
-                  onPress={() => onPick(reply.text)} onLongPress={() => setEditing(reply)}
+                <Pressable key={reply.id} accessibilityRole="button" accessibilityHint={onPick ? 'Inserts this reply. Long press to edit.' : 'Edits this reply.'}
+                  onPress={() => (onPick ? onPick(reply.text) : setEditing(reply))} onLongPress={() => setEditing(reply)}
                   style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
                   <Text style={local.rowTitle} numberOfLines={1}>{reply.title}</Text>
                   <Text style={local.rowText} numberOfLines={2}>{reply.text}</Text>
@@ -71,7 +71,7 @@ export default function QuickReplies({ visible, api, onPick, onClose }) {
               )}
             </ScrollView>
           )}
-          {items?.length > 0 && <Text style={local.hint}>Tap to insert. Long press to edit.</Text>}
+          {items?.length > 0 && onPick && <Text style={local.hint}>Tap to insert. Long press to edit.</Text>}
         </View>
       )}
     </BottomSheet>
@@ -110,10 +110,11 @@ function ReplyForm({ api, reply, onDone, onCancel }) {
       <TextInput style={[local.field, local.message]} value={text} onChangeText={setText} placeholder="Message"
         placeholderTextColor={colors.muted} maxLength={4096} multiline accessibilityLabel="Quick reply message" />
       <ErrorNote error={error} />
-      <Button title="Save" busy={busy} disabled={!title.trim() || !text.trim()} onPress={save} />
       <View style={local.formActions}>
-        <TextButton title="Cancel" onPress={onCancel} disabled={busy} />
-        {reply.id && <TextButton title="Delete" tone="danger" onPress={remove} disabled={busy} />}
+        {reply.id && <TextButton compact title="Delete" tone="danger" onPress={remove} disabled={busy} />}
+        <View style={local.spacer} />
+        <TextButton compact title="Cancel" onPress={onCancel} disabled={busy} />
+        <Button compact title="Save" busy={busy} disabled={!title.trim() || !text.trim()} onPress={save} />
       </View>
     </View>
   );
@@ -137,5 +138,6 @@ const makeLocal = (colors) => ({
     paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: colors.ink,
   },
   message: { minHeight: 110, maxHeight: 200, textAlignVertical: 'top' },
-  formActions: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
+  formActions: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingLeft: 6 },
+  spacer: { flex: 1 },
 });

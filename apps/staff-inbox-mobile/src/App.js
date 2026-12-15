@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, StatusBar, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
-import { createApi, notificationThread } from './api.js';
+import { createApi, createOrganizationApi, notificationThread } from './api.js';
 import { notificationsModule, registerPush } from './push.js';
 import Inbox from './Inbox.js';
 import Conversation from './Conversation.js';
@@ -14,20 +14,28 @@ import Leads from './Leads.js';
 import LeadDetail from './LeadDetail.js';
 import Applications from './Applications.js';
 import ApplicationDetail from './ApplicationDetail.js';
-import { moreFor, sections, tabsFor } from './navigation.js';
-import MoreSheet from './MoreSheet.js';
+import Insurance, { InsuranceDetail } from './Insurance.js';
+import Tickets, { TicketDetail } from './Tickets.js';
+import Itineraries, { ItineraryDetail } from './Itineraries.js';
+import AdminUsers, { AdminUserDetail } from './AdminUsers.js';
+import { menuFor, menuScreens, sections, tabsFor } from './navigation.js';
+import { hubOrigin, inboxOrganization, kindOf, originOf } from './organizations.js';
+import MenuSheet from './MenuSheet.js';
+import { TagManager } from './TagPicker.js';
+import QuickReplies from './QuickReplies.js';
+import Places from './Places.js';
 import Account from './Account.js';
 import { ErrorNote, Loading, useUiStyles } from './ui.js';
 import { ThemeProvider, useTheme } from './theme.js';
 
-const fallbackOrganization = { key: 'inbox', name: 'Inbox', role: null, inbox: true };
-
-const storageKey = 'travl.staff.session';
-const configuredOrigin = process.env.EXPO_PUBLIC_VISAWADI_API_URL;
-const origin = typeof configuredOrigin === 'string' &&
-  (configuredOrigin.startsWith('https://') || (__DEV__ && configuredOrigin.startsWith('http://')))
-  ? configuredOrigin : null;
-const anonymousApi = createApi({ origin });
+const hubKey = 'travl.staff.hub';
+const legacyKey = 'travl.staff.session';
+const organizationStoreKey = 'travl.staff.organization';
+const inboxKey = `travl.staff.inbox.${inboxOrganization}`;
+const secure = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+const anonymousApi = createApi({ origin: hubOrigin, prefix: '/api/staff-app' });
+const inboxOrigin = originOf(inboxOrganization);
+const expiredNotice = 'Your session expired. Sign in again.';
 
 export default function App() {
   return (
@@ -47,9 +55,14 @@ function StaffApp() {
   const [thread, openThread] = useState(null);
   const [record, openRecord] = useState(null);
   const [pushState, setPushState] = useState(null);
-  const [tab, setTab] = useState('chats');
+  const [tab, setTab] = useState(null);
+  const [organizationKey, setOrganizationKey] = useState(null);
+  const [inboxToken, setInboxToken] = useState(null);
+  const [inboxError, setInboxError] = useState(null);
+  const [inboxAttempt, setInboxAttempt] = useState(0);
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuSheet, setMenuSheet] = useState(null);
   const activeToken = useRef(null);
   const pendingThread = useRef(null);
   const pushRequest = useRef(null);
@@ -59,14 +72,17 @@ function StaffApp() {
     if (activeToken.current !== token) return;
     activeToken.current = null;
     setSession(null);
+    setInboxToken(null);
+    setInboxError(null);
     openThread(null);
     openRecord(null);
-    setTab('chats');
+    setTab(null);
     setSwitcherOpen(false);
-    setMoreOpen(false);
+    setMenuOpen(false);
+    setMenuSheet(null);
     setNotice(message);
     setPushState(null);
-    storageCleanup.current = SecureStore.deleteItemAsync(storageKey).catch(() => {});
+    storageCleanup.current = Promise.all([hubKey, inboxKey].map((key) => SecureStore.deleteItemAsync(key).catch(() => {})));
     await storageCleanup.current;
   }, []);
 
@@ -74,16 +90,18 @@ function StaffApp() {
     setBooting(true);
     setBootError(null);
     try {
-      const token = await SecureStore.getItemAsync(storageKey);
+      await SecureStore.deleteItemAsync(legacyKey).catch(() => {});
+      const token = await SecureStore.getItemAsync(hubKey);
       if (!token) return;
       activeToken.current = token;
-      const api = createApi({ origin, token });
+      setOrganizationKey(await SecureStore.getItemAsync(organizationStoreKey));
+      setInboxToken(await SecureStore.getItemAsync(inboxKey));
       try {
-        const account = await api('/session');
+        const account = await createApi({ origin: hubOrigin, prefix: '/api/staff-app', token })('/session');
         setSession({ ...account, token });
       } catch (err) {
         if (err.status !== 401) throw err;
-        await clearLocalSession(token, 'Your session expired. Sign in again.');
+        await clearLocalSession(token, expiredNotice);
       }
     } catch (err) {
       setBootError(err.message);
@@ -95,38 +113,69 @@ function StaffApp() {
   useEffect(() => { void restore(); }, [restore]);
 
   const token = session?.token;
-  const api = useMemo(() => createApi({
-    origin, token,
-    onExpired: (expired) => { void clearLocalSession(expired, 'Your session expired. Sign in again.'); },
+  const hubApi = useMemo(() => createApi({
+    origin: hubOrigin, prefix: '/api/staff-app', token,
+    onExpired: (expired) => { void clearLocalSession(expired, expiredNotice); },
   }), [token, clearLocalSession]);
 
+  const dropInbox = useCallback((expired) => {
+    setInboxToken((current) => {
+      if (current !== expired) return current;
+      void SecureStore.deleteItemAsync(inboxKey).catch(() => {});
+      return null;
+    });
+  }, []);
+
+  const api = useMemo(() => createApi({ origin: inboxOrigin, token: inboxToken, onExpired: dropInbox }), [inboxToken, dropInbox]);
+  const travlApi = useMemo(() => createOrganizationApi({ origin: originOf('travl'), organization: 'travl', hubApi }), [hubApi]);
+
+  const organizations = (session?.user?.organizations ?? []).map((entry) => ({ ...entry, available: Boolean(kindOf(entry.key)) }));
+  const organization = organizations.find((entry) => entry.key === organizationKey && entry.available)
+    ?? organizations.find((entry) => entry.available) ?? organizations[0] ?? null;
+  const kind = organization?.available ? kindOf(organization.key) : null;
+  const hasInbox = organizations.some((entry) => entry.key === inboxOrganization && entry.available);
+
   useEffect(() => {
-    if (!token) return;
-    const foreground = () => {
-      if (Date.now() >= Date.parse(session.expiresAt)) void clearLocalSession(token, 'Your session expired. Sign in again.');
-    };
-    const timer = setTimeout(foreground, Math.min(2_147_483_647, Math.max(0, Date.parse(session.expiresAt) - Date.now())));
-    const listener = AppState.addEventListener('change', (state) => { if (state === 'active') foreground(); });
-    return () => { clearTimeout(timer); listener.remove(); };
-  }, [token, session?.expiresAt, clearLocalSession]);
+    if (!token || !hasInbox || inboxToken) return undefined;
+    let active = true;
+    setInboxError(null);
+    (async () => {
+      try {
+        const pass = await hubApi('/organization-token', { method: 'POST', body: { organization: inboxOrganization } });
+        const opened = await createApi({ origin: inboxOrigin, token: pass.token })('/session/exchange', { method: 'POST' });
+        if (!active || activeToken.current !== token) return;
+        await SecureStore.setItemAsync(inboxKey, opened.token, secure);
+        setInboxToken(opened.token);
+      } catch (err) {
+        if (active) setInboxError(err.message);
+      }
+    })();
+    return () => { active = false; };
+  }, [token, hasInbox, inboxToken, hubApi, inboxAttempt]);
 
   const activatePush = useCallback(async (prompt) => {
-    if (!token || pushRequest.current === token) return;
-    pushRequest.current = token;
+    if (!inboxToken || pushRequest.current === inboxToken) return;
+    pushRequest.current = inboxToken;
     try {
       const state = await registerPush(api, { prompt });
-      if (token === activeToken.current) setPushState(state);
+      if (inboxToken) setPushState(state);
     } catch {
-      if (token === activeToken.current) setPushState('error');
+      setPushState('error');
     } finally {
-      if (pushRequest.current === token) pushRequest.current = null;
+      if (pushRequest.current === inboxToken) pushRequest.current = null;
     }
-  }, [api, token]);
+  }, [api, inboxToken]);
+
+  const openInboxThread = useCallback((id) => {
+    setOrganizationKey(inboxOrganization);
+    openRecord(null);
+    openThread(id);
+  }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!inboxToken) return undefined;
     if (pendingThread.current) {
-      openThread(pendingThread.current);
+      openInboxThread(pendingThread.current);
       pendingThread.current = null;
     }
     void activatePush(false);
@@ -137,7 +186,7 @@ function StaffApp() {
       if (active && notifications) tokenListener = notifications.addPushTokenListener(() => { void activatePush(false); });
     }).catch(() => {});
     return () => { active = false; listener.remove(); tokenListener?.remove(); };
-  }, [token, activatePush]);
+  }, [inboxToken, activatePush, openInboxThread]);
 
   useEffect(() => {
     let active = true;
@@ -150,7 +199,7 @@ function StaffApp() {
       const receive = (response) => {
         const id = notificationThread(response?.notification.request.content.data);
         if (!id) return;
-        if (activeToken.current) openThread(id);
+        if (activeToken.current) openInboxThread(id);
         else pendingThread.current = id;
         notifications.clearLastNotificationResponse();
       };
@@ -158,11 +207,11 @@ function StaffApp() {
       receive(notifications.getLastNotificationResponse());
     }).catch(() => {});
     return () => { active = false; listener?.remove(); };
-  }, []);
+  }, [openInboxThread]);
 
   async function signIn(nextSession) {
     await storageCleanup.current;
-    await SecureStore.setItemAsync(storageKey, nextSession.token, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    await SecureStore.setItemAsync(hubKey, nextSession.token, secure);
     activeToken.current = nextSession.token;
     setNotice(null);
     setSession(nextSession);
@@ -170,17 +219,72 @@ function StaffApp() {
 
   async function signOut() {
     const current = activeToken.current;
-    await api('/session', { method: 'DELETE' }).catch(() => {});
+    await Promise.all([
+      inboxToken && api('/session', { method: 'DELETE' }).catch(() => {}),
+      hubApi('/session', { method: 'DELETE' }).catch(() => {}),
+    ]);
     await clearLocalSession(current, null);
+  }
+
+  function chooseOrganization(key) {
+    setSwitcherOpen(false);
+    setOrganizationKey(key);
+    setTab(null);
+    openRecord(null);
+    openThread(null);
+    void SecureStore.setItemAsync(organizationStoreKey, key).catch(() => {});
   }
 
   const goBack = useCallback(() => openThread(null), []);
   const closeRecord = useCallback(() => openRecord(null), []);
-  const organizations = session?.user?.organizations?.length ? session.user.organizations : [fallbackOrganization];
-  const organization = organizations.find((entry) => entry.inbox) ?? organizations[0];
   const enablePush = () => activatePush(true);
-  const activeTab = [...tabsFor(organization.key), ...moreFor(organization.key)].includes(tab) ? tab : 'chats';
+  const tabs = tabsFor(organization?.key);
+  const activeTab = [...tabs, ...menuScreens(organization)].includes(tab) ? tab : tabs[0];
+  const closeMenuSheet = () => setMenuSheet(null);
+  const retryInbox = () => setInboxAttempt((attempt) => attempt + 1);
   const signedIn = Boolean(session);
+  const inboxPending = kind === 'inbox' && !inboxToken;
+  const account = activeTab === 'account' && (
+    <Account user={session.user} organization={organization} expiresAt={session.expiresAt}
+      pushState={hasInbox ? pushState : null} enablePush={enablePush} signOut={signOut} />
+  );
+
+  let screen = null;
+  if (activeTab === 'account') screen = account;
+  else if (!kind) screen = <Upcoming title="Your organizations" message="None of your organizations are in the app yet. Use the web admin for now." />;
+  else if (inboxPending) {
+    screen = inboxError
+      ? <View style={{ padding: 20 }}><ErrorNote error={inboxError} retry={retryInbox} /></View>
+      : <Loading />;
+  } else if (kind === 'inbox') {
+    screen = (
+      <>
+        {activeTab === 'chats' && <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={enablePush} />}
+        {activeTab === 'leads' && <Leads api={api} openRecord={openRecord} />}
+        {activeTab === 'applications' && <Applications api={api} openRecord={openRecord} />}
+        {sections[activeTab]?.upcoming && <Upcoming title={sections[activeTab].title} message={sections[activeTab].upcoming} />}
+      </>
+    );
+  } else {
+    screen = (
+      <>
+        {activeTab === 'insurance' && <Insurance api={travlApi} openRecord={openRecord} />}
+        {activeTab === 'tickets' && <Tickets api={travlApi} openRecord={openRecord} />}
+        {activeTab === 'itineraries' && <Itineraries api={travlApi} openRecord={openRecord} />}
+        {activeTab === 'adminUsers' && <AdminUsers api={travlApi} openRecord={openRecord} />}
+      </>
+    );
+  }
+
+  const detail = !record ? null
+    : record.type === 'lead' ? <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
+      : record.type === 'application' ? <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
+        : record.type === 'insurance' ? <InsuranceDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} />
+          : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
+            : record.type === 'itinerary' ? <ItineraryDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} />
+              : record.type === 'adminUser' ? <AdminUserDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} self={session?.user} />
+                : null;
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.page} edges={signedIn ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}>
@@ -189,31 +293,25 @@ function StaffApp() {
           <View style={{ padding: 20 }}><ErrorNote error={bootError} retry={restore} /></View>
         ) : !session ? (
           <SignIn api={anonymousApi} onSignIn={signIn} notice={notice} />
-        ) : thread ? (
+        ) : thread && inboxToken ? (
           <Conversation key={thread} id={thread} api={api} goBack={goBack} />
-        ) : record?.type === 'lead' ? (
-          <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
-        ) : record?.type === 'application' ? (
-          <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
-        ) : (
+        ) : detail ?? (
           <View style={{ flex: 1 }}>
-            <View style={{ flex: 1 }}>
-              {activeTab === 'chats' && <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={enablePush} />}
-              {activeTab === 'leads' && <Leads api={api} openRecord={openRecord} />}
-              {activeTab === 'applications' && <Applications api={api} openRecord={openRecord} />}
-              {sections[activeTab]?.upcoming && <Upcoming title={sections[activeTab].title} message={sections[activeTab].upcoming} />}
-              {activeTab === 'account' && (
-                <Account user={session.user} organization={organization} expiresAt={session.expiresAt}
-                  pushState={pushState} enablePush={enablePush} signOut={signOut} />
-              )}
-            </View>
+            <View style={{ flex: 1 }}>{screen}</View>
             <TabBar tab={activeTab} setTab={setTab} organization={organization}
-              openSwitcher={() => setSwitcherOpen(true)} openMore={() => setMoreOpen(true)} />
-            <MoreSheet visible={moreOpen} items={moreFor(organization.key)} activeKey={activeTab}
-              onClose={() => setMoreOpen(false)} onSelect={(key) => { setMoreOpen(false); setTab(key); }} />
-            <OrganizationSheet visible={switcherOpen} organizations={organizations} activeKey={organization.key}
-              onClose={() => setSwitcherOpen(false)}
-              onSelect={() => { setSwitcherOpen(false); setTab('chats'); }} />
+              openSwitcher={() => setSwitcherOpen(true)} openMenu={() => setMenuOpen(true)} />
+            <MenuSheet visible={menuOpen} groups={menuFor(organization)} activeKey={activeTab}
+              onClose={() => setMenuOpen(false)}
+              onSelect={(key) => { setMenuOpen(false); if (sections[key].sheet) setMenuSheet(key); else setTab(key); }} />
+            {kind === 'inbox' && inboxToken && (
+              <>
+                <TagManager visible={menuSheet === 'tags'} api={api} onClose={closeMenuSheet} />
+                <QuickReplies visible={menuSheet === 'quickReplies'} api={api} onClose={closeMenuSheet} />
+                <Places visible={menuSheet === 'places'} api={api} onClose={closeMenuSheet} />
+              </>
+            )}
+            <OrganizationSheet visible={switcherOpen} organizations={organizations} activeKey={organization?.key}
+              onClose={() => setSwitcherOpen(false)} onSelect={chooseOrganization} />
           </View>
         )}
       </SafeAreaView>

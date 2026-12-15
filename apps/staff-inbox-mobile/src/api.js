@@ -5,40 +5,67 @@ export class ApiError extends Error {
   }
 }
 
-export function createApi({ origin, token, onExpired, fetchImpl = fetch }) {
+export function createApi({
+  origin, prefix = '/api/staff-inbox', token, getToken, onExpired, whole = false, fetchImpl = fetch,
+}) {
   return async (path, { method = 'GET', body } = {}) => {
-    if (!origin) throw new ApiError('Set the VisaWadi API URL in this build.');
+    if (!origin) throw new ApiError('Set the API URL for this organization in this build.');
+    const bearer = token ?? (getToken ? await getToken() : null);
     const upload = typeof FormData !== 'undefined' && body instanceof FormData;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), upload ? 90_000 : 25_000);
     let response;
     try {
-      response = await fetchImpl(`${origin.replace(/\/$/, '')}/api/staff-inbox${path}`, {
+      response = await fetchImpl(`${origin.replace(/\/$/, '')}${prefix}${path}`, {
         method,
         credentials: 'omit',
         headers: {
           Accept: 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
+          ...(bearer && { Authorization: `Bearer ${bearer}` }),
           ...(body !== undefined && !upload && { 'Content-Type': 'application/json' }),
         },
         body: body === undefined || upload ? body : JSON.stringify(body),
         signal: controller.signal,
       });
     } catch {
-      throw new ApiError('Could not reach the inbox. Check your connection.');
+      throw new ApiError('Could not reach the server. Check your connection.');
     } finally {
       clearTimeout(timeout);
     }
-    if (response.status === 401 && token) onExpired?.(token);
+    if (response.status === 401 && bearer) onExpired?.(bearer);
     if (response.status === 204) return null;
     const result = await response.json().catch(() => null);
-    if (!response.ok || result?.status !== 'success') {
+    const succeeded = response.ok && (whole ? result !== null : result?.status === 'success');
+    if (!succeeded) {
       const message = response.status === 429 ? 'Too many attempts. Try again shortly.' :
-        response.status >= 500 ? 'The inbox is temporarily unavailable.' : result?.message;
+        response.status >= 500 && response.status !== 502 ? 'The server is temporarily unavailable.' : result?.message;
       throw new ApiError(message || 'The request could not be completed.', response.status);
     }
-    return result.data;
+    return whole ? result : result.data;
   };
+}
+
+export function createOrganizationApi({ origin, organization, hubApi, fetchImpl }) {
+  let pass = null;
+  const passToken = async () => {
+    if (!pass || Date.parse(pass.expiresAt) - Date.now() < 60_000) {
+      pass = await hubApi('/organization-token', { method: 'POST', body: { organization } });
+    }
+    return pass.token;
+  };
+  const call = createApi({ origin, prefix: '/api', getToken: passToken, whole: true, fetchImpl });
+  const api = async (path, options) => {
+    try {
+      return await call(path, options);
+    } catch (err) {
+      if (err.status !== 401 || !pass) throw err;
+      pass = null;
+      return call(path, options);
+    }
+  };
+  api.passToken = passToken;
+  api.origin = origin;
+  return api;
 }
 
 export function pagePath(path, { cursor } = {}) {

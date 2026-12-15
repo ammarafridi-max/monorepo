@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApi, notificationThread, pagePath } from '../src/api.js';
+import { createApi, createOrganizationApi, notificationThread, pagePath } from '../src/api.js';
 
 test('mobile requests use the scoped bearer and keep search terms out of the URL', async () => {
   const requests = [];
@@ -31,4 +31,26 @@ test('session expiry and notification paths are handled by the mobile client', a
   assert.deepEqual(expired, ['fixture']);
   assert.equal(notificationThread({ conversationId: '000000000000000000000001' }), '000000000000000000000001');
   assert.equal(notificationThread({ conversationId: '../../admin' }), null);
+});
+
+test('organization requests reuse a pass and fetch a fresh one when it is rejected', async () => {
+  const passes = [];
+  const hubApi = async (path, { body }) => {
+    passes.push(body.organization);
+    return { token: `pass-${passes.length}`, expiresAt: new Date(Date.now() + 900_000).toISOString() };
+  };
+  const seen = [];
+  const api = createOrganizationApi({
+    origin: 'https://fixture.example.test', organization: 'travl', hubApi,
+    fetchImpl: async (url, options) => {
+      seen.push([url, options.headers.Authorization]);
+      if (seen.length === 2) return Response.json({ status: 'fail', message: 'expired' }, { status: 401 });
+      return Response.json({ message: 'ok', data: [], pagination: { total: 0 } });
+    },
+  });
+  assert.deepEqual(await api('/insurance?page=1'), { message: 'ok', data: [], pagination: { total: 0 } });
+  await api('/tickets');
+  assert.deepEqual(seen.map(([, auth]) => auth), ['Bearer pass-1', 'Bearer pass-1', 'Bearer pass-2']);
+  assert.equal(seen[0][0], 'https://fixture.example.test/api/insurance?page=1');
+  assert.deepEqual(passes, ['travl', 'travl']);
 });

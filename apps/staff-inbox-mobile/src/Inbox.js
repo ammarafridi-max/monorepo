@@ -25,8 +25,8 @@ function TagChip({ tag, active, onPress }) {
   const { background, foreground } = useTagColor(tag.color);
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`Tag ${tag.name}`} onPress={onPress}
-      style={[local.chip, { flexDirection: 'row', alignItems: 'center', gap: 6 }, active && { backgroundColor: background, borderColor: foreground }]}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: foreground }} />
+      style={[local.chip, { flexDirection: 'row', alignItems: 'center', gap: 5 }, active && { backgroundColor: background, borderColor: foreground }]}>
+      <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: foreground }} />
       <Text style={[local.chipText, active && { color: foreground, fontWeight: '700' }]}>{tag.name}</Text>
     </Pressable>
   );
@@ -46,6 +46,7 @@ function ConversationRow({ item, onPress }) {
       <View style={local.rowBody}>
         <View style={local.rowTop}>
           <Text numberOfLines={1} style={local.name}>{title}</Text>
+          {item.tags?.length > 0 && <TagRow tags={item.tags} />}
           <Text style={[local.time, unread && local.timeUnread]}>{listTime(item.lastMessageAt)}</Text>
         </View>
         <View style={local.rowBottom}>
@@ -53,7 +54,6 @@ function ConversationRow({ item, onPress }) {
           <Text numberOfLines={1} style={[local.preview, unread && local.previewUnread]}>{item.preview || 'Attachment'}</Text>
           {unread && <View style={local.badge}><Text style={local.badgeText}>{item.unreadCount}</Text></View>}
         </View>
-        {item.tags?.length > 0 && <TagRow tags={item.tags} />}
       </View>
     </Pressable>
   );
@@ -162,14 +162,14 @@ const makeLocal = (colors) => ({
   newText: { color: colors.tealText, fontSize: 14, fontWeight: '700' },
   searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   search: { height: 48 },
-  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
+  chips: { flexDirection: 'row', gap: 6, paddingHorizontal: 20 },
   chipScroll: { marginHorizontal: -20, flexGrow: 0 },
   chip: {
-    borderRadius: 16, paddingHorizontal: 14, height: 30, justifyContent: 'center',
-    backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line,
+    borderRadius: 13, paddingHorizontal: 10, height: 26, justifyContent: 'center',
+    backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
   },
   chipActive: { backgroundColor: colors.teal, borderColor: colors.teal },
-  chipText: { color: colors.muted, fontSize: 14, fontWeight: '500' },
+  chipText: { color: colors.muted, fontSize: 12.5, fontWeight: '500' },
   chipTextActive: { color: colors.onTeal, fontWeight: '700' },
   pushNote: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14,
@@ -177,10 +177,10 @@ const makeLocal = (colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
   rowBody: { flex: 1, gap: 3 },
-  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowBottom: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '700' },
-  time: { color: colors.muted, fontSize: 12 },
+  name: { flexShrink: 1, color: colors.ink, fontSize: 15, fontWeight: '700' },
+  time: { marginLeft: 'auto', paddingLeft: 2, color: colors.muted, fontSize: 12 },
   timeUnread: { color: colors.tealText, fontWeight: '600' },
   preview: { flex: 1, color: colors.muted, fontSize: 14 },
   previewUnread: { color: colors.ink },

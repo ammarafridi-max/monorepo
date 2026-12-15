@@ -30,8 +30,12 @@ export default function Places({ visible, api, onPick, onClose }) {
     void load();
   }, [visible, load]);
 
+  const editPlace = (place) => setEditing({
+    ...place, address: place.address ?? '', coordinates: `${place.latitude}, ${place.longitude}`,
+  });
+
   return (
-    <BottomSheet visible={visible} title={editing ? (editing.id ? 'Edit place' : 'New place') : 'Send a location'} onClose={onClose}>
+    <BottomSheet visible={visible} title={editing ? (editing.id ? 'Edit place' : 'New place') : onPick ? 'Send a location' : 'Saved places'} onClose={onClose}>
       {editing ? (
         <PlaceForm api={api} place={editing} onDone={() => { setEditing(null); void load(); }} onCancel={() => setEditing(null)} />
       ) : (
@@ -45,10 +49,8 @@ export default function Places({ visible, api, onPick, onClose }) {
           {!items && !error ? <ActivityIndicator color={colors.tealText} style={{ paddingVertical: 24 }} /> : (
             <ScrollView style={{ maxHeight: listHeight }}>
               {(items ?? []).map((place) => (
-                <Pressable key={place.id} accessibilityRole="button" accessibilityHint="Sends this location. Long press to edit."
-                  onPress={() => onPick(place)} onLongPress={() => setEditing({
-                    ...place, address: place.address ?? '', coordinates: `${place.latitude}, ${place.longitude}`,
-                  })}
+                <Pressable key={place.id} accessibilityRole="button" accessibilityHint={onPick ? 'Sends this location. Long press to edit.' : 'Edits this place.'}
+                  onPress={() => (onPick ? onPick(place) : editPlace(place))} onLongPress={() => editPlace(place)}
                   style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
                   <View style={local.icon}><MapPin size={19} color={colors.tealText} strokeWidth={2} /></View>
                   <View style={{ flex: 1 }}>
@@ -62,7 +64,7 @@ export default function Places({ visible, api, onPick, onClose }) {
               )}
             </ScrollView>
           )}
-          {items?.length > 0 && <Text style={local.hint}>Tap to send. Long press to edit.</Text>}
+          {items?.length > 0 && onPick && <Text style={local.hint}>Tap to send. Long press to edit.</Text>}
         </View>
       )}
     </BottomSheet>
@@ -110,10 +112,11 @@ function PlaceForm({ api, place, onDone, onCancel }) {
           : 'In Google Maps, long press the spot, then copy the coordinates shown at the top.'}
       </Text>
       <ErrorNote error={error} />
-      <Button title="Save" busy={busy} disabled={!name.trim() || !point} onPress={save} />
       <View style={local.formActions}>
-        <TextButton title="Cancel" onPress={onCancel} disabled={busy} />
-        {place.id && <TextButton title="Delete" tone="danger" onPress={remove} disabled={busy} />}
+        {place.id && <TextButton compact title="Delete" tone="danger" onPress={remove} disabled={busy} />}
+        <View style={local.spacer} />
+        <TextButton compact title="Cancel" onPress={onCancel} disabled={busy} />
+        <Button compact title="Save" busy={busy} disabled={!name.trim() || !point} onPress={save} />
       </View>
     </View>
   );
@@ -130,5 +133,6 @@ const makeLocal = (colors) => ({
     backgroundColor: colors.canvas, borderWidth: 1.5, borderColor: colors.line, borderRadius: 14,
     paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: colors.ink,
   },
-  formActions: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
+  formActions: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingLeft: 6 },
+  spacer: { flex: 1 },
 });

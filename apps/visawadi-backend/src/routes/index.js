@@ -61,6 +61,7 @@ const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } 
   db,
   identityDb,
   organization: config.brand.key,
+  staffTokens: config.staffTokens,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,
@@ -220,7 +221,7 @@ if (staffInbox) {
     models: { VisaLead: db.model("visa-lead"), Contact: staffInbox.models.Contact, Conversation: staffInbox.models.Conversation },
     scope: staffInbox.scope,
   });
-  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter, records }));
+  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter, records, exchange: auth.protect }));
 }
 
 if (config.anthropicApiKey) {
