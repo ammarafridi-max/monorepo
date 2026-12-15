@@ -55,9 +55,6 @@ export default function OrganizationSheet({ visible, organizations, activeKey, o
               {available && pendingText(counts[organization.key]) ? (
                 <Text style={local.pending} numberOfLines={2}>{pendingText(counts[organization.key])}</Text>
               ) : null}
-              <Text style={local.role} numberOfLines={1}>
-                {roleName(organization.role)}{available ? '' : ' · Not in the app yet'}
-              </Text>
             </View>
             {active && <Check size={18} color={colors.tealText} strokeWidth={2.6} style={local.check} />}
           </Pressable>
@@ -73,6 +70,5 @@ const makeLocal = (colors) => ({
   name: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   unavailable: { color: colors.muted },
   pending: { color: colors.tealText, fontSize: 12.5, fontWeight: '600' },
-  role: { color: colors.muted, fontSize: 13 },
   check: { marginRight: 4 },
 });
