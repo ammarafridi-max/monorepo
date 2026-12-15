@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApi, createOrganizationApi, notificationThread, pagePath } from '../src/api.js';
+import { countedPageOf, createApi, createOrganizationApi, notificationThread, pagePath } from '../src/api.js';
 
 test('mobile requests use the scoped bearer and keep search terms out of the URL', async () => {
   const requests = [];
@@ -65,4 +65,13 @@ test('notification taps resolve to an organization and record, ignoring anything
   assert.deepEqual(notificationTarget({ organization: 'mdt', type: 'ticket', id: '../x' }), { organization: 'mdt', type: null, id: null });
   assert.equal(notificationTarget({ organization: 'Bad Org' }), null);
   assert.equal(notificationTarget(null), null);
+});
+
+test('counted pages use the session id and stop at the total', () => {
+  const first = countedPageOf({ data: [{ sessionId: 'a' }, { _id: 'b' }], total: 3, page: 1, limit: 2 });
+  assert.deepEqual(first.items.map((item) => item.id), ['a', 'b']);
+  assert.equal(first.total, 3);
+  assert.equal(first.nextPage, 2);
+  assert.equal(countedPageOf({ data: [{ sessionId: 'c' }], total: 3, page: 2, limit: 2 }).nextPage, null);
+  assert.deepEqual(countedPageOf(null), { items: [], total: 0, nextPage: null });
 });

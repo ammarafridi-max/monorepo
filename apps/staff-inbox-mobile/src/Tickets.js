@@ -109,10 +109,9 @@ function reservationText({ ticket, user, brand }) {
   };
 }
 
-function SendReservation({ api, ticket, user, brand, onSent, onCancel }) {
+export function SendReservation({ api, path, preset, onSent, onCancel }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
-  const preset = reservationText({ ticket, user, brand });
   const [subject, setSubject] = useState(preset.subject);
   const [body, setBody] = useState(preset.body);
   const [file, setFile] = useState(null);
@@ -139,7 +138,7 @@ function SendReservation({ api, ticket, user, brand, onSent, onCancel }) {
       form.append('subject', subject.trim());
       form.append('body', body.trim());
       form.append('file', file);
-      const result = await api(`/tickets/${encodeURIComponent(ticket.sessionId)}/send-reservation`, { method: 'POST', body: form });
+      const result = await api(path, { method: 'POST', body: form });
       onSent(result.data);
     } catch (err) {
       setError(err.message);
@@ -256,7 +255,7 @@ export function TicketDetail({ api, id, goBack, user, brand = 'Travl' }) {
             {paid && (
               <Section title="Reservation">
                 {sending ? (
-                  <SendReservation api={api} ticket={ticket} user={user} brand={brand} onCancel={() => setSending(false)}
+                  <SendReservation api={api} path={`${path}/send-reservation`} preset={reservationText({ ticket, user, brand })} onCancel={() => setSending(false)}
                     onSent={(updated) => { setSending(false); setRecord((current) => ({ ...current, ...updated })); }} />
                 ) : (
                   <View style={local.form}>

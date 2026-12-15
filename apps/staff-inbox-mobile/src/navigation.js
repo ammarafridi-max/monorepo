@@ -1,4 +1,4 @@
-import { CalendarCheck, CarFront, CircleDollarSign, CircleUserRound, FileText, Map as MapIcon, MapPin, MapPinned, Menu, MessageCircle, MessageSquareText, Plane, ReceiptText, ShieldCheck, Tag, UserRoundPlus, UsersRound, Zap } from 'lucide-react-native';
+import { CalendarCheck, CarFront, CircleDollarSign, CircleUserRound, FileText, Hotel, Map as MapIcon, MapPin, MapPinned, Menu, MessageCircle, MessageSquareText, Plane, ReceiptText, ShieldCheck, Tag, UserRoundPlus, UsersRound, Zap } from 'lucide-react-native';
 
 export const sections = {
   chats: { label: 'Chat', icon: MessageCircle },
@@ -14,6 +14,7 @@ export const sections = {
   availabilityRules: { label: 'Availability', icon: CalendarCheck },
   insurance: { label: 'Insurance', icon: ShieldCheck },
   tickets: { label: 'Tickets', icon: Plane },
+  hotelBookings: { label: 'Hotels', icon: Hotel },
   itineraries: { label: 'Itineraries', icon: MapIcon },
   adminUsers: { label: 'Admin users', icon: UsersRound },
   applications: { label: 'Applications', icon: FileText },
@@ -32,6 +33,7 @@ const layouts = {
   visawadi: ['chats', 'leads', 'applications'],
   travl: ['insurance', 'tickets', 'itineraries'],
   emirateslimo: ['limoOrders', 'fleet', 'pricingRules'],
+  dt365: ['tickets', 'hotelBookings'],
   default: ['chats', 'orders'],
 };
 

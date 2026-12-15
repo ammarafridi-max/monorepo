@@ -101,3 +101,11 @@ export function withQuery(path, params) {
     .join('&');
   return query ? `${path}?${query}` : path;
 }
+
+export function countedPageOf(result) {
+  const items = (result?.data ?? []).map((item) => ({ ...item, id: String(item.sessionId ?? item._id) }));
+  const page = Number(result?.page) || 1;
+  const limit = Number(result?.limit) || items.length;
+  const total = Number(result?.total) || items.length;
+  return { items, total, nextPage: limit > 0 && page * limit < total ? page + 1 : null };
+}

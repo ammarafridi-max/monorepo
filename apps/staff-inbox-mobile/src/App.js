@@ -16,6 +16,7 @@ import Applications from './Applications.js';
 import ApplicationDetail from './ApplicationDetail.js';
 import Insurance, { InsuranceDetail } from './Insurance.js';
 import Tickets, { TicketDetail } from './Tickets.js';
+import HotelBookings, { HotelBookingDetail } from './HotelBookings.js';
 import Itineraries, { ItineraryDetail } from './Itineraries.js';
 import AdminUsers, { AdminUserDetail } from './AdminUsers.js';
 import LimoOrders, { LimoOrderDetail } from './LimoOrders.js';
@@ -41,7 +42,7 @@ const secure = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY 
 const anonymousApi = createApi({ origin: hubOrigin, prefix: '/api/staff-app' });
 const inboxOrigin = originOf(inboxOrganization);
 const expiredNotice = 'Your session expired. Sign in again.';
-const openableRecords = { visawadi: ['lead'], travl: ['ticket'], emirateslimo: ['limoOrder'] };
+const openableRecords = { visawadi: ['lead'], travl: ['ticket'], emirateslimo: ['limoOrder'], dt365: ['ticket', 'hotelBooking'] };
 
 export default function App() {
   return (
@@ -290,6 +291,7 @@ function StaffApp() {
       <>
         {activeTab === 'insurance' && <Insurance api={managerApi} openRecord={openRecord} />}
         {activeTab === 'tickets' && <Tickets api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'hotelBookings' && <HotelBookings api={managerApi} openRecord={openRecord} />}
         {activeTab === 'itineraries' && <Itineraries api={managerApi} openRecord={openRecord} />}
         {activeTab === 'adminUsers' && <AdminUsers api={managerApi} openRecord={openRecord} />}
         {activeTab === 'limoOrders' && <LimoOrders api={managerApi} openRecord={openRecord} />}
@@ -306,14 +308,15 @@ function StaffApp() {
       : record.type === 'application' ? <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
         : record.type === 'insurance' ? <InsuranceDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
           : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
-            : record.type === 'itinerary' ? <ItineraryDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
-              : record.type === 'adminUser' ? <AdminUserDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} self={session?.user} />
-                : record.type === 'limoOrder' ? <LimoOrderDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} />
-                  : record.type === 'vehicle' ? <VehicleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
-                    : record.type === 'zone' ? <ZoneDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} />
-                      : record.type === 'pricingRule' ? <PricingRuleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
-                        : record.type === 'availabilityRule' ? <AvailabilityRuleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
-                          : null;
+            : record.type === 'hotelBooking' ? <HotelBookingDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
+              : record.type === 'itinerary' ? <ItineraryDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
+                : record.type === 'adminUser' ? <AdminUserDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} self={session?.user} />
+                  : record.type === 'limoOrder' ? <LimoOrderDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} />
+                    : record.type === 'vehicle' ? <VehicleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
+                      : record.type === 'zone' ? <ZoneDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} />
+                        : record.type === 'pricingRule' ? <PricingRuleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
+                          : record.type === 'availabilityRule' ? <AvailabilityRuleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
+                            : null;
 
   return (
     <SafeAreaProvider>
