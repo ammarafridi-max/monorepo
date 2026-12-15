@@ -57,6 +57,11 @@ export function createInboxModels(db) {
   pushJob.index({ businessNumberId: 1, doneAt: 1, nextAttempt: 1 });
   pushJob.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+  const quickReply = new mongoose.Schema({
+    ...scope, title: String, text: String, createdBy: objectId, updatedBy: objectId,
+  }, { timestamps: true });
+  quickReply.index({ businessNumberId: 1, title: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
+
   return {
     Contact: getOrRegisterModel(db, 'wa-inbox-contact', contact),
     Conversation: getOrRegisterModel(db, 'wa-inbox-conversation', conversation),
@@ -64,5 +69,6 @@ export function createInboxModels(db) {
     Status: getOrRegisterModel(db, 'wa-inbox-status', status),
     Session: getOrRegisterModel(db, 'wa-inbox-session', session),
     PushJob: getOrRegisterModel(db, 'wa-inbox-push-job', pushJob),
+    QuickReply: getOrRegisterModel(db, 'wa-inbox-quick-reply', quickReply),
   };
 }

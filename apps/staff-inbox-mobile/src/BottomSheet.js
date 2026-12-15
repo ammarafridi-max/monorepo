@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Keyboard, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStyles } from './theme.js';
 
@@ -9,6 +9,7 @@ export default function BottomSheet({ visible, title, onClose, children }) {
   const local = useStyles(makeLocal);
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
+  const [keyboardInset, setKeyboardInset] = useState(0);
   const drag = useRef(new Animated.Value(offscreen)).current;
   const close = useRef(onClose);
   close.current = onClose;
@@ -27,6 +28,15 @@ export default function BottomSheet({ visible, title, onClose, children }) {
     }
   }, [mounted, visible]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const shown = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardInset(Math.max(0, Dimensions.get('screen').height - event.endCoordinates.screenY));
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardInset(0));
+    return () => { shown.remove(); hidden.remove(); };
+  }, []);
+
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => dy > 4 && Math.abs(dy) > Math.abs(dx),
     onPanResponderMove: (_event, { dy }) => drag.setValue(Math.max(0, dy)),
@@ -44,7 +54,10 @@ export default function BottomSheet({ visible, title, onClose, children }) {
       <View style={local.root}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         <Animated.View {...pan.panHandlers}
-          style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 6, transform: [{ translateY: drag }] }]}>
+          style={[local.sheet, {
+            paddingBottom: keyboardInset ? keyboardInset + 12 : Math.max(insets.bottom, 12) + 6,
+            transform: [{ translateY: drag }],
+          }]}>
           <View style={local.handleArea}><View style={local.handle} /></View>
           {title && <Text accessibilityRole="header" style={local.title}>{title}</Text>}
           <View style={local.list}>{children}</View>

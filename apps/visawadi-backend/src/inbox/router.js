@@ -1,6 +1,7 @@
 import { Router } from 'express';
+import { createQuickRepliesRouter } from './quick-replies.js';
 
-export function createInboxRouter({ sessions, service, mobileRouter, records }) {
+export function createInboxRouter({ sessions, service, models, scope, mobileRouter, records }) {
   const router = Router();
   const send = (res, data) => res.json({ status: 'success', data });
 
@@ -33,6 +34,7 @@ export function createInboxRouter({ sessions, service, mobileRouter, records }) 
   router.post('/conversations/:id/replies', async (req, res) => send(res, await service.reply({
     id: req.params.id, text: req.body?.text, clientRequestId: req.body?.clientRequestId, userId: req.inboxUser.id,
   })));
+  router.use(createQuickRepliesRouter({ QuickReply: models.QuickReply, scope }));
   if (records) router.use(records);
   return router;
 }
