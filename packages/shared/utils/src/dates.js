@@ -34,3 +34,15 @@ export function coverEndDate(journeyType, startDate, endDate) {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y + years, m - 1, d - 1)).toISOString().slice(0, 10);
 }
+
+export function instantRange(from, to) {
+  const parse = (value) => {
+    if (typeof value !== 'string' || !value) return null;
+    const instant = new Date(value);
+    return Number.isNaN(instant.getTime()) ? null : instant;
+  };
+  const start = parse(from);
+  const end = parse(to);
+  if (!start && !end) return null;
+  return { ...(start && { $gte: start }), ...(end && { $lte: end }) };
+}

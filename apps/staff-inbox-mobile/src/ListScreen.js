@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { X } from 'lucide-react-native';
-import { Button, Chip, ErrorNote, Loading, SearchIcon, useUiStyles } from './ui.js';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { ListFilter, X } from 'lucide-react-native';
+import { Button, ErrorNote, Loading, SearchIcon, useUiStyles } from './ui.js';
+import FilterModal, { filtersActive } from './FilterModal.js';
 import { useStyles, useTheme } from './theme.js';
 
 export function useDebounced(value, delay = 300) {
@@ -14,12 +15,18 @@ export function useDebounced(value, delay = 300) {
 }
 
 export default function ListScreen({
-  title, list, filters, filter, setFilter, search, setSearch, searchLabel, emptyText, renderItem, headerAction,
+  title, list, filters, filter, setFilter, filterLabel = 'Status', filterGroups, filterValues, filterDefaults, setFilterValues,
+  dateRange = false, search, setSearch, searchLabel, emptyText, renderItem, headerAction, inset = 74,
 }) {
   const { colors } = useTheme();
   const styles = useUiStyles();
   const local = useStyles(makeLocal);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const groups = filterGroups ?? [{ key: 'filter', label: filterLabel, options: filters }];
+  const values = filterValues ?? { filter };
+  const defaults = filterDefaults ?? { filter: filters[0]?.key };
+  const filtered = filtersActive(groups, values, defaults);
   const { data, error, refreshing, loadingMore } = list;
 
   function toggleSearch() {
@@ -27,18 +34,31 @@ export default function ListScreen({
     setSearchOpen(!searchOpen);
   }
 
+  function apply(next) {
+    setFilterOpen(false);
+    if (setFilterValues) setFilterValues(next);
+    else setFilter(next.filter);
+  }
+
   return (
     <View style={styles.page}>
       <View style={local.header}>
         <View style={local.heading}>
-          <Text accessibilityRole="header" style={local.title}>{title}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           {data && <Text style={local.total}>{data.total}</Text>}
           <View style={{ flex: 1 }} />
           {headerAction}
-          <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : `Search ${title.toLowerCase()}`}
-            onPress={toggleSearch} hitSlop={8} style={local.searchButton}>
-            {searchOpen ? <X size={22} color={colors.ink} strokeWidth={2} /> : <SearchIcon />}
-          </Pressable>
+          <View style={local.icons}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Filter ${title.toLowerCase()}${filtered ? ', filters on' : ''}`}
+              onPress={() => setFilterOpen(true)} hitSlop={10} style={local.iconButton}>
+              <ListFilter size={19} color={filtered ? colors.tealText : colors.ink} strokeWidth={2} />
+              {filtered && <View style={local.dot} />}
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : `Search ${title.toLowerCase()}`}
+              onPress={toggleSearch} hitSlop={10} style={local.iconButton}>
+              {searchOpen ? <X size={19} color={colors.ink} strokeWidth={2} /> : <SearchIcon size={19} />}
+            </Pressable>
+          </View>
         </View>
         {searchOpen && (
           <TextInput style={[styles.input, local.search]} value={search} onChangeText={setSearch} maxLength={100} autoFocus
@@ -46,21 +66,15 @@ export default function ListScreen({
             autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
         )}
       </View>
-      <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={local.chips}>
-          {filters.map((option) => (
-            <Chip key={option.key} label={option.count === undefined ? option.label : `${option.label} ${option.count}`}
-              active={filter === option.key} onPress={() => setFilter(option.key)} />
-          ))}
-        </ScrollView>
-      </View>
+      <FilterModal visible={filterOpen} groups={groups} values={values} defaults={defaults} dateRange={dateRange}
+        onApply={apply} onClose={() => setFilterOpen(false)} />
       {error && <View style={{ paddingHorizontal: 16, paddingTop: 8 }}><ErrorNote error={error.message} retry={list.refresh} /></View>}
       {!data && !error ? <Loading /> : (
         <FlatList
           data={data?.items ?? []} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
           refreshing={refreshing} onRefresh={list.refresh}
           onEndReached={list.more} onEndReachedThreshold={0.4}
-          ItemSeparatorComponent={() => <View style={local.divider} />}
+          ItemSeparatorComponent={() => <View style={[local.divider, { marginLeft: inset }]} />}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextPage && (
             <View style={{ padding: 16 }}>
@@ -77,10 +91,11 @@ export default function ListScreen({
 const makeLocal = (colors) => ({
   header: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.4 },
   total: { color: colors.muted, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  icons: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  iconButton: { width: 30, height: 40, alignItems: 'center', justifyContent: 'center' },
   search: { height: 44, fontSize: 15 },
-  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dot: { position: 'absolute', top: 9, right: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.teal },
   divider: { height: 1, backgroundColor: colors.line, marginLeft: 74, marginRight: 20 },
 });

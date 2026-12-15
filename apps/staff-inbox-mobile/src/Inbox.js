@@ -105,12 +105,12 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
     <View style={styles.page}>
       <View style={local.header}>
         <View style={local.heading}>
-          <Text accessibilityRole="header" style={local.title}>Chats</Text>
+          <Text accessibilityRole="header" style={styles.title}>Chats</Text>
           {unreadCount > 0 && <View style={local.newPill}><Text style={local.newText}>{unreadCount} new</Text></View>}
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search conversations'}
-            accessibilityState={{ expanded: searchOpen }} onPress={toggleSearch} hitSlop={8} style={local.searchButton}>
-            {searchOpen ? <X size={22} color={colors.ink} strokeWidth={2} /> : <SearchIcon />}
+            accessibilityState={{ expanded: searchOpen }} onPress={toggleSearch} hitSlop={10} style={local.searchButton}>
+            {searchOpen ? <X size={19} color={colors.ink} strokeWidth={2} /> : <SearchIcon size={19} />}
           </Pressable>
         </View>
         {searchOpen && (
@@ -157,10 +157,9 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
 const makeLocal = (colors) => ({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, gap: 14 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.4 },
   newPill: { backgroundColor: colors.wash, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   newText: { color: colors.tealText, fontSize: 14, fontWeight: '700' },
-  searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  searchButton: { width: 30, height: 40, alignItems: 'center', justifyContent: 'center' },
   search: { height: 48 },
   chips: { flexDirection: 'row', gap: 6, paddingHorizontal: 20 },
   chipScroll: { marginHorizontal: -20, flexGrow: 0 },

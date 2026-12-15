@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import { AppError, logger, sanitizeAttribution, attributionChannelFilter, escapeRegex } from '@travel-suite/utils';
+import { AppError, logger, sanitizeAttribution, attributionChannelFilter, escapeRegex, instantRange } from '@travel-suite/utils';
 import {
   fromStripeMinorUnits,
   normalizeCurrencyCode,
@@ -342,6 +342,8 @@ function buildTicketFilter(query = {}) {
   Object.assign(queryObj, attributionChannelFilter(query.channel));
   const paidOnly = queryObj.paymentStatus === 'PAID';
   const recency = buildRecencyFilter(query.createdAt, paidOnly);
+  const created = instantRange(query.createdFrom, query.createdTo);
+  if (created) queryObj.createdAt = created;
   return {
     filter: {
       ...queryObj,

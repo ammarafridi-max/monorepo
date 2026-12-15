@@ -51,7 +51,7 @@ export default function Applications({ api, openRecord }) {
 
   return (
     <ListScreen
-      title="Applications" list={list} filters={applicationQueues} filter={filter} setFilter={setFilter}
+      title="Applications" list={list} filters={applicationQueues} filter={filter} setFilter={setFilter} filterLabel="Queue"
       search={search} setSearch={setSearch} searchLabel="Search by reference or country"
       emptyText={term ? 'No matching applications.' : 'Nothing in this queue.'}
       renderItem={({ item }) => <ApplicationRow item={item} onPress={() => openRecord({ type: 'application', id: item.id })} />}

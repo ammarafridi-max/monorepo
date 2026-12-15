@@ -69,7 +69,7 @@ export default function AdminUsers({ api, openRecord }) {
   const list = usePagedList(load);
   return (
     <ListScreen
-      title="Admin users" list={list} filters={filters} filter={filter} setFilter={setFilter}
+      title="Admin users" list={list} filters={filters} filter={filter} setFilter={setFilter} filterLabel="Account status"
       search={search} setSearch={setSearch} searchLabel="Search by name, username or email"
       emptyText={term ? 'No matching staff.' : 'No staff here.'}
       headerAction={directory?.canManage && (

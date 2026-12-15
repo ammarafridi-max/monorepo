@@ -48,7 +48,7 @@ export default function Leads({ api, openRecord }) {
 
   return (
     <ListScreen
-      title="Leads" list={list} filters={filters} filter={filter} setFilter={setFilter}
+      title="Leads" list={list} filters={filters} filter={filter} setFilter={setFilter} filterLabel="Status"
       search={search} setSearch={setSearch} searchLabel="Search by name, email or phone"
       emptyText={term ? 'No matching leads.' : 'No leads here yet.'}
       renderItem={({ item }) => <LeadRow item={item} onPress={() => openRecord({ type: 'lead', id: item.id })} />}

@@ -6,17 +6,24 @@ import ListScreen, { useDebounced } from './ListScreen.js';
 import { DetailHeader, formatDate, InfoRows, Section, useRecord } from './Detail.js';
 import { humanize } from './labels.js';
 import { listTime } from './time.js';
-import { Avatar, Button, ErrorNote, initialsOf, Loading, Pill, useUiStyles } from './ui.js';
+import { Button, ErrorNote, Loading, Pill, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePagedList } from './usePagedList.js';
+import { createdOptions, filterQuery } from './FilterModal.js';
 import { money, openLink, pageOf, phoneText, statusOf, whatsappLink } from './travl.js';
 
-const filters = [
-  { key: 'all', label: 'All', query: {} },
-  { key: 'paid', label: 'Paid', query: { paymentStatus: 'PAID' } },
-  { key: 'unpaid', label: 'Unpaid', query: { paymentStatus: 'UNPAID' } },
-  { key: 'failed', label: 'Failed', query: { status: 'FAILED' } },
+const filterGroups = [
+  { key: 'payment', label: 'Payment status', options: [
+    { key: 'any', label: 'Any', query: {} },
+    ...['PAID', 'UNPAID', 'REFUNDED'].map((value) => ({ key: value, label: statusOf(value).label, query: { paymentStatus: value } })),
+  ] },
+  { key: 'status', label: 'Itinerary status', options: [
+    { key: 'any', label: 'Any', query: {} },
+    ...['GENERATED', 'GENERATING', 'DRAFT', 'FAILED'].map((value) => ({ key: value, label: statusOf(value).label, query: { status: value } })),
+  ] },
+  { key: 'created', label: 'Created', options: createdOptions },
 ];
+const filterDefaults = { payment: 'any', status: 'any', created: 'any', from: null, to: null };
 
 function travellerOf(order) {
   const traveller = order?.input?.traveller;
@@ -31,7 +38,6 @@ function ItineraryRow({ item, onPress }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
-      <Avatar label={initialsOf(name)} size={42} />
       <View style={local.body}>
         <View style={local.top}>
           <Text numberOfLines={1} style={local.name}>{name}</Text>
@@ -49,17 +55,16 @@ function ItineraryRow({ item, onPress }) {
 }
 
 export default function Itineraries({ api, openRecord }) {
-  const [filter, setFilter] = useState('all');
+  const [values, setValues] = useState(filterDefaults);
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim());
-  const load = useCallback(async (page) => {
-    const { query } = filters.find((option) => option.key === filter);
-    return pageOf(await api(withQuery('/itineraries', { page, limit: 30, search: term, ...query })));
-  }, [api, filter, term]);
+  const load = useCallback(async (page) => pageOf(await api(withQuery('/itineraries', {
+    page, limit: 30, search: term, ...filterQuery(filterGroups, values),
+  }))), [api, values, term]);
   const list = usePagedList(load);
   return (
     <ListScreen
-      title="Itineraries" list={list} filters={filters} filter={filter} setFilter={setFilter}
+      inset={20} title="Itineraries" list={list} filterGroups={filterGroups} filterValues={values} filterDefaults={filterDefaults} setFilterValues={setValues} dateRange
       search={search} setSearch={setSearch} searchLabel="Search by traveller, email or country"
       emptyText={term ? 'No matching itineraries.' : 'No itineraries here.'}
       renderItem={({ item }) => <ItineraryRow item={item} onPress={() => openRecord({ type: 'itinerary', id: item.id })} />}
@@ -79,7 +84,7 @@ export function ItineraryDetail({ api, id, goBack }) {
   const days = order?.itineraryData?.days ?? [];
   return (
     <View style={styles.page}>
-      <DetailHeader title={name} subtitle={input.visaCountry && `${input.visaCountry} visa`} goBack={goBack} phone={phone}
+      <DetailHeader avatar={false} title={name} subtitle={input.visaCountry && `${input.visaCountry} visa`} goBack={goBack} phone={phone}
         actions={[
           traveller.email && { icon: Mail, label: `Email ${name}`, onPress: () => openLink(`mailto:${traveller.email}`) },
           whatsappLink(traveller.phone) && { icon: MessageCircle, label: `WhatsApp ${name}`, onPress: () => openLink(whatsappLink(traveller.phone)) },

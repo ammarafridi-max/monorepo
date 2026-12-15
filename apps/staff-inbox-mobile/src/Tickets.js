@@ -6,18 +6,45 @@ import { withQuery } from './api.js';
 import ListScreen, { useDebounced } from './ListScreen.js';
 import { DetailHeader, formatDate, InfoRows, Section, useRecord } from './Detail.js';
 import { listTime } from './time.js';
-import { Avatar, Button, ErrorNote, initialsOf, Loading, Pill, TextButton, useUiStyles } from './ui.js';
+import { Button, ErrorNote, Loading, Pill, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePagedList } from './usePagedList.js';
+import { createdOptions, filterQuery } from './FilterModal.js';
 import { Choices, leadName, money, openLink, pageOf, phoneText, statusOf, whatsappLink } from './travl.js';
 
-const filters = [
-  { key: 'paid', label: 'Paid', query: { paymentStatus: 'PAID' } },
-  { key: 'pending', label: 'To do', query: { paymentStatus: 'PAID', orderStatus: 'PENDING' } },
-  { key: 'today', label: 'Due today', query: { deliveryDate: 'today' } },
-  { key: 'unpaid', label: 'Unpaid', query: { paymentStatus: 'UNPAID' } },
-  { key: 'all', label: 'All', query: {} },
+const filterGroups = [
+  { key: 'payment', label: 'Payment status', options: [
+    { key: 'paid', label: 'Paid', query: { paymentStatus: 'PAID' } },
+    { key: 'unpaid', label: 'Unpaid', query: { paymentStatus: 'UNPAID' } },
+    { key: 'refunded', label: 'Refunded', query: { paymentStatus: 'REFUNDED' } },
+    { key: 'any', label: 'Any', query: {} },
+  ] },
+  { key: 'order', label: 'Delivery status', options: [
+    { key: 'any', label: 'Any', query: {} },
+    { key: 'pending', label: 'To do', query: { orderStatus: 'PENDING' } },
+    { key: 'progress', label: 'In progress', query: { orderStatus: 'PROGRESS' } },
+    { key: 'delivered', label: 'Delivered', query: { orderStatus: 'DELIVERED' } },
+  ] },
+  { key: 'delivery', label: 'Delivery date', options: [
+    { key: 'any', label: 'Any', query: {} },
+    { key: 'today', label: 'Today', query: { deliveryDate: 'today' } },
+    { key: 'tomorrow', label: 'Tomorrow', query: () => {
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      return { deliveryDate: `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}` };
+    } },
+  ] },
+  { key: 'type', label: 'Trip type', options: [
+    { key: 'any', label: 'Any', query: {} },
+    { key: 'oneway', label: 'One way', query: { type: 'One Way' } },
+    { key: 'return', label: 'Return', query: { type: 'Return' } },
+  ] },
+  { key: 'validity', label: 'Validity', options: [
+    { key: 'any', label: 'Any', query: {} },
+    ...['2 Days', '7 Days', '14 Days'].map((value) => ({ key: value, label: value.toLowerCase(), query: { ticketValidity: value } })),
+  ] },
+  { key: 'created', label: 'Created', options: createdOptions },
 ];
+const filterDefaults = { payment: 'paid', order: 'any', delivery: 'any', type: 'any', validity: 'any', created: 'any', from: null, to: null };
 const orderStatuses = ['PENDING', 'PROGRESS', 'DELIVERED'];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -39,7 +66,6 @@ function TicketRow({ item, onPress }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
-      <Avatar label={initialsOf(name)} size={42} />
       <View style={local.body}>
         <View style={local.top}>
           <Text numberOfLines={1} style={local.name}>{[name, others].filter(Boolean).join(' ')}</Text>
@@ -55,17 +81,16 @@ function TicketRow({ item, onPress }) {
 }
 
 export default function Tickets({ api, openRecord }) {
-  const [filter, setFilter] = useState('paid');
+  const [values, setValues] = useState(filterDefaults);
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim());
-  const load = useCallback(async (page) => {
-    const { query } = filters.find((option) => option.key === filter);
-    return pageOf(await api(withQuery('/tickets', { page, limit: 30, search: term, ...query })));
-  }, [api, filter, term]);
+  const load = useCallback(async (page) => pageOf(await api(withQuery('/tickets', {
+    page, limit: 30, search: term, ...filterQuery(filterGroups, values),
+  }))), [api, values, term]);
   const list = usePagedList(load);
   return (
     <ListScreen
-      title="Tickets" list={list} filters={filters} filter={filter} setFilter={setFilter}
+      inset={20} title="Tickets" list={list} filterGroups={filterGroups} filterValues={values} filterDefaults={filterDefaults} setFilterValues={setValues} dateRange
       search={search} setSearch={setSearch} searchLabel="Search by name, email, phone or route"
       emptyText={term ? 'No matching tickets.' : 'No tickets here.'}
       renderItem={({ item }) => <TicketRow item={item} onPress={() => openRecord({ type: 'ticket', id: item.id })} />}
@@ -189,7 +214,7 @@ export function TicketDetail({ api, id, goBack, user, brand = 'Travl' }) {
   const flights = [ticket?.flightDetails?.departureFlight, ticket?.flightDetails?.returnFlight].filter(Boolean);
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <DetailHeader title={name} subtitle={route(ticket ?? {})} goBack={goBack} phone={phone}
+      <DetailHeader avatar={false} title={name} subtitle={route(ticket ?? {})} goBack={goBack} phone={phone}
         actions={[
           ticket?.email && { icon: Mail, label: `Email ${name}`, onPress: () => openLink(`mailto:${ticket.email}`) },
           whatsappLink(ticket?.phoneNumber) && { icon: MessageCircle, label: `WhatsApp ${name}`, onPress: () => openLink(whatsappLink(ticket.phoneNumber)) },

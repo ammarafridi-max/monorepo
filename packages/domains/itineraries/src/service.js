@@ -1,4 +1,4 @@
-import { AppError, logger, sanitizeAttribution, attributionChannelFilter } from '@travel-suite/utils';
+import { AppError, logger, sanitizeAttribution, attributionChannelFilter, instantRange } from '@travel-suite/utils';
 import { reportGa4PurchaseOnce } from '@travel-suite/utils/ga4';
 import { fromStripeMinorUnits, toStripeMinorUnits } from '@travel-suite/utils/currency';
 import { validateItinerary, computeMainDestination, computeReturnHome } from './validation.js';
@@ -354,6 +354,8 @@ export function createItineraryService({
     if (query.paymentStatus && query.paymentStatus !== 'all') queryObj.paymentStatus = query.paymentStatus;
     if (query.status && query.status !== 'all') queryObj.status = query.status;
     applyItineraryCreatedAtFilter(queryObj, query.createdAt);
+    const created = instantRange(query.createdFrom, query.createdTo);
+    if (created) queryObj.createdAt = created;
     Object.assign(queryObj, attributionChannelFilter(query.channel));
     const finalQuery = { ...queryObj, ...itinerarySearchFilter(query.search) };
 

@@ -129,10 +129,10 @@ export function Chip({ label, active, onPress }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
       style={{
-        borderRadius: 16, paddingHorizontal: 14, height: 30, justifyContent: 'center', borderWidth: 1.5,
+        borderRadius: 13, paddingHorizontal: 10, height: 26, justifyContent: 'center', borderWidth: 1,
         backgroundColor: active ? colors.teal : colors.paper, borderColor: active ? colors.teal : colors.line,
       }}>
-      <Text style={{ color: active ? colors.onTeal : colors.muted, fontSize: 14, fontWeight: active ? '700' : '500' }}>{label}</Text>
+      <Text style={{ color: active ? colors.onTeal : colors.muted, fontSize: 12.5, fontWeight: active ? '700' : '500' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -180,7 +180,7 @@ const makeStyles = (colors) => ({
     backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1.5,
     borderRadius: 16, paddingHorizontal: 20, height: 58, fontSize: 17, color: colors.ink,
   },
-  title: { fontSize: 32, fontWeight: '800', color: colors.ink, letterSpacing: -0.4 },
+  title: { fontSize: 24, fontWeight: '800', color: colors.ink, letterSpacing: -0.3 },
   muted: { fontSize: 15, color: colors.muted },
   button: { backgroundColor: colors.teal, borderRadius: 16, height: 60, justifyContent: 'center', paddingHorizontal: 20 },
   compact: { height: 36, borderRadius: 10, paddingHorizontal: 14, minWidth: 70 },

@@ -5,18 +5,30 @@ import { withQuery } from './api.js';
 import ListScreen, { useDebounced } from './ListScreen.js';
 import { DetailHeader, formatDate, InfoRows, Section, useRecord } from './Detail.js';
 import { listTime } from './time.js';
-import { Avatar, Button, ErrorNote, initialsOf, Loading, Pill, useUiStyles } from './ui.js';
+import { Button, ErrorNote, Loading, Pill, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePagedList } from './usePagedList.js';
+import { createdOptions, filterQuery } from './FilterModal.js';
 import { Choices, leadName, money, openLink, pageOf, phoneText, statusOf, whatsappLink } from './travl.js';
 
-const filters = [
-  { key: 'all', label: 'All' },
-  { key: 'PAID', label: 'Paid' },
-  { key: 'PENDING', label: 'Pending' },
-  { key: 'UNPAID', label: 'Unpaid' },
-  { key: 'FAILED', label: 'Failed' },
+const filterGroups = [
+  { key: 'payment', label: 'Payment status', options: [
+    { key: 'any', label: 'Any', query: {} },
+    ...['PAID', 'PENDING', 'UNPAID', 'FAILED', 'REFUNDED'].map((value) => ({ key: value, label: statusOf(value).label, query: { paymentStatus: value } })),
+  ] },
+  { key: 'policy', label: 'Policy status', options: [
+    { key: 'any', label: 'Any', query: {} },
+    ...['ISSUED', 'PENDING', 'NOT_ISSUED', 'FAILED'].map((value) => ({ key: value, label: statusOf(value).label, query: { issuanceStatus: value } })),
+  ] },
+  { key: 'cover', label: 'Cover', options: [
+    { key: 'any', label: 'Any', query: {} },
+    { key: 'single', label: 'Single trip', query: { journeyType: 'single' } },
+    { key: 'annual', label: 'Annual', query: { journeyType: 'annual' } },
+    { key: 'biennial', label: 'Two years', query: { journeyType: 'biennial' } },
+  ] },
+  { key: 'created', label: 'Created', options: createdOptions },
 ];
+const filterDefaults = { payment: 'any', policy: 'any', cover: 'any', created: 'any', from: null, to: null };
 const paymentStatuses = ['UNPAID', 'PENDING', 'PAID', 'FAILED', 'REFUNDED'];
 const journeys = { single: 'Single trip', annual: 'Annual', biennial: 'Two years' };
 
@@ -29,7 +41,6 @@ function InsuranceRow({ item, onPress }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
-      <Avatar label={initialsOf(name)} size={42} />
       <View style={local.body}>
         <View style={local.top}>
           <Text numberOfLines={1} style={local.name}>{[name, people].filter(Boolean).join(' ')}</Text>
@@ -47,16 +58,16 @@ function InsuranceRow({ item, onPress }) {
 }
 
 export default function Insurance({ api, openRecord }) {
-  const [filter, setFilter] = useState('all');
+  const [values, setValues] = useState(filterDefaults);
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim());
   const load = useCallback(async (page) => pageOf(await api(withQuery('/insurance', {
-    page, limit: 30, search: term, paymentStatus: filter === 'all' ? undefined : filter,
-  }))), [api, filter, term]);
+    page, limit: 30, search: term, ...filterQuery(filterGroups, values),
+  }))), [api, values, term]);
   const list = usePagedList(load);
   return (
     <ListScreen
-      title="Insurance" list={list} filters={filters} filter={filter} setFilter={setFilter}
+      inset={20} title="Insurance" list={list} filterGroups={filterGroups} filterValues={values} filterDefaults={filterDefaults} setFilterValues={setValues} dateRange
       search={search} setSearch={setSearch} searchLabel="Search by name, email or policy"
       emptyText={term ? 'No matching applications.' : 'No insurance applications here.'}
       renderItem={({ item }) => <InsuranceRow item={item} onPress={() => openRecord({ type: 'insurance', id: item.id })} />}
@@ -93,7 +104,7 @@ export function InsuranceDetail({ api, id, goBack }) {
   const issued = application?.issuanceStatus === 'ISSUED' && application?.policyId;
   return (
     <View style={styles.page}>
-      <DetailHeader title={name} subtitle={application?.email} goBack={goBack} phone={phone}
+      <DetailHeader avatar={false} title={name} subtitle={application?.email} goBack={goBack} phone={phone}
         actions={[
           application?.email && { icon: Mail, label: `Email ${name}`, onPress: () => openLink(`mailto:${application.email}`) },
           whatsappLink(application?.mobile) && { icon: MessageCircle, label: `WhatsApp ${name}`, onPress: () => openLink(whatsappLink(application.mobile)) },

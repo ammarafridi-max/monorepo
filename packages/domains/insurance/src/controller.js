@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { AppError, catchAsync, attributionChannelFilter, escapeRegex } from '@travel-suite/utils';
+import { AppError, catchAsync, attributionChannelFilter, escapeRegex, instantRange } from '@travel-suite/utils';
 import { normalizeCurrencyCode } from '@travel-suite/utils/currency';
 
 const FALLBACK_PREMIUM_CURRENCY = 'AED';
@@ -16,8 +16,8 @@ function withoutExcludedPlans(data) {
 
 function buildApplicationsFilter(query = {}) {
   const queryObj = { ...query };
-  const { createdAt, search } = queryObj;
-  ['page', 'limit', 'search', 'createdAt', 'channel'].forEach((f) => delete queryObj[f]);
+  const { createdAt, search, createdFrom, createdTo } = queryObj;
+  ['page', 'limit', 'search', 'createdAt', 'channel', 'createdFrom', 'createdTo'].forEach((f) => delete queryObj[f]);
   Object.keys(queryObj).forEach((k) => queryObj[k] === 'all' && delete queryObj[k]);
 
   const filter = { ...queryObj, ...attributionChannelFilter(query.channel) };
@@ -33,6 +33,9 @@ function buildApplicationsFilter(query = {}) {
       filter.createdAt = { $gte: new Date(now.getTime() - map[createdAt] * 60 * 60 * 1000) };
     }
   }
+
+  const created = instantRange(createdFrom, createdTo);
+  if (created) filter.createdAt = created;
 
   if (search) {
     const regex = new RegExp(escapeRegex(search), 'i');

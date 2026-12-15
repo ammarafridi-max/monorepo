@@ -30,7 +30,7 @@ export function callablePhone(phone) {
   return digits.replace(/\D/g, '').length >= 6 ? digits : null;
 }
 
-export function DetailHeader({ title, subtitle, goBack, phone, conversationId, openThread, actions = [] }) {
+export function DetailHeader({ title, subtitle, goBack, phone, conversationId, openThread, actions = [], avatar = true }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const dial = callablePhone(phone);
@@ -39,7 +39,7 @@ export function DetailHeader({ title, subtitle, goBack, phone, conversationId, o
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={12} style={local.back}>
         <Chevron color={colors.ink} />
       </Pressable>
-      <Avatar label={initialsOf(title)} size={36} />
+      {avatar && <Avatar label={initialsOf(title)} size={36} />}
       <View style={{ flex: 1, gap: 1 }}>
         <Text accessibilityRole="header" numberOfLines={1} style={local.title}>{title}</Text>
         {subtitle && <Text numberOfLines={1} style={local.subtitle}>{subtitle}</Text>}

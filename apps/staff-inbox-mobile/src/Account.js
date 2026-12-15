@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { roleName } from './OrganizationSheet.js';
-import { Avatar, initialsOf, TextButton } from './ui.js';
+import { Avatar, initialsOf, TextButton, useUiStyles } from './ui.js';
 import { appearances, useStyles, useTheme } from './theme.js';
 
 const pushText = {
@@ -41,11 +41,12 @@ function AppearancePicker() {
 }
 
 export default function Account({ user, organization, expiresAt, pushState, enablePush, signOut }) {
+  const styles = useUiStyles();
   const local = useStyles(makeLocal);
   const [leaving, setLeaving] = useState(false);
   return (
     <ScrollView contentContainerStyle={local.page}>
-      <Text accessibilityRole="header" style={local.title}>Account</Text>
+      <Text accessibilityRole="header" style={[styles.title, local.title]}>Account</Text>
       <View style={[local.card, local.profile]}>
         <Avatar label={initialsOf(user?.name || user?.email)} size={44} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -78,7 +79,7 @@ export default function Account({ user, organization, expiresAt, pushState, enab
 
 const makeLocal = (colors) => ({
   page: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28, gap: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.4, marginBottom: 2, paddingHorizontal: 4 },
+  title: { marginBottom: 2, paddingHorizontal: 4 },
   card: { backgroundColor: colors.paper, borderRadius: 14, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   name: { color: colors.ink, fontSize: 16, fontWeight: '700' },
