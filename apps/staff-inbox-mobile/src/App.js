@@ -18,6 +18,11 @@ import Insurance, { InsuranceDetail } from './Insurance.js';
 import Tickets, { TicketDetail } from './Tickets.js';
 import Itineraries, { ItineraryDetail } from './Itineraries.js';
 import AdminUsers, { AdminUserDetail } from './AdminUsers.js';
+import LimoOrders, { LimoOrderDetail } from './LimoOrders.js';
+import Fleet, { VehicleDetail } from './Fleet.js';
+import Zones, { ZoneDetail } from './Zones.js';
+import PricingRules, { PricingRuleDetail } from './PricingRules.js';
+import AvailabilityRules, { AvailabilityRuleDetail } from './AvailabilityRules.js';
 import { menuFor, menuScreens, sections, tabsFor } from './navigation.js';
 import { hubOrigin, inboxOrganization, kindOf, originOf } from './organizations.js';
 import MenuSheet from './MenuSheet.js';
@@ -127,13 +132,14 @@ function StaffApp() {
   }, []);
 
   const api = useMemo(() => createApi({ origin: inboxOrigin, token: inboxToken, onExpired: dropInbox }), [inboxToken, dropInbox]);
-  const travlApi = useMemo(() => createOrganizationApi({ origin: originOf('travl'), organization: 'travl', hubApi }), [hubApi]);
 
   const organizations = (session?.user?.organizations ?? []).map((entry) => ({ ...entry, available: Boolean(kindOf(entry.key)) }));
   const organization = organizations.find((entry) => entry.key === organizationKey && entry.available)
     ?? organizations.find((entry) => entry.available) ?? organizations[0] ?? null;
   const kind = organization?.available ? kindOf(organization.key) : null;
   const hasInbox = organizations.some((entry) => entry.key === inboxOrganization && entry.available);
+  const managedKey = kind === 'manager' ? organization.key : null;
+  const managerApi = useMemo(() => createOrganizationApi({ origin: originOf(managedKey), organization: managedKey, hubApi }), [managedKey, hubApi]);
 
   useEffect(() => {
     if (!token || !hasInbox || inboxToken) return undefined;
@@ -268,10 +274,15 @@ function StaffApp() {
   } else {
     screen = (
       <>
-        {activeTab === 'insurance' && <Insurance api={travlApi} openRecord={openRecord} />}
-        {activeTab === 'tickets' && <Tickets api={travlApi} openRecord={openRecord} />}
-        {activeTab === 'itineraries' && <Itineraries api={travlApi} openRecord={openRecord} />}
-        {activeTab === 'adminUsers' && <AdminUsers api={travlApi} openRecord={openRecord} />}
+        {activeTab === 'insurance' && <Insurance api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'tickets' && <Tickets api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'itineraries' && <Itineraries api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'adminUsers' && <AdminUsers api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'limoOrders' && <LimoOrders api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'fleet' && <Fleet api={managerApi} openRecord={openRecord} organization={organization} />}
+        {activeTab === 'pricingRules' && <PricingRules api={managerApi} openRecord={openRecord} organization={organization} />}
+        {activeTab === 'zones' && <Zones api={managerApi} openRecord={openRecord} />}
+        {activeTab === 'availabilityRules' && <AvailabilityRules api={managerApi} openRecord={openRecord} organization={organization} />}
       </>
     );
   }
@@ -279,11 +290,16 @@ function StaffApp() {
   const detail = !record ? null
     : record.type === 'lead' ? <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
       : record.type === 'application' ? <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
-        : record.type === 'insurance' ? <InsuranceDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} />
-          : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
-            : record.type === 'itinerary' ? <ItineraryDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} />
-              : record.type === 'adminUser' ? <AdminUserDetail key={record.id} id={record.id} api={travlApi} goBack={closeRecord} self={session?.user} />
-                : null;
+        : record.type === 'insurance' ? <InsuranceDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
+          : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
+            : record.type === 'itinerary' ? <ItineraryDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
+              : record.type === 'adminUser' ? <AdminUserDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} self={session?.user} />
+                : record.type === 'limoOrder' ? <LimoOrderDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} />
+                  : record.type === 'vehicle' ? <VehicleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
+                    : record.type === 'zone' ? <ZoneDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} />
+                      : record.type === 'pricingRule' ? <PricingRuleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
+                        : record.type === 'availabilityRule' ? <AvailabilityRuleDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} organization={organization} openRecord={openRecord} />
+                          : null;
 
   return (
     <SafeAreaProvider>

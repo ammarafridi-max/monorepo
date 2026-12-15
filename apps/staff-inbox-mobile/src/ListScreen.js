@@ -23,9 +23,9 @@ export default function ListScreen({
   const local = useStyles(makeLocal);
   const [searchOpen, setSearchOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const groups = filterGroups ?? [{ key: 'filter', label: filterLabel, options: filters }];
+  const groups = filterGroups ?? (filters ? [{ key: 'filter', label: filterLabel, options: filters }] : []);
   const values = filterValues ?? { filter };
-  const defaults = filterDefaults ?? { filter: filters[0]?.key };
+  const defaults = filterDefaults ?? { filter: filters?.[0]?.key };
   const filtered = filtersActive(groups, values, defaults);
   const { data, error, refreshing, loadingMore } = list;
 
@@ -49,11 +49,13 @@ export default function ListScreen({
           <View style={{ flex: 1 }} />
           {headerAction}
           <View style={local.icons}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Filter ${title.toLowerCase()}${filtered ? ', filters on' : ''}`}
-              onPress={() => setFilterOpen(true)} hitSlop={10} style={local.iconButton}>
-              <ListFilter size={19} color={filtered ? colors.tealText : colors.ink} strokeWidth={2} />
-              {filtered && <View style={local.dot} />}
-            </Pressable>
+            {groups.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Filter ${title.toLowerCase()}${filtered ? ', filters on' : ''}`}
+                onPress={() => setFilterOpen(true)} hitSlop={10} style={local.iconButton}>
+                <ListFilter size={19} color={filtered ? colors.tealText : colors.ink} strokeWidth={2} />
+                {filtered && <View style={local.dot} />}
+              </Pressable>
+            )}
             <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : `Search ${title.toLowerCase()}`}
               onPress={toggleSearch} hitSlop={10} style={local.iconButton}>
               {searchOpen ? <X size={19} color={colors.ink} strokeWidth={2} /> : <SearchIcon size={19} />}

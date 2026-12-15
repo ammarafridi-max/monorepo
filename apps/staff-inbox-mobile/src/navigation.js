@@ -1,4 +1,4 @@
-import { CircleUserRound, FileText, Map as MapIcon, MapPin, Menu, MessageCircle, MessageSquareText, Plane, ReceiptText, ShieldCheck, Tag, UserRoundPlus, UsersRound, Zap } from 'lucide-react-native';
+import { CalendarCheck, CarFront, CircleDollarSign, CircleUserRound, FileText, Map as MapIcon, MapPin, MapPinned, Menu, MessageCircle, MessageSquareText, Plane, ReceiptText, ShieldCheck, Tag, UserRoundPlus, UsersRound, Zap } from 'lucide-react-native';
 
 export const sections = {
   chats: { label: 'Chat', icon: MessageCircle },
@@ -7,6 +7,11 @@ export const sections = {
     upcoming: 'Bookings and payments will show here in a later release. Use the web admin for orders until then.',
   },
   leads: { label: 'Leads', icon: UserRoundPlus },
+  limoOrders: { label: 'Orders', icon: ReceiptText },
+  fleet: { label: 'Fleet', icon: CarFront },
+  pricingRules: { label: 'Pricing', icon: CircleDollarSign },
+  zones: { label: 'Zones', icon: MapPinned },
+  availabilityRules: { label: 'Availability', icon: CalendarCheck },
   insurance: { label: 'Insurance', icon: ShieldCheck },
   tickets: { label: 'Tickets', icon: Plane },
   itineraries: { label: 'Itineraries', icon: MapIcon },
@@ -26,6 +31,7 @@ export const sections = {
 const layouts = {
   visawadi: ['chats', 'leads', 'applications'],
   travl: ['insurance', 'tickets', 'itineraries'],
+  emirateslimo: ['limoOrders', 'fleet', 'pricingRules'],
   default: ['chats', 'orders'],
 };
 
@@ -38,6 +44,7 @@ export function tabsFor(organizationKey) {
 
 export function menuFor(organization) {
   if (organization?.key === 'visawadi') return [whatsapp, general];
+  if (organization?.key === 'emirateslimo') return [{ label: 'Manage', items: ['zones', 'availabilityRules'] }, general];
   if (organization?.key === 'travl' && organization.role === 'admin') return [{ label: 'Manage', items: ['adminUsers'] }, general];
   return [general];
 }

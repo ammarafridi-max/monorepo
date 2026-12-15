@@ -25,8 +25,8 @@ export function createLimoBookingController({ service }) {
   });
 
   const getBookings = catchAsync(async (req, res) => {
-    const { bookings, page } = await service.getBookings(req.query);
-    res.status(200).json({ status: 'success', results: bookings.length, page, data: bookings });
+    const { bookings, page, pagination } = await service.getBookings(req.query);
+    res.status(200).json({ status: 'success', results: bookings.length, page, pagination, data: bookings });
   });
 
   const getBookingById = catchAsync(async (req, res) => {

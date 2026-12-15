@@ -1,7 +1,38 @@
 {
   "build": {
-    "development": { "developmentClient": true, "distribution": "internal" },
-    "pilot-android": { "distribution": "internal", "android": { "buildType": "apk" } },
-    "pilot-ios": { "distribution": "store" }
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "debe455d-dd0d-47f1-b4d8-4f6305974096",
+        "EXPO_PUBLIC_TRAVL_API_URL": "https://api.travl.ae",
+        "EXPO_PUBLIC_VISAWADI_API_URL": "https://api.visawadi.com",
+        "EXPO_PUBLIC_EMIRATESLIMO_API_URL": "https://api.emirateslimo.com"
+      }
+    },
+    "pilot-android": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "debe455d-dd0d-47f1-b4d8-4f6305974096",
+        "EXPO_PUBLIC_TRAVL_API_URL": "https://api.travl.ae",
+        "EXPO_PUBLIC_VISAWADI_API_URL": "https://api.visawadi.com",
+        "EXPO_PUBLIC_EMIRATESLIMO_API_URL": "https://api.emirateslimo.com"
+      }
+    },
+    "pilot-ios": {
+      "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "debe455d-dd0d-47f1-b4d8-4f6305974096",
+        "EXPO_PUBLIC_TRAVL_API_URL": "https://api.travl.ae",
+        "EXPO_PUBLIC_VISAWADI_API_URL": "https://api.visawadi.com",
+        "EXPO_PUBLIC_EMIRATESLIMO_API_URL": "https://api.emirateslimo.com"
+      }
+    }
+  },
+  "cli": {
+    "appVersionSource": "remote"
   }
 }

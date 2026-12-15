@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Dimensions, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { X } from 'lucide-react-native';
+import { Dimensions, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CalendarDays, X } from 'lucide-react-native';
+import Calendar, { dayString, parseDay } from './Calendar.js';
 import { Button, Chip, TextButton } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 
@@ -15,11 +15,7 @@ export const createdOptions = [
   { key: '90_days', label: 'Last 90 days', query: { createdAt: '90_days' } },
 ];
 
-const dayOf = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const dateOf = (day) => {
-  const [year, month, date] = day.split('-').map(Number);
-  return new Date(year, month - 1, date);
-};
+const dateOf = (day) => parseDay(day);
 
 export function filterQuery(groups, values) {
   const query = {};
@@ -40,29 +36,20 @@ export function filtersActive(groups, values, defaults) {
   return groups.some((group) => values[group.key] !== defaults[group.key]) || Boolean(values.from || values.to);
 }
 
-function DateField({ label, value, minimum, maximum, onChange }) {
+function DateField({ label, value, onOpen, onClear }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
-  const current = value ? dateOf(value) : new Date();
-  const pick = (_event, date) => { if (date) onChange(dayOf(date)); };
+  const shown = value ? parseDay(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Any date';
   return (
     <View style={local.dateField}>
       <Text style={local.dateLabel}>{label}</Text>
-      {Platform.OS === 'ios' ? (
-        <DateTimePicker value={current} mode="date" display="compact" minimumDate={minimum} maximumDate={maximum}
-          onChange={pick} accessibilityLabel={label} />
-      ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ?? 'any date'}`}
-          onPress={() => DateTimePickerAndroid.open({
-            value: current, mode: 'date', minimumDate: minimum, maximumDate: maximum,
-            onChange: (event, date) => { if (event.type === 'set') pick(event, date); },
-          })}
-          style={[local.dateButton, value && local.dateButtonSet]}>
-          <Text style={[local.dateText, !value && { color: colors.muted }]}>{value ?? 'Any date'}</Text>
-        </Pressable>
-      )}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} onPress={onOpen}
+        style={[local.dateButton, value && local.dateButtonSet]}>
+        <Text style={[local.dateText, !value && { color: colors.muted }]}>{shown}</Text>
+        <CalendarDays size={15} color={colors.muted} strokeWidth={2} />
+      </Pressable>
       {value && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={8} onPress={() => onChange(null)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={8} onPress={onClear}>
           <X size={16} color={colors.muted} strokeWidth={2} />
         </Pressable>
       )}
@@ -74,8 +61,13 @@ export default function FilterModal({ visible, groups, values, defaults, dateRan
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const [draft, setDraft] = useState(values);
+  const [picking, setPicking] = useState(null);
 
-  useEffect(() => { if (visible) setDraft(values); }, [visible]);
+  useEffect(() => {
+    if (!visible) return;
+    setDraft(values);
+    setPicking(null);
+  }, [visible]);
 
   const choose = (key, option) => setDraft((current) => ({
     ...current, [key]: option, ...(key === 'created' && option !== 'any' && { from: null, to: null }),
@@ -83,7 +75,7 @@ export default function FilterModal({ visible, groups, values, defaults, dateRan
   const setDay = (edge, day) => setDraft((current) => ({
     ...current, [edge]: day, ...(day && groups.some((group) => group.key === 'created') && { created: 'any' }),
   }));
-  const today = new Date();
+  const today = dayString(new Date());
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -96,6 +88,11 @@ export default function FilterModal({ visible, groups, values, defaults, dateRan
               <X size={20} color={colors.muted} strokeWidth={2} />
             </Pressable>
           </View>
+          {picking ? (
+            <Calendar title={picking === 'from' ? 'Created from' : 'Created until'} value={draft[picking]}
+              minDate={picking === 'to' ? draft.from : undefined} maxDate={picking === 'from' ? draft.to ?? today : today}
+              onCancel={() => setPicking(null)} onChange={(day) => { setDay(picking, day); setPicking(null); }} />
+          ) : (<>
           <ScrollView style={{ maxHeight }} contentContainerStyle={{ gap: 16 }}>
             {groups.map((group) => (
               <View key={group.key} style={{ gap: 8 }}>
@@ -111,10 +108,8 @@ export default function FilterModal({ visible, groups, values, defaults, dateRan
             {dateRange && (
               <View style={{ gap: 8 }}>
                 <Text style={local.label}>Created between</Text>
-                <DateField label="From" value={draft.from} maximum={draft.to ? dateOf(draft.to) : today}
-                  onChange={(day) => setDay('from', day)} />
-                <DateField label="To" value={draft.to} minimum={draft.from ? dateOf(draft.from) : undefined} maximum={today}
-                  onChange={(day) => setDay('to', day)} />
+                <DateField label="From" value={draft.from} onOpen={() => setPicking('from')} onClear={() => setDay('from', null)} />
+                <DateField label="To" value={draft.to} onOpen={() => setPicking('to')} onClear={() => setDay('to', null)} />
               </View>
             )}
           </ScrollView>
@@ -123,6 +118,7 @@ export default function FilterModal({ visible, groups, values, defaults, dateRan
             <View style={{ flex: 1 }} />
             <Button compact title="Apply" onPress={() => onApply(draft)} />
           </View>
+          </>)}
         </View>
       </View>
     </Modal>
@@ -139,7 +135,8 @@ const makeLocal = (colors) => ({
   dateField: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dateLabel: { width: 40, color: colors.ink, fontSize: 14, fontWeight: '600' },
   dateButton: {
-    flex: 1, height: 36, borderRadius: 10, borderWidth: 1, borderColor: colors.line, justifyContent: 'center', paddingHorizontal: 12,
+    flex: 1, height: 36, borderRadius: 10, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
   dateButtonSet: { borderColor: colors.teal },
   dateText: { color: colors.ink, fontSize: 14 },

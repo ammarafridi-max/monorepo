@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
-import { AppError, attributionChannelFilter } from '@travel-suite/utils';
+import { AppError } from '@travel-suite/utils';
+import { buildBookingFilter } from './filters.js';
 import { toStripeMinorUnits } from '@travel-suite/utils/currency';
 
 function idOf(ref) {
@@ -25,12 +26,20 @@ export function createLimoBookingService({ Booking, stripe, frontendUrl, pricing
       vehicleId: idOf(booking?.vehicle),
     });
 
-  const getBookings = async ({ page = 1, limit = 20, channel } = {}) => {
-    const currentPage = Number(page) * 1 || 1;
-    const perPage = Number(limit) * 1 || 20;
-    const skip = (currentPage - 1) * perPage;
-    const bookings = await Booking.find(attributionChannelFilter(channel)).sort({ createdAt: -1 }).skip(skip).limit(perPage);
-    return { bookings, page: currentPage };
+  const getBookings = async (query = {}) => {
+    const currentPage = Math.max(1, Number(query.page) || 1);
+    const perPage = Math.min(200, Math.max(1, Number(query.limit) || 20));
+    const filter = buildBookingFilter(query);
+    const [bookings, total] = await Promise.all([
+      Booking.find(filter).sort({ createdAt: -1 }).skip((currentPage - 1) * perPage).limit(perPage),
+      Booking.countDocuments(filter),
+    ]);
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    return {
+      bookings,
+      page: currentPage,
+      pagination: { total, page: currentPage, limit: perPage, totalPages, hasNextPage: currentPage < totalPages, hasPrevPage: currentPage > 1 },
+    };
   };
 
   const getBookingById = async (id) => {
@@ -122,7 +131,10 @@ export function createLimoBookingService({ Booking, stripe, frontendUrl, pricing
     const session = await stripe.checkout.sessions.retrieve(transactionId);
     if (!session.payment_intent) throw new AppError('PaymentIntent not found', 400);
 
-    const refund = await stripe.refunds.create({ payment_intent: session.payment_intent });
+    const refund = await stripe.refunds.create(
+      { payment_intent: session.payment_intent },
+      { idempotencyKey: `limo-refund-${transactionId}` },
+    );
 
     booking.payment.status = 'refunded';
     booking.status = 'cancelled';

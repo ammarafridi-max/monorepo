@@ -56,6 +56,7 @@ const { router: authRouter, middleware: auth, access, AdminUser } = createAuthRo
   db,
   identityDb,
   organization: config.brand.key,
+  staffTokens: config.staffTokens,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
   cookieExpiresInDays: config.jwtCookieExpiresInDays,

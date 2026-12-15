@@ -15,6 +15,9 @@ export default {
   plugins: [
     "expo-secure-store",
     ["expo-notifications", { defaultChannel: "inbox" }],
+    ["react-native-maps", {
+      ...(process.env.GOOGLE_MAPS_ANDROID_API_KEY && { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY }),
+    }],
     ["expo-image-picker", {
       photosPermission: "Travl Staff opens your photos so you can send them to customers on WhatsApp.",
       cameraPermission: false,
@@ -25,5 +28,6 @@ export default {
     eas: {
       projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
     },
+    androidMaps: Boolean(process.env.GOOGLE_MAPS_ANDROID_API_KEY),
   },
 };
