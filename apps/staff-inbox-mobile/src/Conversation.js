@@ -2,12 +2,19 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Dimensions, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createReplyRequestId, pagePath } from './api.js';
-import { CheckCheck, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Plus, X } from 'lucide-react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import { CheckCheck, FileText, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Plus, X } from 'lucide-react-native';
 import { Avatar, Button, Chevron, ErrorNote, Loading, PhoneIcon, SendArrow, initialsOf, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { clockTime, dayLabel, replyWindow, sameDay } from './time.js';
 import { usePage } from './usePage.js';
 import QuickReplies from './QuickReplies.js';
+import MessageActions from './MessageActions.js';
+import MessageMedia from './MessageMedia.js';
+import Places from './Places.js';
+import BottomSheet from './BottomSheet.js';
 
 const statusText = {
   accepted: 'Sent', sent: 'Sent', delivered: 'Delivered', read: 'Read',
@@ -16,6 +23,10 @@ const composerOptions = [
   { key: 'attach', label: 'Attach', icon: Paperclip },
   { key: 'location', label: 'Location', icon: MapPin },
   { key: 'quick', label: 'Quick replies', icon: MessageSquareText },
+];
+const documentPickerTypes = [
+  'application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ];
 const attachmentTypes = { image: 'Photo', video: 'Video', audio: 'Audio', document: 'Document', sticker: 'Sticker', location: 'Location' };
 
@@ -32,8 +43,13 @@ export default function Conversation({ api, id, goBack }) {
   const [failedPhoto, setFailedPhoto] = useState(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [trayOpen, setTrayOpen] = useState(false);
-  const [trayNotice, setTrayNotice] = useState(null);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [placesOpen, setPlacesOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [actionFor, setActionFor] = useState(null);
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const input = useRef(null);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const insets = useSafeAreaInsets();
   const queue = useRef(Promise.resolve());
@@ -78,11 +94,37 @@ export default function Conversation({ api, id, goBack }) {
     reply.clientRequestId === clientRequestId ? { ...reply, ...changes } : reply
   )));
 
-  function deliver({ clientRequestId, text }) {
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(null), 2000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function requestFor({ kind, clientRequestId, text, replyTo, file, location }) {
+    if (kind === 'file') {
+      const form = new FormData();
+      form.append('clientRequestId', clientRequestId);
+      if (text) form.append('caption', text);
+      if (replyTo) form.append('replyTo', replyTo.id);
+      form.append('file', { uri: file.uri, name: file.name, type: file.type });
+      return api(`${path}/attachments`, { method: 'POST', body: form });
+    }
+    if (kind === 'place') {
+      return api(`${path}/locations`, {
+        method: 'POST', body: { clientRequestId, placeId: location.id, ...(replyTo && { replyTo: replyTo.id }) },
+      });
+    }
+    return api(`${path}/replies`, {
+      method: 'POST', body: { clientRequestId, text, ...(replyTo && { replyTo: replyTo.id }) },
+    });
+  }
+
+  function deliver(item) {
+    const { clientRequestId } = item;
     updatePending(clientRequestId, { state: 'sending' });
     queue.current = queue.current.then(async () => {
       try {
-        const reply = await api(`${path}/replies`, { method: 'POST', body: { clientRequestId, text } });
+        const reply = await requestFor(item);
         updatePending(clientRequestId, { state: 'sent' });
         if (reply.status === 'unknown') setSendError('WhatsApp may have received a reply. Check its status before sending another.');
       } catch (err) {
@@ -97,17 +139,92 @@ export default function Conversation({ api, id, goBack }) {
   function submit() {
     const text = draft.trim();
     if (!text) return;
-    const reply = { id: `pending-${createReplyRequestId()}`, clientRequestId: createReplyRequestId(), text, sentAt: new Date().toISOString(), state: 'sending' };
+    enqueue({ kind: 'text', type: 'text', text });
+  }
+
+  function enqueue(fields) {
+    const reply = {
+      id: `pending-${createReplyRequestId()}`, clientRequestId: createReplyRequestId(),
+      sentAt: new Date().toISOString(), state: 'sending', replyTo: replyingTo, ...fields,
+    };
     setDraft('');
+    setReplyingTo(null);
     setSendError(null);
     setTrayOpen(false);
     setPending((current) => [...current, reply]);
     deliver(reply);
   }
 
+  function enqueueFile({ uri, name, mimeType, size }, type) {
+    const caption = draft.trim() || null;
+    const filename = name || (type === 'image' ? `photo.${mimeType === 'image/png' ? 'png' : 'jpg'}` : 'document');
+    enqueue({
+      kind: 'file', type, text: caption, file: { uri, name: filename, type: mimeType },
+      media: { mimeType, filename: type === 'image' ? null : filename, bytes: size ?? null },
+      ...(type === 'image' && { localUri: uri }),
+    });
+  }
+
+  async function pickPhoto() {
+    setAttachOpen(false);
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    const asset = result.canceled ? null : result.assets?.[0];
+    if (!asset) return;
+    const mimeType = asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+    enqueueFile({ uri: asset.uri, name: asset.fileName, mimeType, size: asset.fileSize }, 'image');
+  }
+
+  async function pickDocument() {
+    setAttachOpen(false);
+    const result = await DocumentPicker.getDocumentAsync({ type: documentPickerTypes, copyToCacheDirectory: true });
+    const asset = result.canceled ? null : result.assets?.[0];
+    if (!asset) return;
+    if (asset.size && asset.size > 16 * 1024 * 1024) {
+      setSendError('Files can be up to 16 MB.');
+      return;
+    }
+    enqueueFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType || 'application/pdf', size: asset.size }, 'document');
+  }
+
+  function sendPlace(place) {
+    setPlacesOpen(false);
+    enqueue({ kind: 'place', type: 'location', location: place });
+  }
+
   function discard(clientRequestId) {
     setPending((current) => current.filter((reply) => reply.clientRequestId !== clientRequestId));
   }
+
+  async function react(message, emoji) {
+    setActionFor(null);
+    try {
+      await api(`${path}/messages/${message.id}/reaction`, { method: 'PUT', body: { emoji } });
+    } catch (err) {
+      setSendError(err.message);
+    } finally {
+      void request({ manual: true });
+    }
+  }
+
+  function startReply(message) {
+    setActionFor(null);
+    setReplyingTo({ id: message.id, direction: message.direction, type: message.type, text: message.text });
+    input.current?.focus();
+  }
+
+  async function copy(message) {
+    setActionFor(null);
+    await Clipboard.setStringAsync(message.text);
+    setNotice('Copied');
+  }
+
+  function correct(message) {
+    setActionFor(null);
+    setDraft(message.text);
+    input.current?.focus();
+  }
+
+  const quoteAuthor = (quote) => (quote.direction === 'outbound' ? 'You' : title);
 
   const conversation = data?.conversation;
   const phone = conversation?.phone ? `+${conversation.phone.replace(/^\+/, '')}` : null;
@@ -117,7 +234,7 @@ export default function Conversation({ api, id, goBack }) {
   const canReply = replyState.open;
   const sendDisabled = !canReply || !draft.trim();
   const items = [
-    ...[...pending].reverse().map((reply) => ({ ...reply, direction: 'outbound', type: 'text', pending: true })),
+    ...[...pending].reverse().map((reply) => ({ ...reply, direction: 'outbound', pending: true })),
     ...(data?.items ?? []),
   ];
   return (
@@ -161,7 +278,8 @@ export default function Conversation({ api, id, goBack }) {
           renderItem={({ item, index }) => {
             const outbound = item.direction === 'outbound';
             const older = items[index + 1];
-            const attachment = !item.text && (attachmentTypes[item.type] ?? 'Unsupported message');
+            const rich = Boolean(item.media || item.location);
+            const attachment = !item.text && !rich && (attachmentTypes[item.type] ?? 'Unsupported message');
             const status = item.pending ? (item.state === 'sent' ? 'sent' : null) : item.status;
             const meta = `${clockTime(item.sentAt)}${outbound && statusText[status] ? ` · ${statusText[status]}` : ''}`;
             return (
@@ -169,29 +287,37 @@ export default function Conversation({ api, id, goBack }) {
                 {(!older || !sameDay(item.sentAt, older.sentAt)) && (
                   <View style={local.day}><Text style={local.dayText}>{dayLabel(item.sentAt)}</Text></View>
                 )}
-                <View style={[local.bubble, outbound ? local.outbound : local.inbound, attachment === 'Photo' && local.photoBubble]}>
-                  {attachment === 'Photo' ? (
-                    <>
-                      <View style={local.photoBox} accessibilityLabel="Photo">
-                        <ImageIcon size={30} color={colors.mountain} strokeWidth={1.8} />
-                      </View>
-                      <View style={local.photoMeta}>
-                        <Text style={[local.metaText, outbound && local.metaOut]}>Photo</Text>
-                        <Text style={[local.metaText, outbound && local.metaOut]}>{meta}</Text>
-                      </View>
-                    </>
-                  ) : (
-                    <>
-                      <Text style={[local.message, outbound && local.messageOut, attachment && local.attachment]}>
-                        {item.text || attachment}
+                <Pressable disabled={item.pending} delayLongPress={500} onLongPress={() => setActionFor(item)}
+                  accessibilityHint={item.pending ? undefined : 'Long press for reply, react and copy'}
+                  style={({ pressed }) => [local.bubble, outbound ? local.outbound : local.inbound, (item.type === 'image' || item.type === 'sticker') && item.media && local.photoBubble, pressed && !item.pending && { opacity: 0.85 }]}>
+                  {item.replyTo && (
+                    <View style={[local.quote, outbound && local.quoteOut]}>
+                      <Text style={[local.quoteAuthor, outbound && local.quoteTextOut]} numberOfLines={1}>{quoteAuthor(item.replyTo)}</Text>
+                      <Text style={[local.quoteText, outbound && local.quoteTextOut]} numberOfLines={2}>
+                        {item.replyTo.text || attachmentTypes[item.replyTo.type] || 'Message'}
                       </Text>
-                      <View style={local.metaRow}>
-                        <Text style={[local.metaText, outbound && local.metaOut]}>{meta}</Text>
-                        {outbound && item.status === 'read' && <CheckCheck size={13} color={colors.onTeal} strokeWidth={2.4} />}
-                      </View>
-                    </>
+                    </View>
                   )}
-                </View>
+                  {rich && (
+                    <MessageMedia item={item} api={api} path={path} outbound={outbound} onError={setSendError} />
+                  )}
+                  {(item.text || attachment) && (
+                    <Text style={[local.message, outbound && local.messageOut, attachment && local.attachment, rich && local.caption]}>
+                      {item.text || attachment}
+                    </Text>
+                  )}
+                  <View style={local.metaRow}>
+                    <Text style={[local.metaText, outbound && local.metaOut]}>{meta}</Text>
+                    {outbound && item.status === 'read' && <CheckCheck size={13} color={colors.onTeal} strokeWidth={2.4} />}
+                  </View>
+                </Pressable>
+                {(item.customerReaction || item.staffReaction) && (
+                  <View style={[local.reactionRow, outbound ? local.reactionOut : local.reactionIn]}>
+                    {[item.customerReaction, item.staffReaction].filter(Boolean).map((emoji, position) => (
+                      <Text key={position} style={local.reactionEmoji}>{emoji}</Text>
+                    ))}
+                  </View>
+                )}
                 {(item.state === 'sending' || item.status === 'sending') && <Text style={local.sending}>Sending</Text>}
                 {item.state === 'uncertain' && (
                   <View style={local.pendingActions}>
@@ -225,15 +351,28 @@ export default function Conversation({ api, id, goBack }) {
             </View>
           )}
           <ErrorNote error={sendError} />
+          {notice && <Text style={local.notice}>{notice}</Text>}
+          {replyingTo && (
+            <View style={local.replyBar}>
+              <View style={{ flex: 1 }}>
+                <Text style={local.quoteAuthor} numberOfLines={1}>Replying to {quoteAuthor(replyingTo)}</Text>
+                <Text style={local.quoteText} numberOfLines={1}>{replyingTo.text || attachmentTypes[replyingTo.type] || 'Message'}</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" hitSlop={10} onPress={() => setReplyingTo(null)}>
+                <X size={18} color={colors.muted} strokeWidth={2} />
+              </Pressable>
+            </View>
+          )}
           {trayOpen && (
             <View style={local.tray}>
               <View style={local.trayRow}>
                 {composerOptions.map(({ key, label, icon: Icon }) => (
                   <Pressable key={key} accessibilityRole="button" accessibilityLabel={label}
                     onPress={() => {
-                      if (key !== 'quick') { setTrayNotice(`${label} is on the way.`); return; }
                       setTrayOpen(false);
-                      setQuickOpen(true);
+                      if (key === 'attach') setAttachOpen(true);
+                      else if (key === 'location') setPlacesOpen(true);
+                      else setQuickOpen(true);
                     }}
                     style={({ pressed }) => [local.trayOption, pressed && styles.dim]}>
                     <View style={local.trayIcon}><Icon size={20} color={colors.tealText} strokeWidth={2} /></View>
@@ -241,19 +380,18 @@ export default function Conversation({ api, id, goBack }) {
                   </Pressable>
                 ))}
               </View>
-              {trayNotice && <Text style={local.trayNotice}>{trayNotice}</Text>}
             </View>
           )}
           <View style={local.composerRow}>
             <Pressable accessibilityRole="button" accessibilityLabel={trayOpen ? 'Close options' : 'More options'}
               accessibilityState={{ expanded: trayOpen, disabled: !canReply }} disabled={!canReply} hitSlop={6}
-              onPress={() => { setTrayNotice(null); setTrayOpen((open) => !open); }}
+              onPress={() => setTrayOpen((open) => !open)}
               style={({ pressed }) => [local.plus, pressed && styles.dim]}>
               {trayOpen
                 ? <X size={24} color={colors.ink} strokeWidth={2} />
                 : <Plus size={26} color={canReply ? colors.ink : colors.muted} strokeWidth={2} />}
             </Pressable>
-            <TextInput style={local.input} multiline maxLength={4096}
+            <TextInput ref={input} style={local.input} multiline maxLength={4096}
               value={draft} onChangeText={setDraft} placeholder={canReply ? 'Type a reply' : 'Replies are paused'}
               placeholderTextColor={colors.muted} accessibilityLabel="Type a reply" editable={canReply} />
             <Pressable accessibilityRole="button" accessibilityLabel="Send reply"
@@ -264,6 +402,26 @@ export default function Conversation({ api, id, goBack }) {
           </View>
         </View>
       )}
+      <MessageActions message={actionFor} canRespond={canReply} onClose={() => setActionFor(null)}
+        onReact={(emoji) => react(actionFor, emoji)} onReply={() => startReply(actionFor)}
+        onCopy={() => copy(actionFor)} onCorrect={() => correct(actionFor)} />
+      <BottomSheet visible={attachOpen} title="Attach" onClose={() => setAttachOpen(false)}>
+        {[
+          { key: 'photo', label: 'Photo', hint: 'JPEG or PNG, up to 5 MB', icon: ImageIcon, run: pickPhoto },
+          { key: 'document', label: 'Document', hint: 'PDF, Word, Excel or text, up to 16 MB', icon: FileText, run: pickDocument },
+        ].map(({ key, label, hint, icon: Icon, run }) => (
+          <Pressable key={key} accessibilityRole="button" onPress={() => { void run(); }}
+            style={({ pressed }) => [local.sheetRow, pressed && { backgroundColor: colors.wash }]}>
+            <View style={local.trayIcon}><Icon size={20} color={colors.tealText} strokeWidth={2} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={local.sheetLabel}>{label}</Text>
+              <Text style={local.sheetHint}>{hint}</Text>
+            </View>
+          </Pressable>
+        ))}
+        {draft.trim() ? <Text style={local.sheetNote}>Your typed text will be sent as the caption.</Text> : null}
+      </BottomSheet>
+      <Places visible={placesOpen} api={api} onClose={() => setPlacesOpen(false)} onPick={sendPlace} />
       <QuickReplies visible={quickOpen} api={api} onClose={() => setQuickOpen(false)}
         onPick={(text) => {
           setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
@@ -294,9 +452,7 @@ const makeLocal = (colors) => ({
   bubble: { maxWidth: '82%', borderRadius: 16, paddingHorizontal: 13, paddingTop: 8, paddingBottom: 6, gap: 2 },
   inbound: { alignSelf: 'flex-start', backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line },
   outbound: { alignSelf: 'flex-end', backgroundColor: colors.teal },
-  photoBubble: { padding: 6, width: 180 },
-  photoBox: { height: 90, borderRadius: 12, backgroundColor: colors.pill, alignItems: 'center', justifyContent: 'center' },
-  photoMeta: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingTop: 8, paddingBottom: 2 },
+  photoBubble: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 5 },
   message: { color: colors.ink, fontSize: 15, lineHeight: 20 },
   messageOut: { color: colors.onTeal },
   attachment: { fontStyle: 'italic', color: colors.muted },
@@ -315,6 +471,23 @@ const makeLocal = (colors) => ({
   },
   closedTitle: { color: colors.amberText, fontSize: 15, fontWeight: '800' },
   closedText: { color: colors.ink, fontSize: 13, lineHeight: 18 },
+  quote: { borderLeftWidth: 3, borderColor: colors.teal, backgroundColor: colors.canvas, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4 },
+  quoteOut: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.12)' },
+  quoteAuthor: { color: colors.tealText, fontSize: 12, fontWeight: '700' },
+  quoteText: { color: colors.muted, fontSize: 13, lineHeight: 17 },
+  quoteTextOut: { color: 'rgba(255,255,255,0.9)' },
+  reactionRow: {
+    flexDirection: 'row', gap: 2, marginTop: -6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 12,
+    backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
+  },
+  reactionIn: { alignSelf: 'flex-start', marginLeft: 10 },
+  reactionOut: { alignSelf: 'flex-end', marginRight: 10 },
+  reactionEmoji: { fontSize: 14 },
+  replyBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.paper, borderLeftWidth: 3,
+    borderColor: colors.teal, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+  },
+  notice: { alignSelf: 'center', color: colors.ink, backgroundColor: colors.pill, fontSize: 12, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   plus: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
   tray: { backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, gap: 8 },
@@ -322,7 +495,11 @@ const makeLocal = (colors) => ({
   trayOption: { alignItems: 'center', gap: 6, minWidth: 84 },
   trayIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wash, alignItems: 'center', justifyContent: 'center' },
   trayLabel: { color: colors.ink, fontSize: 12, fontWeight: '600' },
-  trayNotice: { color: colors.muted, fontSize: 12, textAlign: 'center' },
+  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 12 },
+  sheetLabel: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  sheetHint: { color: colors.muted, fontSize: 12 },
+  sheetNote: { color: colors.muted, fontSize: 12, textAlign: 'center', paddingTop: 6 },
+  caption: { marginTop: 6 },
   input: {
     flex: 1, minHeight: 44, maxHeight: 110, backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line,
     borderRadius: 22, paddingHorizontal: 18, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: colors.ink,

@@ -44,6 +44,27 @@ export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeo
     return { wamid: json?.messages?.[0]?.id ?? null };
   };
 
+  const sendReaction = async ({ to, wamid, emoji }) => {
+    const json = await post('sendReaction', {
+      recipient_type: 'individual',
+      to,
+      type: 'reaction',
+      reaction: { message_id: wamid, emoji },
+    });
+    return { wamid: json?.messages?.[0]?.id ?? null };
+  };
+
+  const sendLocation = async ({ to, latitude, longitude, name, address, replyToWamid }) => {
+    const json = await post('sendLocation', {
+      recipient_type: 'individual',
+      to,
+      type: 'location',
+      location: { latitude, longitude, ...(name ? { name } : {}), ...(address ? { address } : {}) },
+      ...(replyToWamid ? { context: { message_id: replyToWamid } } : {}),
+    });
+    return { wamid: json?.messages?.[0]?.id ?? null };
+  };
+
   const uploadMedia = async ({ buffer, mimeType, filename }) => {
     const form = new FormData();
     form.append('messaging_product', 'whatsapp');
@@ -115,5 +136,5 @@ export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeo
     }
   };
 
-  return { isConfigured, sendText, uploadMedia, sendMedia, getMediaUrl, downloadMedia, markRead };
+  return { isConfigured, sendText, sendReaction, sendLocation, uploadMedia, sendMedia, getMediaUrl, downloadMedia, markRead };
 }

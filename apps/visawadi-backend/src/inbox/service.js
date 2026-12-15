@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from '@travel-suite/utils';
+import { fileLimit, imageLimit, imageTypes, previewLabel, sendableTypes, storageShape, storedLimit } from './media.js';
 
 const windowMs = 86_400_000;
 const sendingTimeoutMs = 60_000;
@@ -36,14 +37,29 @@ function threadInfo(conversation, contact) {
   };
 }
 
-function messageInfo(message) {
-  const { _id, direction, type, text, sentAt, status, inboundSequence, clientRequestId } = message;
+const emojiPattern = /^(?=.*\p{Extended_Pictographic})[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f]{1,16}$/u;
+
+const quoteOf = (message) => message && { id: message._id, direction: message.direction, type: message.type, text: message.text };
+
+function messageInfo(message, quoted = null) {
+  const { _id, direction, type, text, sentAt, status, inboundSequence, clientRequestId, wamid } = message;
   const expiredAttempt = status === 'sending' && Date.now() - +sentAt > sendingTimeoutMs;
-  return { id: _id, direction, type, text, sentAt, status: expiredAttempt ? 'unknown' : status, inboundSequence, clientRequestId };
+  return {
+    id: _id, direction, type, text, sentAt, status: expiredAttempt ? 'unknown' : status, inboundSequence, clientRequestId,
+    reactable: Boolean(wamid), replyTo: quoteOf(quoted),
+    media: message.media?.mimeType || message.media?.mediaId
+      ? { mimeType: message.media.mimeType ?? null, filename: message.media.filename ?? null, bytes: message.media.bytes ?? null }
+      : null,
+    location: Number.isFinite(message.location?.latitude) ? {
+      latitude: message.location.latitude, longitude: message.location.longitude,
+      name: message.location.name ?? null, address: message.location.address ?? null,
+    } : null,
+    staffReaction: message.staffReaction || null, customerReaction: message.customerReaction || null,
+  };
 }
 
-export function createInboxService({ models, scope, whatsapp }) {
-  const { Contact, Conversation, Message, Status, Session, PushJob } = models;
+export function createInboxService({ models, scope, whatsapp, storage, logger }) {
+  const { Contact, Conversation, Message, Status, Session, PushJob, Place } = models;
 
   async function updatePreview(conversationId, messageId, sentAt, preview, session) {
     await Conversation.updateOne({
@@ -51,7 +67,7 @@ export function createInboxService({ models, scope, whatsapp }) {
     }, { $set: { lastMessageAt: sentAt, preview, previewMessageId: messageId } }, { session });
   }
 
-  async function recordInbound({ waId, phone, name, wamid, type, text, sentAt }) {
+  async function recordInbound({ waId, phone, name, wamid, type, text, sentAt, contextWamid = null, media = null, location = null }) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         return await Message.db.transaction(async (session) => {
@@ -68,8 +84,9 @@ export function createInboxService({ models, scope, whatsapp }) {
           const [message] = await Message.create([{
             ...scope, conversationId: conversation._id, wamid, direction: 'inbound',
             type, text, sentAt, status: 'received', inboundSequence: conversation.inboundCount,
+            ...(contextWamid && { contextWamid }), ...(media && { media }), ...(location && { location }),
           }], { session });
-          await updatePreview(conversation._id, message._id, sentAt, text?.slice(0, 140) || 'Attachment', session);
+          await updatePreview(conversation._id, message._id, sentAt, previewLabel({ type, text, location, media }), session);
           const devices = await Session.find({ ...scope, pushToken: { $type: 'string' }, expiresAt: { $gt: new Date() } })
             .select('_id').session(session).lean();
           if (devices.length) {
@@ -155,7 +172,60 @@ export function createInboxService({ models, scope, whatsapp }) {
         .sort(newestFirst).limit(41).lean(),
     ]);
     const result = page(messages, 40, 'sentAt');
-    return { ...result, conversation: threadInfo(conversation, contact), items: result.items.map(messageInfo) };
+    const contexts = [...new Set(result.items.map((message) => message.contextWamid).filter(Boolean))];
+    const quoted = contexts.length
+      ? await Message.find({ ...scope, conversationId: id, wamid: { $in: contexts } })
+        .select('direction type text wamid').lean()
+      : [];
+    const byWamid = new Map(quoted.map((message) => [message.wamid, message]));
+    return {
+      ...result, conversation: threadInfo(conversation, contact),
+      items: result.items.map((message) => messageInfo(message, byWamid.get(message.contextWamid))),
+    };
+  }
+
+  async function targetMessage(conversation, messageId) {
+    const target = validId(messageId) && await Message.findOne({ ...scope, _id: messageId, conversationId: conversation._id }).lean();
+    if (!target) throw new AppError('Message not found.', 404);
+    if (!target.wamid) throw new AppError('That message has not reached WhatsApp yet.', 409);
+    return target;
+  }
+
+  function requireOpenWindow(conversation) {
+    if (!conversation.lastInboundAt || Date.now() >= +conversation.lastInboundAt + windowMs) {
+      throw new AppError('The 24-hour WhatsApp reply window has closed.', 409);
+    }
+  }
+
+  async function react({ id, messageId, emoji }) {
+    if (typeof emoji !== 'string' || (emoji !== '' && !emojiPattern.test(emoji))) throw new AppError('Choose an emoji.', 400);
+    const conversation = await getConversation(id);
+    requireOpenWindow(conversation);
+    const target = await targetMessage(conversation, messageId);
+    const contact = await Contact.findOne({ ...scope, _id: conversation.contactId }).lean();
+    if (!contact) throw new AppError('Contact not found.', 404);
+    try {
+      await whatsapp.sendReaction({ to: contact.waId, wamid: target.wamid, emoji });
+    } catch {
+      throw new AppError('WhatsApp did not accept the reaction. Try again.', 502);
+    }
+    const updated = await Message.findOneAndUpdate(
+      { ...scope, _id: target._id },
+      emoji ? { $set: { staffReaction: emoji } } : { $unset: { staffReaction: '' } },
+      { returnDocument: 'after' },
+    ).lean();
+    return messageInfo(updated);
+  }
+
+  async function recordReaction({ waId, wamid, emoji }) {
+    const contact = await Contact.findOne({ ...scope, waId }).select('_id').lean();
+    if (!contact) return;
+    const conversation = await Conversation.findOne({ ...scope, contactId: contact._id }).select('_id').lean();
+    if (!conversation) return;
+    await Message.updateOne(
+      { ...scope, wamid, conversationId: conversation._id },
+      emoji ? { $set: { customerReaction: emoji } } : { $unset: { customerReaction: '' } },
+    );
   }
 
   async function markRead(id, through) {
@@ -196,42 +266,43 @@ export function createInboxService({ models, scope, whatsapp }) {
     }
     const outbound = applied ?? await Message.findOne({ ...scope, wamid, direction: 'outbound' }).lean();
     if (outbound && outbound.status !== 'failed') {
-      await updatePreview(outbound.conversationId, outbound._id, outbound.sentAt, outbound.text.slice(0, 140));
+      await updatePreview(outbound.conversationId, outbound._id, outbound.sentAt, previewLabel(outbound));
     }
   }
 
-  async function reply({ id, text, clientRequestId, userId }) {
-    if (typeof text !== 'string' || !text.trim() || text.length > 4096) {
-      throw new AppError('Enter a reply of 1 to 4096 characters.', 400);
-    }
-    if (typeof clientRequestId !== 'string' || !/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(clientRequestId)) {
+  const requestIdPattern = /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
+
+  async function prepareOutbound({ id, clientRequestId, replyTo, userId, matches }) {
+    if (typeof clientRequestId !== 'string' || !requestIdPattern.test(clientRequestId)) {
       throw new AppError('Invalid reply request ID.', 400);
     }
-
-    text = text.trim();
+    if (replyTo !== null && !validId(replyTo)) throw new AppError('Message not found.', 404);
     const conversation = await getConversation(id);
     const key = { ...scope, clientRequestId };
     const checkExisting = (existing) => {
-      if (String(existing.conversationId) !== String(conversation._id) || existing.text !== text ||
-          String(existing.sentBy) !== String(userId)) {
+      if (String(existing.conversationId) !== String(conversation._id) || String(existing.sentBy) !== String(userId) ||
+          (existing.replyToId ?? null) !== (replyTo ?? null) || !matches(existing)) {
         throw new AppError('This request ID is already in use.', 409);
       }
       return messageInfo(existing);
     };
-
     const existing = await Message.findOne(key).lean();
-    if (existing) return checkExisting(existing);
-    if (!conversation.lastInboundAt || Date.now() >= +conversation.lastInboundAt + windowMs) {
-      throw new AppError('The 24-hour WhatsApp reply window has closed.', 409);
-    }
+    if (existing) return { done: checkExisting(existing) };
+    requireOpenWindow(conversation);
+    const quoted = replyTo ? await targetMessage(conversation, replyTo) : null;
     const contact = await Contact.findOne({ ...scope, _id: conversation.contactId }).lean();
     if (!contact) throw new AppError('Contact not found.', 404);
+    return { conversation, key, checkExisting, quoted, contact };
+  }
+
+  async function dispatch({ conversation, key, checkExisting, quoted, userId, fields, send }) {
     const sentAt = new Date();
     let message;
     try {
       message = await Message.create({
-        ...key, conversationId: conversation._id, direction: 'outbound',
-        type: 'text', text, sentBy: userId, sentAt, status: 'sending', statusRank: 0,
+        ...key, conversationId: conversation._id, direction: 'outbound', sentBy: userId, sentAt,
+        status: 'sending', statusRank: 0, ...fields,
+        ...(quoted && { contextWamid: quoted.wamid, replyToId: String(quoted._id) }),
       });
     } catch (err) {
       if (err.code !== 11000) throw err;
@@ -241,10 +312,10 @@ export function createInboxService({ models, scope, whatsapp }) {
     let wamid;
     let outcome = 'unknown';
     try {
-      ({ wamid } = await whatsapp.sendText({ to: contact.waId, text, callbackData: String(message._id) }));
+      ({ wamid } = await send({ callbackData: String(message._id), replyToWamid: quoted?.wamid }));
       if (wamid) outcome = 'accepted';
     } catch (err) {
-      if ([400, 401, 403, 404, 429].includes(err.httpStatus)) outcome = 'failed';
+      if ([400, 401, 403, 404, 413, 415, 429].includes(err.httpStatus)) outcome = 'failed';
     }
 
     if (wamid) await Message.updateOne({ ...selector, wamid: { $exists: false } }, { $set: { wamid } });
@@ -257,10 +328,126 @@ export function createInboxService({ models, scope, whatsapp }) {
     }
     const finalMessage = await Message.findOne(selector).lean();
     if (!['failed', 'unknown'].includes(finalMessage.status)) {
-      await updatePreview(conversation._id, finalMessage._id, sentAt, text.slice(0, 140));
+      await updatePreview(conversation._id, finalMessage._id, sentAt, previewLabel(finalMessage));
     }
-    return messageInfo(finalMessage);
+    return messageInfo(finalMessage, quoted);
   }
 
-  return { recordInbound, recordStatus, list, thread, markRead, reply };
+  async function reply({ id, text, clientRequestId, userId, replyTo = null }) {
+    if (typeof text !== 'string' || !text.trim() || text.length > 4096) {
+      throw new AppError('Enter a reply of 1 to 4096 characters.', 400);
+    }
+    text = text.trim();
+    const prepared = await prepareOutbound({
+      id, clientRequestId, replyTo, userId, matches: (existing) => existing.type === 'text' && existing.text === text,
+    });
+    if (prepared.done) return prepared.done;
+    return dispatch({
+      ...prepared, userId, fields: { type: 'text', text },
+      send: (extra) => whatsapp.sendText({ to: prepared.contact.waId, text, ...extra }),
+    });
+  }
+
+  async function sendAttachment({ id, file, caption, clientRequestId, userId, replyTo = null }) {
+    if (!file?.buffer?.length) throw new AppError('Choose a file to send.', 400);
+    const mimeType = String(file.mimetype ?? '').toLowerCase();
+    if (!sendableTypes.includes(mimeType)) throw new AppError('Send a JPEG or PNG photo, or a PDF, Word, Excel or text file.', 415);
+    const isImage = imageTypes.includes(mimeType);
+    if (file.buffer.length > (isImage ? imageLimit : fileLimit)) {
+      throw new AppError(isImage ? 'Photos can be up to 5 MB.' : 'Files can be up to 16 MB.', 413);
+    }
+    if (caption !== undefined && caption !== null && (typeof caption !== 'string' || caption.length > 1024)) {
+      throw new AppError('Captions can be up to 1024 characters.', 400);
+    }
+    const text = caption?.trim() || null;
+    const filename = typeof file.originalname === 'string' ? file.originalname.slice(0, 200) : null;
+    const type = isImage ? 'image' : 'document';
+    const prepared = await prepareOutbound({
+      id, clientRequestId, replyTo, userId,
+      matches: (existing) => existing.type === type && (existing.text ?? null) === text,
+    });
+    if (prepared.done) return prepared.done;
+    const shape = storageShape(mimeType);
+    let saved;
+    try {
+      saved = await storage.saveAuthenticatedFile(file.buffer, `${prepared.conversation._id}/${clientRequestId}${shape.suffix}`, {
+        resourceType: shape.resourceType,
+      });
+    } catch {
+      throw new AppError('The file could not be stored. Try again.', 502);
+    }
+    const media = {
+      mimeType, filename, bytes: file.buffer.length,
+      publicId: saved.publicId, resourceType: shape.resourceType, format: shape.format,
+    };
+    return dispatch({
+      ...prepared, userId, fields: { type, text, media },
+      send: async (extra) => {
+        const mediaId = await whatsapp.uploadMedia({ buffer: file.buffer, mimeType, filename });
+        if (!mediaId) return { wamid: null };
+        await Message.updateOne({ ...prepared.key }, { $set: { 'media.mediaId': mediaId } });
+        return whatsapp.sendMedia({
+          to: prepared.contact.waId, mediaId, mimeType, filename, caption: text ?? undefined, replyToWamid: extra.replyToWamid,
+        });
+      },
+    });
+  }
+
+  async function sendPlace({ id, placeId, clientRequestId, userId, replyTo = null }) {
+    const place = validId(placeId) && await Place.findOne({ ...scope, _id: placeId }).lean();
+    if (!place) throw new AppError('Place not found.', 404);
+    const location = { latitude: place.latitude, longitude: place.longitude, name: place.name, address: place.address || undefined };
+    const prepared = await prepareOutbound({
+      id, clientRequestId, replyTo, userId,
+      matches: (existing) => existing.type === 'location' && existing.location?.name === place.name,
+    });
+    if (prepared.done) return prepared.done;
+    return dispatch({
+      ...prepared, userId, fields: { type: 'location', location },
+      send: (extra) => whatsapp.sendLocation({ to: prepared.contact.waId, ...location, replyToWamid: extra.replyToWamid }),
+    });
+  }
+
+  async function storeInboundMedia(selector) {
+    const message = await Message.findOne({ ...scope, ...selector, direction: 'inbound', 'media.mediaId': { $type: 'string' } }).lean();
+    if (!message || message.media.publicId) return message;
+    const url = await whatsapp.getMediaUrl(message.media.mediaId);
+    const buffer = url && await whatsapp.downloadMedia(url);
+    if (!buffer?.length || buffer.length > storedLimit) {
+      await Message.updateOne({ ...scope, _id: message._id }, { $set: { 'media.storeFailedAt': new Date() } });
+      return message;
+    }
+    const shape = storageShape(message.media.mimeType);
+    const saved = await storage.saveAuthenticatedFile(buffer, `${message.conversationId}/${message._id}${shape.suffix}`, {
+      resourceType: shape.resourceType,
+    });
+    return Message.findOneAndUpdate({ ...scope, _id: message._id }, { $set: {
+      'media.publicId': saved.publicId, 'media.resourceType': shape.resourceType, 'media.format': shape.format,
+      'media.bytes': buffer.length,
+    }, $unset: { 'media.storeFailedAt': '' } }, { returnDocument: 'after' }).lean();
+  }
+
+  function storeInboundMediaLater(wamid) {
+    void storeInboundMedia({ wamid }).catch(() => logger?.warn('[staff-inbox] could not store WhatsApp media'));
+  }
+
+  async function mediaLink({ id, messageId }) {
+    const conversation = await getConversation(id);
+    let message = validId(messageId) && await Message.findOne({ ...scope, _id: messageId, conversationId: conversation._id }).lean();
+    if (!message?.media) throw new AppError('Attachment not found.', 404);
+    if (!message.media.publicId && message.direction === 'inbound') {
+      message = await storeInboundMedia({ _id: message._id }).catch(() => message);
+    }
+    if (!message?.media?.publicId) throw new AppError('This attachment is no longer available from WhatsApp.', 410);
+    const { publicId, resourceType, format, mimeType, filename } = message.media;
+    return {
+      url: storage.signSecureUrl(publicId, 300, { resourceType, format: format ?? undefined }),
+      expiresInSeconds: 300, mimeType: mimeType ?? null, filename: filename ?? null,
+    };
+  }
+
+  return {
+    recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react,
+    sendAttachment, sendPlace, mediaLink, storeInboundMediaLater,
+  };
 }

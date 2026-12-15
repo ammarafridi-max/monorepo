@@ -1,5 +1,19 @@
 import { Router } from 'express';
+import multer from 'multer';
+import { AppError } from '@travel-suite/utils';
 import { createQuickRepliesRouter } from './quick-replies.js';
+import { createPlacesRouter } from './places.js';
+import { fileLimit } from './media.js';
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fileLimit, files: 1, fields: 4 } });
+
+function singleFile(req, res, next) {
+  upload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') return next(new AppError('Files can be up to 16 MB.', 413));
+    return next(new AppError('The file could not be read.', 400));
+  });
+}
 
 export function createInboxRouter({ sessions, service, models, scope, mobileRouter, records }) {
   const router = Router();
@@ -33,8 +47,24 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
   });
   router.post('/conversations/:id/replies', async (req, res) => send(res, await service.reply({
     id: req.params.id, text: req.body?.text, clientRequestId: req.body?.clientRequestId, userId: req.inboxUser.id,
+    replyTo: req.body?.replyTo ?? null,
+  })));
+  router.post('/conversations/:id/attachments', singleFile, async (req, res) => send(res, await service.sendAttachment({
+    id: req.params.id, file: req.file, caption: req.body?.caption, clientRequestId: req.body?.clientRequestId,
+    userId: req.inboxUser.id, replyTo: req.body?.replyTo || null,
+  })));
+  router.post('/conversations/:id/locations', async (req, res) => send(res, await service.sendPlace({
+    id: req.params.id, placeId: req.body?.placeId, clientRequestId: req.body?.clientRequestId,
+    userId: req.inboxUser.id, replyTo: req.body?.replyTo ?? null,
+  })));
+  router.get('/conversations/:id/messages/:messageId/media', async (req, res) => send(res, await service.mediaLink({
+    id: req.params.id, messageId: req.params.messageId,
+  })));
+  router.put('/conversations/:id/messages/:messageId/reaction', async (req, res) => send(res, await service.react({
+    id: req.params.id, messageId: req.params.messageId, emoji: req.body?.emoji,
   })));
   router.use(createQuickRepliesRouter({ QuickReply: models.QuickReply, scope }));
+  router.use(createPlacesRouter({ Place: models.Place, scope }));
   if (records) router.use(records);
   return router;
 }

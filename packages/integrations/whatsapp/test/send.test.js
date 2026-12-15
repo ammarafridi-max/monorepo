@@ -23,3 +23,18 @@ test('Graph keeps the legacy text contract and supports an optional callback ID 
   assert.equal(requests[1].body.biz_opaque_callback_data, 'opaque-fixture-id');
   assert.ok(requests[1].signal instanceof AbortSignal);
 });
+
+test('Graph sends and clears a reaction on a message', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({ messages: [{ id: 'wamid.reaction' }] }));
+  });
+  const client = createWhatsAppClient({ accessToken: 'fixture', phoneNumberId: '102' });
+  assert.deepEqual(await client.sendReaction({ to: '15550100000', wamid: 'wamid.target', emoji: '👍' }), { wamid: 'wamid.reaction' });
+  await client.sendReaction({ to: '15550100000', wamid: 'wamid.target', emoji: '' });
+  assert.deepEqual(requests, [
+    { messaging_product: 'whatsapp', recipient_type: 'individual', to: '15550100000', type: 'reaction', reaction: { message_id: 'wamid.target', emoji: '👍' } },
+    { messaging_product: 'whatsapp', recipient_type: 'individual', to: '15550100000', type: 'reaction', reaction: { message_id: 'wamid.target', emoji: '' } },
+  ]);
+});

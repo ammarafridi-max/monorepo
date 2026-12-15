@@ -5,7 +5,7 @@ import { createInboxService } from './service.js';
 import { createInboxWebhook } from './webhook.js';
 import { createExpoPushClient, createPushWorker } from './push.js';
 
-export function createStaffInbox({ db, config, getAdminUser, roleOf, organizationsOf, logger, whatsapp, push }) {
+export function createStaffInbox({ db, config, getAdminUser, roleOf, organizationsOf, logger, whatsapp, push, storage }) {
   if (!config.enabled) return null;
   if (!/^\d+$/.test(config.phoneNumberId ?? '') || !/^\d+$/.test(config.wabaId ?? '') ||
       !config.accessToken || !config.appSecret || !config.verifyToken ||
@@ -19,7 +19,7 @@ export function createStaffInbox({ db, config, getAdminUser, roleOf, organizatio
     Session: models.Session, getAdminUser, roleOf, organizationsOf, scope, sessionDays: config.sessionDays,
   });
   const service = createInboxService({
-    models, scope, whatsapp: whatsapp ?? createWhatsAppClient({ ...config, timeoutMs: 15_000 }),
+    models, scope, whatsapp: whatsapp ?? createWhatsAppClient({ ...config, timeoutMs: 15_000 }), storage, logger,
   });
   const webhook = createInboxWebhook({ config, service, logger });
   const worker = createPushWorker({

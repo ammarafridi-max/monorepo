@@ -54,7 +54,7 @@ const leadConversions = googleAds.forAction(config.googleAds.lead);
 
 export const staffInbox = createStaffInbox({
   db, config: config.staffInbox, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user),
-  organizationsOf: (user) => inboxOrganizationsOf(user), logger,
+  organizationsOf: (user) => inboxOrganizationsOf(user), logger, storage: storage("whatsapp-inbox"),
 });
 
 const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } = createAuthRouter({

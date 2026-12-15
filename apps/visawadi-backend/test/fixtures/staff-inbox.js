@@ -23,6 +23,20 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     dbName: `inbox_fixture_${randomUUID().replaceAll('-', '')}`, serverSelectionTimeoutMS: 5000,
   }).asPromise();
   const sent = [];
+  const reactions = [];
+  const uploads = [];
+  const mediaFiles = new Map();
+  const stored = new Map();
+  const storage = {
+    async saveAuthenticatedFile(buffer, subPath, { resourceType }) {
+      const publicId = `fixture/whatsapp-inbox/${subPath}`;
+      stored.set(publicId, { bytes: buffer.length, resourceType });
+      return { publicId, bytes: buffer.length, resourceType };
+    },
+    signSecureUrl(publicId, ttl, { resourceType, format }) {
+      return `https://files.fixture/${resourceType}/${publicId}${format ? `.${format}` : ''}?ttl=${ttl}`;
+    },
+  };
   const pushed = [];
   let code;
   const config = {
@@ -34,9 +48,32 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
       sent.push(payload);
       return { wamid: `wamid.fixture-out-${sent.length}` };
     },
+    async sendReaction(payload) {
+      reactions.push(payload);
+      return { wamid: `wamid.fixture-reaction-${reactions.length}` };
+    },
+    async sendLocation(payload) {
+      sent.push({ kind: 'location', ...payload });
+      return { wamid: `wamid.fixture-out-${sent.length}` };
+    },
+    async uploadMedia({ mimeType, filename }) {
+      uploads.push({ mimeType, filename });
+      return `media-out-${uploads.length}`;
+    },
+    async sendMedia(payload) {
+      sent.push({ kind: 'media', ...payload });
+      return { wamid: `wamid.fixture-out-${sent.length}` };
+    },
+    async getMediaUrl(mediaId) {
+      return mediaFiles.has(mediaId) ? `https://media.fixture/${mediaId}` : null;
+    },
+    async downloadMedia(url) {
+      return mediaFiles.get(url.split('/').pop()) ?? null;
+    },
   };
   const inbox = createStaffInbox({
     db, config, logger: quiet, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), whatsapp: graph,
+    storage,
     organizationsOf: (user) => createInboxOrganizations({ access, current: 'visawadi', names: { visawadi: 'VisaWadi', mdt: 'My Dummy Ticket' } })(user),
     push: {
       async send(token, id) { pushed.push({ token, id }); return { status: 'ok', id: 'mock-ticket' }; },
@@ -104,5 +141,5 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     await db.dropDatabase();
     await db.close();
   };
-  return { inbox, graph, sent, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
+  return { inbox, graph, sent, reactions, uploads, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
 }

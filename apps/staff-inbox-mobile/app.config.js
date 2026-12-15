@@ -15,6 +15,11 @@ export default {
   plugins: [
     "expo-secure-store",
     ["expo-notifications", { defaultChannel: "inbox" }],
+    ["expo-image-picker", {
+      photosPermission: "Travl Staff opens your photos so you can send them to customers on WhatsApp.",
+      cameraPermission: false,
+      microphonePermission: false,
+    }],
   ],
   extra: {
     eas: {

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { mediaTypes } from './media.js';
 
 function signed(rawBody, header, secret) {
   if (!Buffer.isBuffer(rawBody) || !/^sha256=[a-f\d]{64}$/i.test(header ?? '')) return false;
@@ -44,8 +45,32 @@ export function createInboxWebhook({ config, service, logger }) {
             const phone = /^\d{6,15}$/.test(message.from) ? message.from : null;
             const name = typeof contact?.profile?.name === 'string' ? contact.profile.name.trim().slice(0, 120) : null;
             const type = nonempty(message.type, 40) ? message.type : 'unsupported';
-            const text = type === 'text' && typeof message.text?.body === 'string' ? message.text.body.slice(0, 4096) : null;
-            await service.recordInbound({ waId: message.from, phone, name, wamid: message.id, type, text, sentAt });
+            if (type === 'reaction') {
+              const target = message.reaction?.message_id;
+              const emoji = message.reaction?.emoji;
+              if (nonempty(target, 512) && (emoji === undefined || typeof emoji === 'string')) {
+                await service.recordReaction({ waId: message.from, wamid: target, emoji: emoji ?? '' });
+              }
+              continue;
+            }
+            const attached = mediaTypes.includes(type) ? message[type] : null;
+            const media = nonempty(attached?.id, 512) ? {
+              mediaId: attached.id,
+              mimeType: nonempty(attached.mime_type, 200) ? attached.mime_type : null,
+              filename: nonempty(attached.filename, 200) ? attached.filename : null,
+            } : null;
+            const place = type === 'location' ? message.location : null;
+            const location = Number.isFinite(place?.latitude) && Number.isFinite(place?.longitude) ? {
+              latitude: place.latitude, longitude: place.longitude,
+              ...(nonempty(place.name, 300) && { name: place.name }), ...(nonempty(place.address, 500) && { address: place.address }),
+            } : null;
+            const caption = typeof attached?.caption === 'string' ? attached.caption.slice(0, 1024) : null;
+            const text = type === 'text' && typeof message.text?.body === 'string' ? message.text.body.slice(0, 4096) : caption;
+            const contextWamid = nonempty(message.context?.id, 512) ? message.context.id : null;
+            await service.recordInbound({
+              waId: message.from, phone, name, wamid: message.id, type, text, sentAt, contextWamid, media, location,
+            });
+            if (media) service.storeInboundMediaLater(message.id);
           }
           for (const status of events(value.statuses)) {
             const statusAt = dateOf(status?.timestamp);

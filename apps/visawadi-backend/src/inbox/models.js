@@ -22,6 +22,12 @@ export function createInboxModels(db) {
     ...scope, conversationId: objectId, wamid: String, clientRequestId: String, direction: String,
     type: String, text: String, sentAt: Date, inboundSequence: Number, sentBy: objectId,
     status: String, statusRank: Number, statusAt: Date, errorCode: String,
+    contextWamid: String, replyToId: String, staffReaction: String, customerReaction: String,
+    media: {
+      mediaId: String, mimeType: String, filename: String, bytes: Number,
+      publicId: String, resourceType: String, format: String, storeFailedAt: Date,
+    },
+    location: { latitude: Number, longitude: Number, name: String, address: String },
   });
   message.index({ businessNumberId: 1, conversationId: 1, sentAt: -1, _id: -1 });
   message.index({ businessNumberId: 1, wamid: 1 }, {
@@ -62,6 +68,12 @@ export function createInboxModels(db) {
   }, { timestamps: true });
   quickReply.index({ businessNumberId: 1, title: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 
+  const place = new mongoose.Schema({
+    ...scope, name: String, address: String, latitude: Number, longitude: Number,
+    createdBy: objectId, updatedBy: objectId,
+  }, { timestamps: true });
+  place.index({ businessNumberId: 1, name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
+
   return {
     Contact: getOrRegisterModel(db, 'wa-inbox-contact', contact),
     Conversation: getOrRegisterModel(db, 'wa-inbox-conversation', conversation),
@@ -70,5 +82,6 @@ export function createInboxModels(db) {
     Session: getOrRegisterModel(db, 'wa-inbox-session', session),
     PushJob: getOrRegisterModel(db, 'wa-inbox-push-job', pushJob),
     QuickReply: getOrRegisterModel(db, 'wa-inbox-quick-reply', quickReply),
+    Place: getOrRegisterModel(db, 'wa-inbox-place', place),
   };
 }

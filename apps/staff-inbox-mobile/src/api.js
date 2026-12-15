@@ -8,8 +8,9 @@ export class ApiError extends Error {
 export function createApi({ origin, token, onExpired, fetchImpl = fetch }) {
   return async (path, { method = 'GET', body } = {}) => {
     if (!origin) throw new ApiError('Set the VisaWadi API URL in this build.');
+    const upload = typeof FormData !== 'undefined' && body instanceof FormData;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25_000);
+    const timeout = setTimeout(() => controller.abort(), upload ? 90_000 : 25_000);
     let response;
     try {
       response = await fetchImpl(`${origin.replace(/\/$/, '')}/api/staff-inbox${path}`, {
@@ -18,9 +19,9 @@ export function createApi({ origin, token, onExpired, fetchImpl = fetch }) {
         headers: {
           Accept: 'application/json',
           ...(token && { Authorization: `Bearer ${token}` }),
-          ...(body !== undefined && { 'Content-Type': 'application/json' }),
+          ...(body !== undefined && !upload && { 'Content-Type': 'application/json' }),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined || upload ? body : JSON.stringify(body),
         signal: controller.signal,
       });
     } catch {
