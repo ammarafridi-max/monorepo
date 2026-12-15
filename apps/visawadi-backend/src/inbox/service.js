@@ -31,7 +31,8 @@ function page(items, limit, field) {
 function threadInfo(conversation, contact) {
   const { _id, lastInboundAt, lastMessageAt, preview, inboundCount, readThrough } = conversation;
   return {
-    id: _id, name: contact?.name || null, phone: contact?.phone || null, lastMessageAt, preview,
+    id: _id, name: contact?.savedName || contact?.name || null, phone: contact?.phone || null, lastMessageAt, preview,
+    profileName: contact?.name || null, savedName: contact?.savedName || null,
     unreadCount: inboundCount - readThrough,
     windowExpiresAt: lastInboundAt ? new Date(+lastInboundAt + windowMs) : null,
   };
@@ -114,7 +115,10 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
     }
     if (typeof unread !== 'boolean') throw new AppError('Invalid unread filter.', 400);
     const term = search?.trim().toLowerCase();
-    const filters = term ? [{ 'contact.searchName': new RegExp(escapeRegex(term)) }] : [];
+    const filters = term ? [
+      { 'contact.searchName': new RegExp(escapeRegex(term)) },
+      { 'contact.savedSearchName': new RegExp(escapeRegex(term)) },
+    ] : [];
     if (term && /^[+0-9 ()-]+$/.test(term) && /\d/.test(term)) {
       filters.push({ 'contact.phone': new RegExp(term.replace(/\D/g, '')) });
     }
@@ -182,6 +186,22 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
       ...result, conversation: threadInfo(conversation, contact),
       items: result.items.map((message) => messageInfo(message, byWamid.get(message.contextWamid))),
     };
+  }
+
+  async function renameContact({ id, name, userId }) {
+    if (name !== null && typeof name !== 'string') throw new AppError('Enter a name.', 400);
+    const savedName = name?.trim() || null;
+    if (savedName && savedName.length > 80) throw new AppError('Names can be up to 80 characters.', 400);
+    const conversation = await getConversation(id);
+    const contact = await Contact.findOneAndUpdate(
+      { ...scope, _id: conversation.contactId },
+      savedName
+        ? { $set: { savedName, savedSearchName: savedName.toLowerCase(), savedBy: userId } }
+        : { $unset: { savedName: '', savedSearchName: '', savedBy: '' } },
+      { returnDocument: 'after' },
+    ).lean();
+    if (!contact) throw new AppError('Contact not found.', 404);
+    return threadInfo(conversation, contact);
   }
 
   async function targetMessage(conversation, messageId) {
@@ -447,7 +467,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
   }
 
   return {
-    recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react,
+    recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact,
     sendAttachment, sendPlace, mediaLink, storeInboundMediaLater,
   };
 }

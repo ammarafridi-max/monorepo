@@ -7,6 +7,7 @@ const scope = { businessNumberId: { type: String, required: true } };
 export function createInboxModels(db) {
   const contact = new mongoose.Schema({
     ...scope, waId: String, phone: String, name: String, searchName: String,
+    savedName: String, savedSearchName: String, savedBy: objectId,
   }, { timestamps: true });
   contact.index({ businessNumberId: 1, waId: 1 }, { unique: true });
 

@@ -15,6 +15,7 @@ import MessageActions from './MessageActions.js';
 import MessageMedia from './MessageMedia.js';
 import Places from './Places.js';
 import BottomSheet from './BottomSheet.js';
+import ContactCard from './ContactCard.js';
 
 const statusText = {
   accepted: 'Sent', sent: 'Sent', delivered: 'Delivered', read: 'Read',
@@ -45,6 +46,7 @@ export default function Conversation({ api, id, goBack }) {
   const [trayOpen, setTrayOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [placesOpen, setPlacesOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [actionFor, setActionFor] = useState(null);
   const [replyingTo, setReplyingTo] = useState(null);
@@ -244,6 +246,8 @@ export default function Conversation({ api, id, goBack }) {
           style={({ pressed }) => [local.back, pressed && styles.dim]}>
           <Chevron color={colors.ink} />
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Contact details for ${title}`} disabled={!conversation}
+          onPress={() => setContactOpen(true)} style={({ pressed }) => [local.identity, pressed && styles.dim]}>
         {conversation && (photo && photo !== failedPhoto ? (
           <Image source={{ uri: photo }} style={local.photo} onError={() => setFailedPhoto(photo)} />
         ) : <Avatar label={conversation.name ? Array.from(conversation.name.trim())[0].toUpperCase() : initialsOf(conversation.phone)} size={36} />)}
@@ -257,6 +261,7 @@ export default function Conversation({ api, id, goBack }) {
             </Text>
           )}
         </View>
+        </Pressable>
         {phone && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Call ${title}`} hitSlop={8}
             onPress={() => { void Linking.openURL(`tel:${phone}`).catch(() => {}); }}
@@ -422,6 +427,8 @@ export default function Conversation({ api, id, goBack }) {
         {draft.trim() ? <Text style={local.sheetNote}>Your typed text will be sent as the caption.</Text> : null}
       </BottomSheet>
       <Places visible={placesOpen} api={api} onClose={() => setPlacesOpen(false)} onPick={sendPlace} />
+      <ContactCard visible={contactOpen} conversation={conversation} phone={phone} api={api} path={path}
+        onClose={() => setContactOpen(false)} onSaved={() => { void request({ manual: true }); }} />
       <QuickReplies visible={quickOpen} api={api} onClose={() => setQuickOpen(false)}
         onPick={(text) => {
           setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
@@ -438,6 +445,7 @@ const makeLocal = (colors) => ({
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14, paddingVertical: 8,
     borderBottomWidth: 1, borderColor: colors.line,
   },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   back: { width: 28, height: 44, justifyContent: 'center', marginLeft: -4 },
   photo: { width: 36, height: 36, borderRadius: 18 },
   title: { color: colors.ink, fontSize: 16, fontWeight: '800' },

@@ -41,6 +41,9 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
   router.get('/conversations', async (req, res) => send(res, await service.list({ cursor: req.query.cursor, unread: req.query.unread === '1' })));
   router.post('/conversations/search', async (req, res) => send(res, await service.list(req.body ?? {})));
   router.get('/conversations/:id', async (req, res) => send(res, await service.thread(req.params.id, req.query.cursor)));
+  router.patch('/conversations/:id/contact', async (req, res) => send(res, await service.renameContact({
+    id: req.params.id, name: req.body?.name ?? null, userId: req.inboxUser.id,
+  })));
   router.patch('/conversations/:id/read', async (req, res) => {
     await service.markRead(req.params.id, req.body?.through);
     res.sendStatus(204);
