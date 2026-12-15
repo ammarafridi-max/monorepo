@@ -3,11 +3,14 @@ import { ActivityIndicator, Dimensions, Keyboard, Modal, Platform, Pressable, St
 import { Check, ChevronRight, Pencil, Tag, X } from 'lucide-react-native';
 import { Avatar, ErrorNote, initialsOf } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
+import { TagPill } from './tags.js';
+import TagPicker from './TagPicker.js';
 
 export default function ContactCard({ visible, conversation, phone, api, path, onSaved, onClose }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const [editing, setEditing] = useState(false);
+  const [pickingTags, setPickingTags] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -16,6 +19,7 @@ export default function ContactCard({ visible, conversation, phone, api, path, o
   useEffect(() => {
     if (!visible) return;
     setEditing(false);
+    setPickingTags(false);
     setError(null);
     setName(conversation?.savedName ?? conversation?.profileName ?? '');
   }, [visible, conversation?.savedName, conversation?.profileName]);
@@ -56,6 +60,10 @@ export default function ContactCard({ visible, conversation, phone, api, path, o
           <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={local.close}>
             <X size={20} color={colors.muted} strokeWidth={2} />
           </Pressable>
+          {pickingTags ? (
+            <TagPicker api={api} path={path} selected={conversation.tags ?? []} onCancel={() => setPickingTags(false)}
+              onSaved={() => { setPickingTags(false); onSaved(); }} />
+          ) : (<>
           <Avatar label={initials} size={72} />
           {editing ? (
             <View style={local.editRow}>
@@ -85,14 +93,18 @@ export default function ContactCard({ visible, conversation, phone, api, path, o
           )}
           <ErrorNote error={error} />
           <View style={local.divider} />
-          <View style={local.tagRow} accessibilityLabel="Tag, coming soon">
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit tags" onPress={() => setPickingTags(true)}
+            style={({ pressed }) => [local.tagRow, pressed && { backgroundColor: colors.wash }]}>
             <View style={local.tagIcon}><Tag size={17} color={colors.tealText} strokeWidth={2} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={local.tagLabel}>Tag</Text>
-              <Text style={local.tagValue}>No tag yet</Text>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={local.tagLabel}>Tags</Text>
+              {conversation.tags?.length ? (
+                <View style={local.tagWrap}>{conversation.tags.map((tag) => <TagPill key={tag.id} tag={tag} small />)}</View>
+              ) : <Text style={local.tagValue}>Add a tag</Text>}
             </View>
             <ChevronRight size={18} color={colors.muted} strokeWidth={2} />
-          </View>
+          </Pressable>
+          </>)}
         </View>
       </View>
     </Modal>
@@ -118,7 +130,8 @@ const makeLocal = (colors) => ({
   phone: { color: colors.muted, fontSize: 15 },
   reset: { color: colors.tealText, fontSize: 13, fontWeight: '600' },
   divider: { alignSelf: 'stretch', height: 1, backgroundColor: colors.line, marginTop: 8 },
-  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch', paddingVertical: 6, paddingHorizontal: 4, opacity: 0.7 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch', paddingVertical: 6, paddingHorizontal: 4, borderRadius: 12 },
+  tagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   tagIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.wash, alignItems: 'center', justifyContent: 'center' },
   tagLabel: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   tagValue: { color: colors.muted, fontSize: 13 },

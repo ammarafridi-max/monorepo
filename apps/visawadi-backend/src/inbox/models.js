@@ -7,9 +7,10 @@ const scope = { businessNumberId: { type: String, required: true } };
 export function createInboxModels(db) {
   const contact = new mongoose.Schema({
     ...scope, waId: String, phone: String, name: String, searchName: String,
-    savedName: String, savedSearchName: String, savedBy: objectId,
+    savedName: String, savedSearchName: String, savedBy: objectId, tagIds: [objectId],
   }, { timestamps: true });
   contact.index({ businessNumberId: 1, waId: 1 }, { unique: true });
+  contact.index({ businessNumberId: 1, tagIds: 1 });
 
   const conversation = new mongoose.Schema({
     ...scope, contactId: objectId, lastInboundAt: Date, lastMessageAt: Date,
@@ -75,6 +76,11 @@ export function createInboxModels(db) {
   }, { timestamps: true });
   place.index({ businessNumberId: 1, name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 
+  const tag = new mongoose.Schema({
+    ...scope, name: String, color: String, createdBy: objectId, updatedBy: objectId,
+  }, { timestamps: true });
+  tag.index({ businessNumberId: 1, name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
+
   return {
     Contact: getOrRegisterModel(db, 'wa-inbox-contact', contact),
     Conversation: getOrRegisterModel(db, 'wa-inbox-conversation', conversation),
@@ -84,5 +90,6 @@ export function createInboxModels(db) {
     PushJob: getOrRegisterModel(db, 'wa-inbox-push-job', pushJob),
     QuickReply: getOrRegisterModel(db, 'wa-inbox-quick-reply', quickReply),
     Place: getOrRegisterModel(db, 'wa-inbox-place', place),
+    Tag: getOrRegisterModel(db, 'wa-inbox-tag', tag),
   };
 }

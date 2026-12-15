@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from '@travel-suite/utils';
+import { tagOut } from './tags.js';
 import { fileLimit, imageLimit, imageTypes, previewLabel, sendableTypes, storageShape, storedLimit } from './media.js';
 
 const windowMs = 86_400_000;
@@ -28,11 +29,12 @@ function page(items, limit, field) {
   return { items: rows, nextCursor: items.length > limit ? `${+last[field]}.${last._id}` : null };
 }
 
-function threadInfo(conversation, contact) {
+function threadInfo(conversation, contact, tagsById = new Map()) {
   const { _id, lastInboundAt, lastMessageAt, preview, inboundCount, readThrough } = conversation;
   return {
     id: _id, name: contact?.savedName || contact?.name || null, phone: contact?.phone || null, lastMessageAt, preview,
     profileName: contact?.name || null, savedName: contact?.savedName || null,
+    tags: (contact?.tagIds ?? []).map((tagId) => tagsById.get(String(tagId))).filter(Boolean),
     unreadCount: inboundCount - readThrough,
     windowExpiresAt: lastInboundAt ? new Date(+lastInboundAt + windowMs) : null,
   };
@@ -60,7 +62,14 @@ function messageInfo(message, quoted = null) {
 }
 
 export function createInboxService({ models, scope, whatsapp, storage, logger }) {
-  const { Contact, Conversation, Message, Status, Session, PushJob, Place } = models;
+  const { Contact, Conversation, Message, Status, Session, PushJob, Place, Tag } = models;
+
+  async function tagsFor(contacts) {
+    const ids = [...new Set(contacts.flatMap((contact) => (contact?.tagIds ?? []).map(String)))];
+    if (!ids.length) return new Map();
+    const tags = await Tag.find({ ...scope, _id: { $in: ids } }).lean();
+    return new Map(tags.map((tag) => [String(tag._id), tagOut(tag)]));
+  }
 
   async function updatePreview(conversationId, messageId, sentAt, preview, session) {
     await Conversation.updateOne({
@@ -109,11 +118,12 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
     return conversation;
   }
 
-  async function list({ search, cursor, unread = false }) {
+  async function list({ search, cursor, unread = false, tag }) {
     if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
       throw new AppError('Invalid search.', 400);
     }
     if (typeof unread !== 'boolean') throw new AppError('Invalid unread filter.', 400);
+    if (tag !== undefined && tag !== null && tag !== '' && !validId(tag)) throw new AppError('Invalid tag filter.', 400);
     const term = search?.trim().toLowerCase();
     const filters = term ? [
       { 'contact.searchName': new RegExp(escapeRegex(term)) },
@@ -133,6 +143,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
         localField: 'contactId', foreignField: '_id', pipeline: [{ $match: scope }], as: 'contact',
       } },
       { $unwind: '$contact' },
+      ...(tag ? [{ $match: { 'contact.tagIds': objectId(tag) } }] : []),
       ...(filters.length ? [{ $match: { $or: filters } }] : []),
       { $limit: 31 },
       { $lookup: {
@@ -159,11 +170,12 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
       ]),
     ]);
     const result = page(conversations, 30, 'lastMessageAt');
+    const tagsById = await tagsFor(result.items.map((row) => row.contact));
     const items = result.items.map((row) => {
       const [message] = row.previewMessages;
       const previewRead = row.previewMessages.length === 1 && message.direction === 'outbound' &&
         message.status === 'read' && (row.previewMessageId || message.text?.slice(0, 140) === row.preview);
-      return { ...threadInfo(row, row.contact), previewRead: Boolean(previewRead) };
+      return { ...threadInfo(row, row.contact, tagsById), previewRead: Boolean(previewRead) };
     });
     return { ...result, items, unreadCount: totals[0]?.count ?? 0 };
   }
@@ -183,7 +195,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
       : [];
     const byWamid = new Map(quoted.map((message) => [message.wamid, message]));
     return {
-      ...result, conversation: threadInfo(conversation, contact),
+      ...result, conversation: threadInfo(conversation, contact, await tagsFor([contact])),
       items: result.items.map((message) => messageInfo(message, byWamid.get(message.contextWamid))),
     };
   }
@@ -201,7 +213,24 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
       { returnDocument: 'after' },
     ).lean();
     if (!contact) throw new AppError('Contact not found.', 404);
-    return threadInfo(conversation, contact);
+    return threadInfo(conversation, contact, await tagsFor([contact]));
+  }
+
+  async function setTags({ id, tagIds }) {
+    if (!Array.isArray(tagIds) || tagIds.length > 10 || !tagIds.every(validId)) {
+      throw new AppError('Choose up to 10 tags.', 400);
+    }
+    const unique = [...new Set(tagIds.map(String))];
+    const conversation = await getConversation(id);
+    const found = await Tag.countDocuments({ ...scope, _id: { $in: unique } });
+    if (found !== unique.length) throw new AppError('One of those tags no longer exists.', 409);
+    const contact = await Contact.findOneAndUpdate(
+      { ...scope, _id: conversation.contactId },
+      { $set: { tagIds: unique.map(objectId) } },
+      { returnDocument: 'after' },
+    ).lean();
+    if (!contact) throw new AppError('Contact not found.', 404);
+    return threadInfo(conversation, contact, await tagsFor([contact]));
   }
 
   async function targetMessage(conversation, messageId) {
@@ -467,7 +496,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger })
   }
 
   return {
-    recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact,
+    recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags,
     sendAttachment, sendPlace, mediaLink, storeInboundMediaLater,
   };
 }

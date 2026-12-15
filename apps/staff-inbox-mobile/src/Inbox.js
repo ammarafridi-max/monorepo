@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { pagePath } from './api.js';
+import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { pagePath, withQuery } from './api.js';
 import { CheckCheck, X } from 'lucide-react-native';
 import { Avatar, Button, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePage } from './usePage.js';
 import { listTime } from './time.js';
+import { TagRow, useTagColor } from './tags.js';
 
 function Chip({ label, active, onPress }) {
   const { colors } = useTheme();
@@ -15,6 +16,18 @@ function Chip({ label, active, onPress }) {
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
       style={[local.chip, active && local.chipActive]}>
       <Text style={[local.chipText, active && local.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function TagChip({ tag, active, onPress }) {
+  const local = useStyles(makeLocal);
+  const { background, foreground } = useTagColor(tag.color);
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`Tag ${tag.name}`} onPress={onPress}
+      style={[local.chip, { flexDirection: 'row', alignItems: 'center', gap: 6 }, active && { backgroundColor: background, borderColor: foreground }]}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: foreground }} />
+      <Text style={[local.chipText, active && { color: foreground, fontWeight: '700' }]}>{tag.name}</Text>
     </Pressable>
   );
 }
@@ -40,6 +53,7 @@ function ConversationRow({ item, onPress }) {
           <Text numberOfLines={1} style={[local.preview, unread && local.previewUnread]}>{item.preview || 'Attachment'}</Text>
           {unread && <View style={local.badge}><Text style={local.badgeText}>{item.unreadCount}</Text></View>}
         </View>
+        {item.tags?.length > 0 && <TagRow tags={item.tags} />}
       </View>
     </Pressable>
   );
@@ -53,14 +67,26 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [tagFilter, setTagFilter] = useState(null);
+  const [tags, setTags] = useState([]);
+  const loadTags = useCallback(() => {
+    api('/tags').then((result) => {
+      setTags(result.items);
+      setTagFilter((current) => (current && !result.items.some((tag) => tag.id === current) ? null : current));
+    }).catch(() => {});
+  }, [api]);
+  useEffect(() => { loadTags(); }, [loadTags]);
   useEffect(() => {
     const timeout = setTimeout(() => setSearch(draft), 300);
     return () => clearTimeout(timeout);
   }, [draft]);
 
   const load = useCallback((cursor) => search.trim()
-    ? api('/conversations/search', { method: 'POST', body: { search: search.trim(), cursor, unread: unreadOnly } })
-    : api(pagePath(unreadOnly ? '/conversations?unread=1' : '/conversations', { cursor })), [api, search, unreadOnly]);
+    ? api('/conversations/search', {
+      method: 'POST', body: { search: search.trim(), cursor, unread: unreadOnly, ...(tagFilter && { tag: tagFilter }) },
+    })
+    : api(pagePath(withQuery('/conversations', { unread: unreadOnly ? '1' : undefined, tag: tagFilter }), { cursor })),
+  [api, search, unreadOnly, tagFilter]);
   const { data, error, request, loadingMore, refreshing } = usePage(load);
 
   function toggleSearch() {
@@ -73,6 +99,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
 
   const unreadCount = data?.unreadCount ?? 0;
   const emptyText = search ? 'No matching conversations.'
+    : tagFilter ? 'No chats with this tag.'
     : unreadOnly ? 'You are all caught up.' : 'Incoming WhatsApp messages will appear here.';
   return (
     <View style={styles.page}>
@@ -91,10 +118,14 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
             accessibilityLabel="Search conversations by name or phone" placeholder="Search by name or phone"
             placeholderTextColor={colors.muted} autoCorrect={false} clearButtonMode="while-editing" />
         )}
-        <View style={local.chips}>
-          <Chip label="All" active={!unreadOnly} onPress={() => setUnreadOnly(false)} />
-          <Chip label="Unread" active={unreadOnly} onPress={() => setUnreadOnly(true)} />
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={local.chips} style={local.chipScroll}>
+          <Chip label="All" active={!unreadOnly && !tagFilter} onPress={() => { setUnreadOnly(false); setTagFilter(null); }} />
+          <Chip label="Unread" active={unreadOnly} onPress={() => setUnreadOnly((current) => !current)} />
+          {tags.map((tag) => (
+            <TagChip key={tag.id} tag={tag} active={tagFilter === tag.id}
+              onPress={() => setTagFilter((current) => (current === tag.id ? null : tag.id))} />
+          ))}
+        </ScrollView>
         {['disabled', 'settings', 'error'].includes(pushState) && (
           <View style={local.pushNote}>
             <Text style={[styles.muted, { flex: 1 }]}>Turn on notifications to hear about new chats.</Text>
@@ -108,7 +139,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
         <FlatList
           data={data?.items ?? []} keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
-          refreshing={refreshing} onRefresh={() => request({ manual: true })}
+          refreshing={refreshing} onRefresh={() => { loadTags(); void request({ manual: true }); }}
           ItemSeparatorComponent={() => <View style={local.divider} />}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextCursor && (
@@ -131,7 +162,8 @@ const makeLocal = (colors) => ({
   newText: { color: colors.tealText, fontSize: 14, fontWeight: '700' },
   searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   search: { height: 48 },
-  chips: { flexDirection: 'row', gap: 8 },
+  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
+  chipScroll: { marginHorizontal: -20, flexGrow: 0 },
   chip: {
     borderRadius: 16, paddingHorizontal: 14, height: 30, justifyContent: 'center',
     backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line,

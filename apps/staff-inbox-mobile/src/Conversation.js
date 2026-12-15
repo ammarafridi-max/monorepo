@@ -16,6 +16,7 @@ import MessageMedia from './MessageMedia.js';
 import Places from './Places.js';
 import BottomSheet from './BottomSheet.js';
 import ContactCard from './ContactCard.js';
+import { TagRow } from './tags.js';
 
 const statusText = {
   accepted: 'Sent', sent: 'Sent', delivered: 'Delivered', read: 'Read',
@@ -260,6 +261,7 @@ export default function Conversation({ api, id, goBack }) {
               <Text style={canReply ? local.hours : local.hoursClosed}>{replyState.hours}h</Text>
             </Text>
           )}
+          {conversation?.tags?.length > 0 && <TagRow tags={conversation.tags} limit={3} />}
         </View>
         </Pressable>
         {phone && (

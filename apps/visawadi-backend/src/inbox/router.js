@@ -3,6 +3,7 @@ import multer from 'multer';
 import { AppError } from '@travel-suite/utils';
 import { createQuickRepliesRouter } from './quick-replies.js';
 import { createPlacesRouter } from './places.js';
+import { createTagsRouter } from './tags.js';
 import { fileLimit } from './media.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fileLimit, files: 1, fields: 4 } });
@@ -38,11 +39,16 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
     await sessions.unregisterDevice(req.inboxSession);
     res.sendStatus(204);
   });
-  router.get('/conversations', async (req, res) => send(res, await service.list({ cursor: req.query.cursor, unread: req.query.unread === '1' })));
+  router.get('/conversations', async (req, res) => send(res, await service.list({
+    cursor: req.query.cursor, unread: req.query.unread === '1', tag: req.query.tag,
+  })));
   router.post('/conversations/search', async (req, res) => send(res, await service.list(req.body ?? {})));
   router.get('/conversations/:id', async (req, res) => send(res, await service.thread(req.params.id, req.query.cursor)));
   router.patch('/conversations/:id/contact', async (req, res) => send(res, await service.renameContact({
     id: req.params.id, name: req.body?.name ?? null, userId: req.inboxUser.id,
+  })));
+  router.put('/conversations/:id/tags', async (req, res) => send(res, await service.setTags({
+    id: req.params.id, tagIds: req.body?.tagIds,
   })));
   router.patch('/conversations/:id/read', async (req, res) => {
     await service.markRead(req.params.id, req.body?.through);
@@ -68,6 +74,7 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
   })));
   router.use(createQuickRepliesRouter({ QuickReply: models.QuickReply, scope }));
   router.use(createPlacesRouter({ Place: models.Place, scope }));
+  router.use(createTagsRouter({ Tag: models.Tag, Contact: models.Contact, scope }));
   if (records) router.use(records);
   return router;
 }
