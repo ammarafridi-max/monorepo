@@ -34,6 +34,7 @@ const layouts = {
   travl: ['insurance', 'tickets', 'itineraries'],
   emirateslimo: ['limoOrders', 'fleet', 'pricingRules'],
   dt365: ['tickets', 'hotelBookings'],
+  mdt: ['tickets', 'insurance'],
   default: ['chats', 'orders'],
 };
 

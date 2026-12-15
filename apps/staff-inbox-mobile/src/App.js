@@ -42,7 +42,7 @@ const secure = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY 
 const anonymousApi = createApi({ origin: hubOrigin, prefix: '/api/staff-app' });
 const inboxOrigin = originOf(inboxOrganization);
 const expiredNotice = 'Your session expired. Sign in again.';
-const openableRecords = { visawadi: ['lead'], travl: ['ticket'], emirateslimo: ['limoOrder'], dt365: ['ticket', 'hotelBooking'] };
+const openableRecords = { visawadi: ['lead'], travl: ['ticket'], emirateslimo: ['limoOrder'], dt365: ['ticket', 'hotelBooking'], mdt: ['ticket'] };
 
 export default function App() {
   return (
