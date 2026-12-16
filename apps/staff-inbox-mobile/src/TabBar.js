@@ -1,59 +1,93 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { OrganizationTile, useUiStyles } from './ui.js';
+import { OrganizationTile } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { menuScreens, sections, tabsFor } from './navigation.js';
+import { hasPending, tabCounters, usePendingCounts } from './pending.js';
 
-const iconWeight = (active) => (active ? 2.3 : 1.8);
+function countText(value) {
+  const count = Number(value);
+  if (!(count > 0)) return null;
+  return count > 99 ? '99+' : String(count);
+}
 
-function Tab({ label, active, onPress, accessibilityLabel, children }) {
+function Tab({ label, icon: Icon, active, count, onPress }) {
   const { colors } = useTheme();
-  const styles = useUiStyles();
   const local = useStyles(makeLocal);
   const color = active ? colors.tealText : colors.muted;
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={accessibilityLabel ?? label}
-      onPress={onPress} style={({ pressed }) => [local.tab, pressed && { opacity: 0.6 }]}>
-      <View style={local.icon}>{children(color)}</View>
-      <Text numberOfLines={1} style={[local.label, { color }, active && local.labelActive]}>{label}</Text>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }}
+      accessibilityLabel={count ? `${label}, ${count} pending` : label} onPress={onPress}
+      style={({ pressed }) => [local.tab, active ? local.tabActive : local.tabIdle, pressed && { opacity: 0.7 }]}>
+      <Icon size={22} color={color} strokeWidth={active ? 2.3 : 2} />
+      {active && (
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={local.label}>{label}</Text>
+      )}
+      {count && <View style={local.badge}><Text style={local.badgeText}>{count}</Text></View>}
     </Pressable>
   );
 }
 
-export default function TabBar({ tab, setTab, organization, openSwitcher, openMenu }) {
+export default function TabBar({ tab, setTab, organization, organizations, hubApi, openSwitcher, openMenu }) {
   const local = useStyles(makeLocal);
   const insets = useSafeAreaInsets();
+  const [foregrounded, setForegrounded] = useState(0);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => { if (state === 'active') setForegrounded((count) => count + 1); });
+    return () => listener.remove();
+  }, []);
+  const counts = usePendingCounts(hubApi, organizations, true, `${organization?.key}:${tab}:${foregrounded}`);
+  const own = counts[organization?.key] ?? {};
+  const elsewhere = Object.entries(counts).some(([key, value]) => key !== organization?.key && hasPending(value));
+  const keys = tabsFor(organization?.key).filter((key) => key !== 'organization');
+
   return (
-    <View accessibilityRole="tablist" style={[local.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      {tabsFor(organization?.key).map((key) => {
-        if (key === 'organization') {
+    <View style={[local.dock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View accessibilityRole="tablist" style={local.bar}>
+        {keys.map((key) => {
+          const { label, tabLabel, icon } = sections[key];
+          const active = key === 'menu' ? menuScreens(organization).includes(tab) : tab === key;
           return (
-            <Tab key={key} label={organization?.name ?? 'Organization'} onPress={openSwitcher}
-              accessibilityLabel={`Organization: ${organization?.name ?? 'none'}. Switch organization`}>
-              {() => <OrganizationTile organizationKey={organization?.key} name={organization?.name} size={22} />}
-            </Tab>
+            <Tab key={key} label={tabLabel ?? label} icon={icon} active={active} count={countText(own[tabCounters[key]])}
+              onPress={key === 'menu' ? openMenu : () => setTab(key)} />
           );
-        }
-        const { label, icon: Icon } = sections[key];
-        const active = key === 'menu' ? menuScreens(organization).includes(tab) : tab === key;
-        return (
-          <Tab key={key} label={label} active={active} onPress={key === 'menu' ? openMenu : () => setTab(key)}>
-            {(color) => <Icon size={23} color={color} strokeWidth={active ? 2.3 : 1.8} />}
-          </Tab>
-        );
-      })}
+        })}
+        <View style={local.divider} />
+        <Pressable accessibilityRole="button" onPress={openSwitcher}
+          accessibilityLabel={`${organization?.name ?? 'No organization'}${elsewhere ? ', work pending in other organizations' : ''}. Switch organization`}
+          style={({ pressed }) => [local.organization, pressed && { opacity: 0.7 }]}>
+          <OrganizationTile organizationKey={organization?.key} name={organization?.name} size={36} />
+          {elsewhere && <View style={local.dot} />}
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const makeLocal = (colors) => ({
+  dock: { backgroundColor: colors.canvas, paddingHorizontal: 16, paddingTop: 8 },
   bar: {
-    flexDirection: 'row', backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.line,
-    paddingTop: 8, paddingHorizontal: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 4, height: 64, paddingHorizontal: 7,
+    backgroundColor: colors.paper, borderRadius: 32, borderWidth: 1, borderColor: colors.line,
+    ...Platform.select({
+      ios: { shadowColor: '#14273A', shadowOpacity: 0.14, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
+      default: { elevation: 8 },
+    }),
   },
-  tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 44 },
-  icon: { height: 23, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11, fontWeight: '500', maxWidth: '96%' },
-  labelActive: { fontWeight: '700' },
+  tab: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  tabIdle: { width: 48 },
+  tabActive: { flex: 1, minWidth: 48, gap: 6, paddingHorizontal: 13, backgroundColor: colors.wash },
+  label: { flexShrink: 1, color: colors.tealText, fontSize: 13.5, fontWeight: '700' },
+  badge: {
+    position: 'absolute', top: 5, left: 26, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+    backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.paper, alignItems: 'center', justifyContent: 'center',
+  },
+  badgeText: { color: colors.paper, fontSize: 10, fontWeight: '800' },
+  divider: { width: 1, height: 28, backgroundColor: colors.line, marginHorizontal: 2 },
+  organization: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  dot: {
+    position: 'absolute', top: 5, right: 5, width: 12, height: 12, borderRadius: 6,
+    backgroundColor: colors.alert, borderWidth: 2, borderColor: colors.paper,
+  },
 });

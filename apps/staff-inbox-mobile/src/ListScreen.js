@@ -94,10 +94,13 @@ const makeLocal = (colors) => ({
   header: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   total: { color: colors.muted, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  icons: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  iconButton: { width: 30, height: 40, alignItems: 'center', justifyContent: 'center' },
+  icons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  iconButton: {
+    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
+  },
   search: { height: 44, fontSize: 15 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  dot: { position: 'absolute', top: 9, right: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.teal },
+  dot: { position: 'absolute', top: 7, right: 7, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.teal },
   divider: { height: 1, backgroundColor: colors.line, marginLeft: 74, marginRight: 20 },
 });

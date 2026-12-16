@@ -1,4 +1,4 @@
-import { CalendarCheck, CarFront, CircleDollarSign, CircleUserRound, FileText, Hotel, Map as MapIcon, MapPin, MapPinned, Menu, MessageCircle, MessageSquareText, Plane, ReceiptText, ShieldCheck, Tag, UserRoundPlus, UsersRound, Zap } from 'lucide-react-native';
+import { CalendarCheck, CarFront, CircleDollarSign, CircleUserRound, FileText, Hotel, LayoutGrid, Map as MapIcon, MapPin, MapPinned, MessageCircle, MessageSquareText, Plane, ReceiptText, ShieldCheck, Tag, UserRoundPlus, UsersRound, Zap } from 'lucide-react-native';
 
 export const sections = {
   chats: { label: 'Chat', icon: MessageCircle },
@@ -17,7 +17,7 @@ export const sections = {
   hotelBookings: { label: 'Hotels', icon: Hotel },
   itineraries: { label: 'Itineraries', icon: MapIcon },
   adminUsers: { label: 'Admin users', icon: UsersRound },
-  applications: { label: 'Applications', icon: FileText },
+  applications: { label: 'Applications', tabLabel: 'Visas', icon: FileText },
   templates: {
     label: 'Templates', icon: MessageSquareText, title: 'WhatsApp templates',
     upcoming: 'Approved message templates for reopening closed chats will show here in a later release.',
@@ -26,7 +26,7 @@ export const sections = {
   quickReplies: { label: 'Quick replies', icon: Zap, sheet: true },
   places: { label: 'Saved places', icon: MapPin, sheet: true },
   account: { label: 'Account', icon: CircleUserRound },
-  menu: { label: 'Menu', icon: Menu },
+  menu: { label: 'More', icon: LayoutGrid },
 };
 
 const layouts = {

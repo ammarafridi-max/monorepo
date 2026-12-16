@@ -331,7 +331,7 @@ function StaffApp() {
         ) : detail ?? (
           <View style={{ flex: 1 }}>
             <View style={{ flex: 1 }}>{screen}</View>
-            <TabBar tab={activeTab} setTab={setTab} organization={organization}
+            <TabBar tab={activeTab} setTab={setTab} organization={organization} organizations={organizations} hubApi={hubApi}
               openSwitcher={() => setSwitcherOpen(true)} openMenu={() => setMenuOpen(true)} />
             <MenuSheet visible={menuOpen} groups={menuFor(organization)} activeKey={activeTab}
               onClose={() => setMenuOpen(false)}

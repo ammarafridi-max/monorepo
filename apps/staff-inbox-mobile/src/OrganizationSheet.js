@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import BottomSheet from './BottomSheet.js';
-import { createOrganizationApi } from './api.js';
 import { pendingText } from './labels.js';
-import { originOf } from './organizations.js';
+import { usePendingCounts } from './pending.js';
 import { OrganizationTile } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 
@@ -12,27 +11,6 @@ const roleNames = { admin: 'Admin', agent: 'Agent' };
 
 export function roleName(role) {
   return roleNames[role] ?? (role ? role[0].toUpperCase() + role.slice(1) : 'Member');
-}
-
-function usePendingCounts(hubApi, organizations, visible) {
-  const [counts, setCounts] = useState({});
-  const apis = useRef({ hubApi: null, byKey: {} });
-  const keys = organizations.filter(({ key, available }) => available && originOf(key)).map(({ key }) => key).join(',');
-
-  useEffect(() => {
-    if (!visible || !hubApi || !keys) return undefined;
-    if (apis.current.hubApi !== hubApi) apis.current = { hubApi, byKey: {} };
-    let active = true;
-    keys.split(',').forEach((key) => {
-      const api = apis.current.byKey[key] ??= createOrganizationApi({ origin: originOf(key), organization: key, hubApi });
-      api('/admin-badges')
-        .then((result) => { if (active) setCounts((current) => ({ ...current, [key]: result?.data ?? {} })); })
-        .catch(() => {});
-    });
-    return () => { active = false; };
-  }, [visible, hubApi, keys]);
-
-  return counts;
 }
 
 export default function OrganizationSheet({ visible, organizations, activeKey, onSelect, onClose, hubApi }) {

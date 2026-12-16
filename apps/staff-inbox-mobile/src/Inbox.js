@@ -2,31 +2,19 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { pagePath, withQuery } from './api.js';
 import { Bell, BellOff, Check, CheckCheck, Tags, X } from 'lucide-react-native';
-import { Avatar, Button, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
+import { Avatar, Button, Chip, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePage } from './usePage.js';
 import { listTime } from './time.js';
 import { TagRow, useTagColor } from './tags.js';
 import { BulkTagPicker } from './TagPicker.js';
 
-function Chip({ label, active, onPress }) {
-  const { colors } = useTheme();
-  const styles = useUiStyles();
-  const local = useStyles(makeLocal);
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
-      style={[local.chip, active && local.chipActive]}>
-      <Text style={[local.chipText, active && local.chipTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function TagChip({ tag, active, onPress }) {
   const local = useStyles(makeLocal);
   const { background, foreground } = useTagColor(tag.color);
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`Tag ${tag.name}`} onPress={onPress}
-      style={[local.chip, { flexDirection: 'row', alignItems: 'center', gap: 5 }, active && { backgroundColor: background, borderColor: foreground }]}>
+      style={[local.chip, active && { backgroundColor: background }]}>
       <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: foreground }} />
       <Text style={[local.chipText, active && { color: foreground, fontWeight: '700' }]}>{tag.name}</Text>
     </Pressable>
@@ -155,16 +143,16 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
       <View style={local.header}>
         {selecting ? (
           <View style={local.heading}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancel selection" hitSlop={10} onPress={() => setSelected(new Set())} style={local.searchButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel selection" hitSlop={10} onPress={() => setSelected(new Set())} style={local.roundButton}>
               <X size={20} color={colors.ink} strokeWidth={2} />
             </Pressable>
             <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>{selected.size} selected</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={allMuted ? 'Unmute selected chats' : 'Mute selected chats'}
-              disabled={bulkBusy || !selectedItems.length} hitSlop={8} onPress={() => bulkMute(!allMuted)} style={[local.searchButton, bulkBusy && { opacity: 0.5 }]}>
+              disabled={bulkBusy || !selectedItems.length} hitSlop={8} onPress={() => bulkMute(!allMuted)} style={[local.roundButton, bulkBusy && { opacity: 0.5 }]}>
               {allMuted ? <Bell size={20} color={colors.ink} strokeWidth={2} /> : <BellOff size={20} color={colors.ink} strokeWidth={2} />}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Change tags on selected chats"
-              disabled={bulkBusy || !selectedItems.length} hitSlop={8} onPress={() => setTagging(true)} style={[local.searchButton, bulkBusy && { opacity: 0.5 }]}>
+              disabled={bulkBusy || !selectedItems.length} hitSlop={8} onPress={() => setTagging(true)} style={[local.roundButton, bulkBusy && { opacity: 0.5 }]}>
               <Tags size={20} color={colors.ink} strokeWidth={2} />
             </Pressable>
           </View>
@@ -174,7 +162,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
           {unreadCount > 0 && <View style={local.newPill}><Text style={local.newText}>{unreadCount} new</Text></View>}
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search conversations'}
-            accessibilityState={{ expanded: searchOpen }} onPress={toggleSearch} hitSlop={10} style={local.searchButton}>
+            accessibilityState={{ expanded: searchOpen }} onPress={toggleSearch} hitSlop={6} style={local.roundButton}>
             {searchOpen ? <X size={19} color={colors.ink} strokeWidth={2} /> : <SearchIcon size={19} />}
           </Pressable>
         </View>
@@ -207,7 +195,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
           data={data?.items ?? []} keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing} onRefresh={() => { loadTags(); void request({ manual: true }); }}
-          ItemSeparatorComponent={() => <View style={local.divider} />}
+          style={local.list} contentContainerStyle={local.card}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextCursor && (
             <View style={{ padding: 20 }}>
@@ -231,22 +219,22 @@ const makeLocal = (colors) => ({
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   newPill: { backgroundColor: colors.wash, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   newText: { color: colors.tealText, fontSize: 14, fontWeight: '700' },
-  searchButton: { width: 30, height: 40, alignItems: 'center', justifyContent: 'center' },
   search: { height: 48 },
-  chips: { flexDirection: 'row', gap: 6, paddingHorizontal: 20 },
-  chipScroll: { marginHorizontal: -20, flexGrow: 0 },
-  chip: {
-    borderRadius: 13, paddingHorizontal: 10, height: 26, justifyContent: 'center',
+  roundButton: {
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
   },
-  chipActive: { backgroundColor: colors.teal, borderColor: colors.teal },
-  chipText: { color: colors.muted, fontSize: 12.5, fontWeight: '500' },
-  chipTextActive: { color: colors.onTeal, fontWeight: '700' },
+  chips: { flexDirection: 'row', gap: 6, paddingHorizontal: 20 },
+  chipScroll: { marginHorizontal: -20, flexGrow: 0 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 15, paddingHorizontal: 12, height: 30, backgroundColor: colors.tile },
+  chipText: { color: colors.chipText, fontSize: 12.5, fontWeight: '500' },
+  list: { flex: 1 },
+  card: { marginHorizontal: 12, marginTop: 4, marginBottom: 16, paddingVertical: 4, borderRadius: 20, backgroundColor: colors.paper, overflow: 'hidden' },
   pushNote: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14,
     backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   rowBody: { flex: 1, gap: 3 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowBottom: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -261,5 +249,4 @@ const makeLocal = (colors) => ({
   },
   badgeText: { color: colors.onTeal, fontSize: 12, fontWeight: '700' },
   selectedMark: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
-  divider: { height: 1, backgroundColor: colors.line, marginLeft: 74, marginRight: 20 },
 });

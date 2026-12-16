@@ -128,11 +128,8 @@ export function Chip({ label, active, onPress }) {
   const { colors } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
-      style={{
-        borderRadius: 13, paddingHorizontal: 10, height: 26, justifyContent: 'center', borderWidth: 1,
-        backgroundColor: active ? colors.teal : colors.paper, borderColor: active ? colors.teal : colors.line,
-      }}>
-      <Text style={{ color: active ? colors.onTeal : colors.muted, fontSize: 12.5, fontWeight: active ? '700' : '500' }}>{label}</Text>
+      style={{ borderRadius: 15, paddingHorizontal: 12, height: 30, justifyContent: 'center', backgroundColor: active ? colors.ink : colors.tile }}>
+      <Text style={{ color: active ? colors.canvas : colors.chipText, fontSize: 12.5, fontWeight: active ? '700' : '500' }}>{label}</Text>
     </Pressable>
   );
 }
