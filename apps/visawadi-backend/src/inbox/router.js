@@ -46,15 +46,22 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
     res.sendStatus(204);
   });
   router.get('/conversations', async (req, res) => send(res, await service.list({
-    cursor: req.query.cursor, unread: req.query.unread === '1', tag: req.query.tag,
+    cursor: req.query.cursor, unread: req.query.unread === '1', tag: req.query.tag, viewerId: req.inboxUser.id,
   })));
-  router.post('/conversations/search', async (req, res) => send(res, await service.list(req.body ?? {})));
-  router.get('/conversations/:id', async (req, res) => send(res, await service.thread(req.params.id, req.query.cursor)));
+  router.post('/conversations/search', async (req, res) => send(res, await service.list({ ...req.body, viewerId: req.inboxUser.id })));
+  router.post('/conversations/bulk', async (req, res) => send(res, await service.bulkUpdate({
+    ids: req.body?.ids, mute: req.body?.mute, addTagIds: req.body?.addTagIds, removeTagIds: req.body?.removeTagIds,
+    userId: req.inboxUser.id,
+  })));
+  router.get('/conversations/:id', async (req, res) => send(res, await service.thread(req.params.id, req.query.cursor, req.inboxUser.id)));
   router.patch('/conversations/:id/contact', async (req, res) => send(res, await service.renameContact({
     id: req.params.id, name: req.body?.name ?? null, userId: req.inboxUser.id,
   })));
   router.put('/conversations/:id/tags', async (req, res) => send(res, await service.setTags({
-    id: req.params.id, tagIds: req.body?.tagIds,
+    id: req.params.id, tagIds: req.body?.tagIds, userId: req.inboxUser.id,
+  })));
+  router.put('/conversations/:id/mute', async (req, res) => send(res, await service.setMuted({
+    id: req.params.id, muted: req.body?.muted, userId: req.inboxUser.id,
   })));
   router.patch('/conversations/:id/read', async (req, res) => {
     await service.markRead(req.params.id, req.body?.through);

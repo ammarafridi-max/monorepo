@@ -29,13 +29,15 @@ function page(items, limit, field) {
   return { items: rows, nextCursor: items.length > limit ? `${+last[field]}.${last._id}` : null };
 }
 
-function threadInfo(conversation, contact, tagsById = new Map()) {
+const mutedFor = (conversation, viewerId) => Boolean(viewerId) && (conversation.mutedBy ?? []).some((id) => String(id) === String(viewerId));
+
+function threadInfo(conversation, contact, tagsById = new Map(), viewerId = null) {
   const { _id, lastInboundAt, lastMessageAt, preview, inboundCount, readThrough } = conversation;
   return {
     id: _id, name: contact?.savedName || contact?.name || null, phone: contact?.phone || null, lastMessageAt, preview,
     profileName: contact?.name || null, savedName: contact?.savedName || null,
     tags: (contact?.tagIds ?? []).map((tagId) => tagsById.get(String(tagId))).filter(Boolean),
-    unreadCount: inboundCount - readThrough,
+    unreadCount: inboundCount - readThrough, muted: mutedFor(conversation, viewerId),
     windowExpiresAt: lastInboundAt ? new Date(+lastInboundAt + windowMs) : null,
   };
 }
@@ -101,6 +103,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
             key: `wa-message:${message._id}`,
             body: `New message from ${contact.savedName || contact.name || (contact.phone ? `+${contact.phone}` : 'a customer')}`,
             data: { type: 'conversation', id: String(conversation._id), conversationId: String(conversation._id) },
+            skipUserIds: conversation.mutedBy ?? [],
           }, { session });
         }, { writeConcern: { w: 'majority' } });
       } catch (err) {
@@ -115,7 +118,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
     return conversation;
   }
 
-  async function list({ search, cursor, unread = false, tag }) {
+  async function list({ search, cursor, unread = false, tag, viewerId = null }) {
     if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
       throw new AppError('Invalid search.', 400);
     }
@@ -172,12 +175,12 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
       const [message] = row.previewMessages;
       const previewRead = row.previewMessages.length === 1 && message.direction === 'outbound' &&
         message.status === 'read' && (row.previewMessageId || message.text?.slice(0, 140) === row.preview);
-      return { ...threadInfo(row, row.contact, tagsById), previewRead: Boolean(previewRead) };
+      return { ...threadInfo(row, row.contact, tagsById, viewerId), previewRead: Boolean(previewRead) };
     });
     return { ...result, items, unreadCount: totals[0]?.count ?? 0 };
   }
 
-  async function thread(id, cursor) {
+  async function thread(id, cursor, viewerId = null) {
     const conversation = await getConversation(id);
     const [contact, messages] = await Promise.all([
       Contact.findOne({ ...scope, _id: conversation.contactId }).lean(),
@@ -192,7 +195,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
       : [];
     const byWamid = new Map(quoted.map((message) => [message.wamid, message]));
     return {
-      ...result, conversation: threadInfo(conversation, contact, await tagsFor([contact])),
+      ...result, conversation: threadInfo(conversation, contact, await tagsFor([contact]), viewerId),
       items: result.items.map((message) => messageInfo(message, byWamid.get(message.contextWamid))),
     };
   }
@@ -210,10 +213,10 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
       { returnDocument: 'after' },
     ).lean();
     if (!contact) throw new AppError('Contact not found.', 404);
-    return threadInfo(conversation, contact, await tagsFor([contact]));
+    return threadInfo(conversation, contact, await tagsFor([contact]), userId);
   }
 
-  async function setTags({ id, tagIds }) {
+  async function setTags({ id, tagIds, userId = null }) {
     if (!Array.isArray(tagIds) || tagIds.length > 10 || !tagIds.every(validId)) {
       throw new AppError('Choose up to 10 tags.', 400);
     }
@@ -227,7 +230,55 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
       { returnDocument: 'after' },
     ).lean();
     if (!contact) throw new AppError('Contact not found.', 404);
-    return threadInfo(conversation, contact, await tagsFor([contact]));
+    return threadInfo(conversation, contact, await tagsFor([contact]), userId);
+  }
+
+  function muteUpdate(muted, userId) {
+    return muted ? { $addToSet: { mutedBy: objectId(userId) } } : { $pull: { mutedBy: objectId(userId) } };
+  }
+
+  async function setMuted({ id, muted, userId }) {
+    if (typeof muted !== 'boolean') throw new AppError('Choose mute or unmute.', 400);
+    if (!validId(id)) throw new AppError('Conversation not found.', 404);
+    const conversation = await Conversation.findOneAndUpdate({ ...scope, _id: id }, muteUpdate(muted, userId), { returnDocument: 'after' }).lean();
+    if (!conversation) throw new AppError('Conversation not found.', 404);
+    const contact = await Contact.findOne({ ...scope, _id: conversation.contactId }).lean();
+    return threadInfo(conversation, contact, await tagsFor([contact]), userId);
+  }
+
+  const tagList = (value) => value === undefined ? [] : value;
+
+  async function bulkUpdate({ ids, mute, addTagIds, removeTagIds, userId }) {
+    if (!Array.isArray(ids) || !ids.length || ids.length > 100 || !ids.every(validId)) {
+      throw new AppError('Choose between 1 and 100 chats.', 400);
+    }
+    if (mute !== undefined && typeof mute !== 'boolean') throw new AppError('Choose mute or unmute.', 400);
+    const add = tagList(addTagIds);
+    const remove = tagList(removeTagIds);
+    if (!Array.isArray(add) || !Array.isArray(remove) || add.length > 10 || remove.length > 50 ||
+      ![...add, ...remove].every(validId)) {
+      throw new AppError('Choose up to 10 tags to add.', 400);
+    }
+    const adding = [...new Set(add.map(String))];
+    const removing = [...new Set(remove.map(String))].filter((tagId) => !adding.includes(tagId));
+    if (mute === undefined && !adding.length && !removing.length) throw new AppError('Choose something to change.', 400);
+    if (adding.length && await Tag.countDocuments({ ...scope, _id: { $in: adding } }) !== adding.length) {
+      throw new AppError('One of those tags no longer exists.', 409);
+    }
+    const conversations = await Conversation.find({ ...scope, _id: { $in: [...new Set(ids)] } }).select('contactId').lean();
+    if (!conversations.length) throw new AppError('Those chats no longer exist.', 404);
+    if (mute !== undefined) {
+      await Conversation.updateMany({ ...scope, _id: { $in: conversations.map(({ _id }) => _id) } }, muteUpdate(mute, userId));
+    }
+    let skipped = 0;
+    if (adding.length || removing.length) {
+      const contacts = { ...scope, _id: { $in: conversations.map(({ contactId }) => contactId) } };
+      const next = { $setDifference: [{ $setUnion: [{ $ifNull: ['$tagIds', []] }, adding.map(objectId)] }, removing.map(objectId)] };
+      const fits = { $lte: [{ $size: next }, 10] };
+      skipped = await Contact.countDocuments({ ...contacts, $expr: { $not: [fits] } });
+      await Contact.updateMany({ ...contacts, $expr: fits }, [{ $set: { tagIds: next } }], { updatePipeline: true });
+    }
+    return { updated: conversations.length, skipped };
   }
 
   async function targetMessage(conversation, messageId) {
@@ -495,7 +546,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
   const pendingChats = () => Conversation.countDocuments({ ...scope, $expr: { $gt: ['$inboundCount', '$readThrough'] } });
 
   return {
-    pendingChats, recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags,
+    pendingChats, recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags, setMuted, bulkUpdate,
     sendAttachment, sendPlace, mediaLink, storeInboundMediaLater,
   };
 }

@@ -72,6 +72,10 @@ test('staff alerts reach each permitted phone once', fixtureOption, async (t) =>
   assert.ok((await alerts.Delivery.findById(pending._id).lean()).doneAt);
   assert.equal(pushed.length, 2);
 
+  await alerts.notify({ key: 'limo-booking:muted', body: 'New booking from Muted Customer', data: { type: 'limoOrder', id: '3' }, skipUserIds: [manager._id] });
+  assert.equal(await alerts.runOnce(), true);
+  assert.equal(pushed.length, 2);
+
   await devices.unregister(manager._id);
   await alerts.notify({ key: 'limo-booking:2', body: 'New booking from Second Customer', data: { type: 'limoOrder', id: '2' } });
   assert.equal(await alerts.runOnce(), true);

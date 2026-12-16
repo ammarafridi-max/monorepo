@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { pagePath, withQuery } from './api.js';
-import { CheckCheck, X } from 'lucide-react-native';
+import { Bell, BellOff, Check, CheckCheck, Tags, X } from 'lucide-react-native';
 import { Avatar, Button, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePage } from './usePage.js';
 import { listTime } from './time.js';
 import { TagRow, useTagColor } from './tags.js';
+import { BulkTagPicker } from './TagPicker.js';
 
 function Chip({ label, active, onPress }) {
   const { colors } = useTheme();
@@ -32,22 +33,26 @@ function TagChip({ tag, active, onPress }) {
   );
 }
 
-function ConversationRow({ item, onPress }) {
+function ConversationRow({ item, onPress, onLongPress, selecting, selected }) {
   const { colors } = useTheme();
-  const styles = useUiStyles();
   const local = useStyles(makeLocal);
   const unread = item.unreadCount > 0;
   const title = item.name || item.phone || 'WhatsApp contact';
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={`${title}${unread ? `, ${item.unreadCount} unread` : ''}`}
-      style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
-      <Avatar label={item.name ? Array.from(item.name.trim())[0].toUpperCase() : item.phone ? '+' : '?'} size={42} />
+    <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={400}
+      accessibilityRole={selecting ? 'checkbox' : 'button'} accessibilityState={selecting ? { checked: selected } : undefined}
+      accessibilityHint={selecting ? undefined : 'Long press to select chats'}
+      accessibilityLabel={`${title}${item.muted ? ', muted' : ''}${unread ? `, ${item.unreadCount} unread` : ''}`}
+      style={({ pressed }) => [local.row, (pressed || selected) && { backgroundColor: colors.wash }]}>
+      {selected ? (
+        <View style={local.selectedMark}><Check size={22} color={colors.onTeal} strokeWidth={2.6} /></View>
+      ) : <Avatar label={item.name ? Array.from(item.name.trim())[0].toUpperCase() : item.phone ? '+' : '?'} size={42} />}
       <View style={local.rowBody}>
         <View style={local.rowTop}>
           <Text numberOfLines={1} style={local.name}>{title}</Text>
           {item.tags?.length > 0 && <TagRow tags={item.tags} />}
-          <Text style={[local.time, unread && local.timeUnread]}>{listTime(item.lastMessageAt)}</Text>
+          {item.muted && <BellOff size={13} color={colors.muted} strokeWidth={2.2} style={{ marginLeft: 'auto' }} />}
+          <Text style={[local.time, item.muted && { marginLeft: 0 }, unread && local.timeUnread]}>{listTime(item.lastMessageAt)}</Text>
         </View>
         <View style={local.rowBottom}>
           {item.previewRead && <CheckCheck size={15} color={colors.tealText} strokeWidth={2.2} accessibilityLabel="Read by recipient" />}
@@ -69,6 +74,10 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [tagFilter, setTagFilter] = useState(null);
   const [tags, setTags] = useState([]);
+  const [selected, setSelected] = useState(() => new Set());
+  const [tagging, setTagging] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNote, setBulkNote] = useState(null);
   const loadTags = useCallback(() => {
     api('/tags').then((result) => {
       setTags(result.items);
@@ -88,6 +97,46 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
     : api(pagePath(withQuery('/conversations', { unread: unreadOnly ? '1' : undefined, tag: tagFilter }), { cursor })),
   [api, search, unreadOnly, tagFilter]);
   const { data, error, request, loadingMore, refreshing } = usePage(load);
+  const selecting = selected.size > 0;
+  const selectedItems = (data?.items ?? []).filter((item) => selected.has(item.id));
+  const allMuted = selectedItems.length > 0 && selectedItems.every((item) => item.muted);
+
+  useEffect(() => { setSelected(new Set()); }, [search, unreadOnly, tagFilter]);
+
+  useEffect(() => {
+    if (!selecting) return undefined;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => { setSelected(new Set()); return true; });
+    return () => listener.remove();
+  }, [selecting]);
+
+  function toggleSelected(id) {
+    setBulkNote(null);
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < 100) next.add(id);
+      return next;
+    });
+  }
+
+  function finishBulk(result) {
+    setSelected(new Set());
+    setTagging(false);
+    setBulkNote(result?.skipped ? `${result.skipped} chat${result.skipped === 1 ? ' has' : 's have'} 10 tags already, so ${result.skipped === 1 ? 'it was' : 'they were'} left as is.` : null);
+    void request({ manual: true });
+  }
+
+  async function bulkMute(mute) {
+    setBulkBusy(true);
+    setBulkNote(null);
+    try {
+      finishBulk(await api('/conversations/bulk', { method: 'POST', body: { ids: selectedItems.map((item) => item.id), mute } }));
+    } catch (err) {
+      setBulkNote(err.message);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   function toggleSearch() {
     if (searchOpen) {
@@ -104,6 +153,22 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
   return (
     <View style={styles.page}>
       <View style={local.header}>
+        {selecting ? (
+          <View style={local.heading}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel selection" hitSlop={10} onPress={() => setSelected(new Set())} style={local.searchButton}>
+              <X size={20} color={colors.ink} strokeWidth={2} />
+            </Pressable>
+            <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>{selected.size} selected</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={allMuted ? 'Unmute selected chats' : 'Mute selected chats'}
+              disabled={bulkBusy || !selectedItems.length} hitSlop={8} onPress={() => bulkMute(!allMuted)} style={[local.searchButton, bulkBusy && { opacity: 0.5 }]}>
+              {allMuted ? <Bell size={20} color={colors.ink} strokeWidth={2} /> : <BellOff size={20} color={colors.ink} strokeWidth={2} />}
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Change tags on selected chats"
+              disabled={bulkBusy || !selectedItems.length} hitSlop={8} onPress={() => setTagging(true)} style={[local.searchButton, bulkBusy && { opacity: 0.5 }]}>
+              <Tags size={20} color={colors.ink} strokeWidth={2} />
+            </Pressable>
+          </View>
+        ) : (
         <View style={local.heading}>
           <Text accessibilityRole="header" style={styles.title}>Chats</Text>
           {unreadCount > 0 && <View style={local.newPill}><Text style={local.newText}>{unreadCount} new</Text></View>}
@@ -113,6 +178,8 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
             {searchOpen ? <X size={19} color={colors.ink} strokeWidth={2} /> : <SearchIcon size={19} />}
           </Pressable>
         </View>
+        )}
+        {bulkNote && <Text style={styles.muted}>{bulkNote}</Text>}
         {searchOpen && (
           <TextInput style={[styles.input, local.search]} value={draft} onChangeText={setDraft} maxLength={100} autoFocus
             accessibilityLabel="Search conversations by name or phone" placeholder="Search by name or phone"
@@ -147,9 +214,14 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
               <Button title="Load more" secondary busy={loadingMore} onPress={() => request({ more: true })} />
             </View>
           )}
-          renderItem={({ item }) => <ConversationRow item={item} onPress={() => openThread(item.id)} />}
+          renderItem={({ item }) => (
+            <ConversationRow item={item} selecting={selecting} selected={selected.has(item.id)}
+              onPress={() => (selecting ? toggleSelected(item.id) : openThread(item.id))}
+              onLongPress={() => toggleSelected(item.id)} />
+          )}
         />
       )}
+      <BulkTagPicker visible={tagging} api={api} items={selectedItems} onClose={() => setTagging(false)} onDone={finishBulk} />
     </View>
   );
 }
@@ -188,5 +260,6 @@ const makeLocal = (colors) => ({
     backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center',
   },
   badgeText: { color: colors.onTeal, fontSize: 12, fontWeight: '700' },
+  selectedMark: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, backgroundColor: colors.line, marginLeft: 74, marginRight: 20 },
 });

@@ -16,6 +16,7 @@ export function createInboxModels(db) {
     ...scope, contactId: objectId, lastInboundAt: Date, lastMessageAt: Date,
     preview: String, previewMessageId: objectId,
     inboundCount: { type: Number, default: 0 }, readThrough: { type: Number, default: 0 },
+    mutedBy: { type: [objectId], default: undefined },
   });
   conversation.index({ businessNumberId: 1, contactId: 1 }, { unique: true });
   conversation.index({ businessNumberId: 1, lastMessageAt: -1, _id: -1 });

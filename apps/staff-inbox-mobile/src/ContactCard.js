@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Check, ChevronRight, Pencil, Tag, X } from 'lucide-react-native';
+import { ActivityIndicator, Dimensions, Keyboard, Modal, Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { BellOff, Check, ChevronRight, Pencil, Tag, X } from 'lucide-react-native';
 import { Avatar, ErrorNote, initialsOf } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { TagPill } from './tags.js';
@@ -13,6 +13,7 @@ export default function ContactCard({ visible, conversation, phone, api, path, o
   const [pickingTags, setPickingTags] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [muting, setMuting] = useState(false);
   const [error, setError] = useState(null);
   const [keyboardInset, setKeyboardInset] = useState(0);
 
@@ -49,6 +50,19 @@ export default function ContactCard({ visible, conversation, phone, api, path, o
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function setMuted(muted) {
+    setMuting(true);
+    setError(null);
+    try {
+      await api(`${path}/mute`, { method: 'PUT', body: { muted } });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setMuting(false);
     }
   }
 
@@ -104,6 +118,17 @@ export default function ContactCard({ visible, conversation, phone, api, path, o
             </View>
             <ChevronRight size={18} color={colors.muted} strokeWidth={2} />
           </Pressable>
+          <View style={local.tagRow}>
+            <View style={local.tagIcon}><BellOff size={17} color={colors.tealText} strokeWidth={2} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={local.tagLabel}>Mute notifications</Text>
+              <Text style={local.tagValue}>Only for you. The chat still shows as unread.</Text>
+            </View>
+            {muting ? <ActivityIndicator color={colors.tealText} /> : (
+              <Switch value={Boolean(conversation.muted)} onValueChange={setMuted} accessibilityLabel="Mute notifications for this chat"
+                trackColor={{ false: colors.line, true: colors.teal }} thumbColor={colors.paper} ios_backgroundColor={colors.line} />
+            )}
+          </View>
           </>)}
         </View>
       </View>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Check, Plus, Trash2 } from 'lucide-react-native';
+import { Check, Minus, Plus, Trash2 } from 'lucide-react-native';
 import BottomSheet from './BottomSheet.js';
 import { Button, ErrorNote, TextButton } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
@@ -146,6 +146,93 @@ export function TagManager({ visible, api, onClose }) {
           {tags?.length > 0 && <Text style={local.hint}>Tap a tag to rename, recolour or delete it.</Text>}
         </View>
       )}
+    </BottomSheet>
+  );
+}
+
+function initialStates(tags, items) {
+  return Object.fromEntries(tags.map((tag) => {
+    const count = items.filter((item) => item.tags?.some((own) => String(own.id) === String(tag.id))).length;
+    return [tag.id, count === 0 ? 'none' : count === items.length ? 'all' : 'some'];
+  }));
+}
+
+export function BulkTagPicker({ visible, api, items, onClose, onDone }) {
+  const { colors } = useTheme();
+  const local = useStyles(makeLocal);
+  const [tags, setTags] = useState(null);
+  const [states, setStates] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setTags((await api('/tags')).items);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    if (!visible) return;
+    setTags(null);
+    setStates({});
+    setBusy(false);
+    void load();
+  }, [visible, load]);
+
+  const initial = tags ? initialStates(tags, items) : {};
+  const stateOf = (id) => states[id] ?? initial[id];
+  const toggle = (id) => setStates((current) => ({ ...current, [id]: stateOf(id) === 'all' ? 'none' : 'all' }));
+  const changed = (tags ?? []).filter((tag) => stateOf(tag.id) !== initial[tag.id]);
+
+  async function apply() {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api('/conversations/bulk', { method: 'POST', body: {
+        ids: items.map((item) => item.id),
+        addTagIds: changed.filter((tag) => stateOf(tag.id) === 'all').map((tag) => tag.id),
+        removeTagIds: changed.filter((tag) => stateOf(tag.id) === 'none').map((tag) => tag.id),
+      } });
+      onDone(result);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <BottomSheet visible={visible} title={`Tags for ${items.length} chat${items.length === 1 ? '' : 's'}`} onClose={onClose}>
+      <View style={local.wrap}>
+        <ErrorNote error={error} retry={tags ? undefined : load} />
+        {!tags && !error ? <ActivityIndicator color={colors.tealText} style={{ paddingVertical: 16 }} /> : (
+          <ScrollView style={{ maxHeight: 320 }}>
+            {(tags ?? []).map((tag) => {
+              const state = stateOf(tag.id);
+              return (
+                <Pressable key={tag.id} accessibilityRole="checkbox" accessibilityState={{ checked: state === 'all' ? true : state === 'some' ? 'mixed' : false }}
+                  onPress={() => toggle(tag.id)} disabled={busy}
+                  style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
+                  <TagPill tag={tag} />
+                  <View style={{ flex: 1 }} />
+                  <View style={[local.check, state !== 'none' && local.checkOn]}>
+                    {state === 'all' && <Check size={14} color={colors.onTeal} strokeWidth={3} />}
+                    {state === 'some' && <Minus size={14} color={colors.onTeal} strokeWidth={3} />}
+                  </View>
+                </Pressable>
+              );
+            })}
+            {tags && !tags.length && <Text style={local.empty}>No tags yet. Create one from the menu first.</Text>}
+          </ScrollView>
+        )}
+        <View style={local.formActions}>
+          <View style={local.spacer} />
+          <TextButton compact title="Cancel" onPress={onClose} disabled={busy} />
+          <Button compact title="Apply" busy={busy} disabled={!changed.length} onPress={apply} />
+        </View>
+      </View>
     </BottomSheet>
   );
 }

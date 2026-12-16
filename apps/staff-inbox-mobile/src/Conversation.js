@@ -57,6 +57,7 @@ export default function Conversation({ api, id, goBack }) {
   const [replyingTo, setReplyingTo] = useState(null);
   const [notice, setNotice] = useState(null);
   const input = useRef(null);
+  const focusBlockedUntil = useRef(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const insets = useSafeAreaInsets();
   const queue = useRef(Promise.resolve());
@@ -204,6 +205,9 @@ export default function Conversation({ api, id, goBack }) {
 
   async function react(message, emoji) {
     setActionFor(null);
+    focusBlockedUntil.current = Date.now() + 700;
+    input.current?.blur();
+    Keyboard.dismiss();
     try {
       await api(`${path}/messages/${message.id}/reaction`, { method: 'PUT', body: { emoji } });
     } catch (err) {
@@ -404,6 +408,7 @@ export default function Conversation({ api, id, goBack }) {
             </Pressable>
             <TextInput ref={input} style={local.input} multiline maxLength={4096}
               value={draft} onChangeText={setDraft} placeholder={canReply ? 'Type a reply' : 'Replies are paused'}
+              onFocus={() => { if (Date.now() < focusBlockedUntil.current) { input.current?.blur(); Keyboard.dismiss(); } }}
               placeholderTextColor={colors.muted} accessibilityLabel="Type a reply" editable={canReply} />
             <Pressable accessibilityRole="button" accessibilityLabel="Send reply"
               accessibilityState={{ disabled: sendDisabled }} onPress={submit} disabled={sendDisabled}

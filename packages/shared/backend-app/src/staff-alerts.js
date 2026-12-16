@@ -21,6 +21,7 @@ const alertSchema = new mongoose.Schema({
   key: { type: String, required: true },
   body: { type: String, required: true },
   data: { type: Mixed, default: {} },
+  skipUserIds: { type: [ObjectId], default: [] },
   attempts: { type: Number, default: 0 },
   nextAttempt: { type: Date, required: true },
   leaseId: String,
@@ -98,11 +99,11 @@ export function createStaffAlerts({ db, identityDb, organization, title, getAdmi
   const { Device } = createStaffDevices({ db: identityDb ?? db });
   const client = push ?? createExpoPushClient({});
 
-  const enqueue = async ({ key, body, data = {} }, { session } = {}) => {
+  const enqueue = async ({ key, body, data = {}, skipUserIds = [] }, { session } = {}) => {
     const now = new Date();
     await Alert.updateOne({ key }, {
       $setOnInsert: {
-        key, body: String(body).slice(0, 180), data: { ...data, organization }, attempts: 0,
+        key, body: String(body).slice(0, 180), data: { ...data, organization }, skipUserIds, attempts: 0,
         nextAttempt: now, fannedOutAt: null, expiresAt: new Date(+now + keepFor),
       },
     }, { upsert: true, session });
@@ -134,7 +135,8 @@ export function createStaffAlerts({ db, identityDb, organization, title, getAdmi
       const devices = await Device.find({ expiresAt: { $gt: new Date() } }).select('token userId').lean();
       const userIds = [...new Set(devices.map(({ userId }) => String(userId)))];
       const users = userIds.length ? await getAdminUser().find({ _id: { $in: userIds }, status: { $ne: 'INACTIVE' } }) : [];
-      const allowed = new Set(users.filter((user) => roleOf(user)).map((user) => String(user._id)));
+      const skipped = new Set((alert.skipUserIds ?? []).map(String));
+      const allowed = new Set(users.filter((user) => roleOf(user) && !skipped.has(String(user._id))).map((user) => String(user._id)));
       const deliveries = devices.filter(({ userId }) => allowed.has(String(userId))).map(({ token, userId }) => ({
         alertId: alert._id, token, userId, attempts: 0, nextAttempt: new Date(), doneAt: null, expiresAt: alert.expiresAt,
       }));
