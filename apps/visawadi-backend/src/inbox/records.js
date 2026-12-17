@@ -76,6 +76,23 @@ export function createRecordsRouter({ leads, applications, models: { VisaLead, C
     };
   }
 
+  async function leadFor(waId) {
+    if (!/^\d{6,15}$/.test(waId)) return null;
+    const pattern = waId.slice(-9).split('').join('\\D*');
+    const candidates = await VisaLead.find({ phone: { $regex: `${pattern}\\D*$` } })
+      .select('name firstName lastName phone visaCountryName createdAt').sort({ createdAt: -1 }).limit(20).lean();
+    return candidates.find((lead) => whatsappDigits(lead.phone) === waId) ?? null;
+  }
+
+  router.get('/conversations/:id/template-fill', async (req, res) => {
+    const conversation = await Conversation.findOne({ ...scope, _id: requireId(req.params.id) }).select('contactId').lean();
+    if (!conversation) throw new AppError('Conversation not found.', 404);
+    const contact = await Contact.findOne({ ...scope, _id: conversation.contactId }).select('waId name savedName').lean();
+    const lead = contact ? await leadFor(contact.waId) : null;
+    const fullName = contact?.savedName || personName(lead) || contact?.name || '';
+    send(res, { name: fullName.trim().split(/\s+/)[0] || null, visa: lead?.visaCountryName || null });
+  });
+
   router.get('/leads', async (req, res) => {
     const status = req.query.status && req.query.status !== 'all' ? String(req.query.status) : undefined;
     if (status && !leadStatuses.includes(status)) throw new AppError('Invalid status filter.', 400);

@@ -17,6 +17,7 @@ import ApplicationDetail from './ApplicationDetail.js';
 import Insurance, { InsuranceDetail } from './Insurance.js';
 import Tickets from './Tickets.js';
 import { TicketDetail } from './TicketDetail.js';
+import Templates, { NewTemplate, TemplateDetail } from './Templates.js';
 import HotelBookings, { HotelBookingDetail } from './HotelBookings.js';
 import Itineraries, { ItineraryDetail } from './Itineraries.js';
 import AdminUsers, { AdminUserDetail } from './AdminUsers.js';
@@ -34,7 +35,6 @@ import Places from './Places.js';
 import Account from './Account.js';
 import { ErrorNote, Loading, useUiStyles } from './ui.js';
 import { ThemeProvider, useTheme } from './theme.js';
-import { BlurTargetView } from './Glass.js';
 import { BottomInset } from './layout.js';
 
 const hubKey = 'travl.staff.hub';
@@ -74,7 +74,6 @@ function StaffApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuSheet, setMenuSheet] = useState(null);
   const [tabBarHeight, setTabBarHeight] = useState(96);
-  const blurTarget = useRef(null);
   const activeToken = useRef(null);
   const pendingTarget = useRef(null);
   const pushRequest = useRef(null);
@@ -294,6 +293,7 @@ function StaffApp() {
         {activeTab === 'chats' && <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={enablePush} />}
         {activeTab === 'leads' && <Leads api={api} openRecord={openRecord} />}
         {activeTab === 'applications' && <Applications api={api} openRecord={openRecord} />}
+        {activeTab === 'templates' && <Templates api={api} openRecord={openRecord} />}
         {sections[activeTab]?.upcoming && <Upcoming title={sections[activeTab].title} message={sections[activeTab].upcoming} />}
       </>
     );
@@ -316,6 +316,8 @@ function StaffApp() {
 
   const detail = !record ? null
     : record.type === 'lead' ? <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
+      : record.type === 'template' ? <TemplateDetail key={record.id} id={record.id} api={api} goBack={closeRecord} />
+      : record.type === 'newTemplate' ? <NewTemplate key="new" api={api} goBack={closeRecord} openRecord={openRecord} />
       : record.type === 'application' ? <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
         : record.type === 'insurance' ? <InsuranceDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
           : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} organization={organization} brand={organization?.name} />
@@ -341,11 +343,11 @@ function StaffApp() {
           <Conversation key={thread} id={thread} api={api} goBack={goBack} />
         ) : detail ?? (
           <View style={{ flex: 1 }}>
-            <BlurTargetView ref={blurTarget} style={[styles.page, { flex: 1 }]}>
+            <View style={[styles.page, { flex: 1 }]}>
               <BottomInset.Provider value={tabBarHeight}>{screen}</BottomInset.Provider>
-            </BlurTargetView>
+            </View>
             <TabBar tab={activeTab} setTab={setTab} organization={organization} organizations={organizations} hubApi={hubApi}
-              blurTarget={blurTarget} onHeight={setTabBarHeight}
+              onHeight={setTabBarHeight}
               openSwitcher={() => setSwitcherOpen(true)} openMenu={() => setMenuOpen(true)} />
             <MenuSheet visible={menuOpen} groups={menuFor(organization)} activeKey={activeTab}
               onClose={() => setMenuOpen(false)}

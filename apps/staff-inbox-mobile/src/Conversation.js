@@ -6,7 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-import { BellOff, Check, CheckCheck, ChevronLeft, FileText, Image as ImageIcon, MapPin, MessageSquareText, Mic, Paperclip, Phone, Send, Trash2, X } from 'lucide-react-native';
+import { BellOff, Check, CheckCheck, ChevronLeft, Clock, FileText, Image as ImageIcon, Lock, MapPin, MessageSquareText, Mic, Paperclip, Phone, Send, Trash2, X } from 'lucide-react-native';
 import { Button, ErrorNote, Loading, useUiStyles } from './ui.js';
 import Glass, { BlurTargetView } from './Glass.js';
 import { useStyles, useTheme } from './theme.js';
@@ -20,6 +20,9 @@ import Places from './Places.js';
 import BottomSheet from './BottomSheet.js';
 import ContactCard from './ContactCard.js';
 import { TagPill } from './tags.js';
+import TemplatePicker from './TemplatePicker.js';
+import { TemplateContent } from './Templates.js';
+import { waitingForReply } from './templateParts.js';
 
 function StatusMark({ status, color }) {
   if (status === 'sending') return <ActivityIndicator size={11} color={color} accessibilityLabel="Sending" />;
@@ -58,6 +61,7 @@ export default function Conversation({ api, id, goBack }) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [placesOpen, setPlacesOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [actionFor, setActionFor] = useState(null);
   const [replyingTo, setReplyingTo] = useState(null);
@@ -119,7 +123,10 @@ export default function Conversation({ api, id, goBack }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  function requestFor({ kind, clientRequestId, text, replyTo, file, location, seconds }) {
+  function requestFor({ kind, clientRequestId, text, replyTo, file, location, seconds, templateId, values }) {
+    if (kind === 'template') {
+      return api(`${path}/templates`, { method: 'POST', body: { clientRequestId, templateId, values } });
+    }
     if (kind === 'voice') {
       const form = new FormData();
       form.append('clientRequestId', clientRequestId);
@@ -179,6 +186,14 @@ export default function Conversation({ api, id, goBack }) {
     setSendError(null);
     setPending((current) => [...current, reply]);
     deliver(reply);
+  }
+
+  function sendTemplate({ template, values, text }) {
+    setTemplateOpen(false);
+    enqueue({
+      kind: 'template', type: 'template', text, templateId: template.id, values, replyTo: null,
+      template: { name: template.name, displayName: template.displayName, footer: template.footer, buttons: template.buttons },
+    });
   }
 
   function enqueueFile({ uri, name, mimeType, size }, type) {
@@ -327,6 +342,7 @@ export default function Conversation({ api, id, goBack }) {
     ...[...pending].reverse().map((reply) => ({ ...reply, direction: 'outbound', pending: true })),
     ...(data?.items ?? []),
   ];
+  const waiting = waitingForReply(items, canReply);
   return (
     <Page style={[styles.page, { paddingBottom: keyboardInset }]}>
       <View style={local.header}>
@@ -385,12 +401,25 @@ export default function Conversation({ api, id, goBack }) {
                 const attachment = !item.text && !rich && (attachmentTypes[item.type] ?? 'Unsupported message');
                 const status = item.pending ? (item.state === 'sent' ? 'sent' : item.state) : item.status;
                 const photo = (item.type === 'image' || item.type === 'sticker') && item.media;
+                const meta = (
+                  <View style={[local.metaRow, photo && local.metaPhoto]}>
+                    <Text style={local.metaText}>
+                      {clockTime(item.sentAt)}{outbound && statusWords[status] ? ` · ${statusWords[status]}` : ''}
+                    </Text>
+                    {outbound && <StatusMark status={status} color={status === 'read' ? colors.tealText : colors.muted} />}
+                  </View>
+                );
                 return (
                   <View style={local.item}>
                     {(!older || !sameDay(item.sentAt, older.sentAt)) && <Text style={local.day}>{dayLabel(item.sentAt)}</Text>}
                     <Pressable disabled={item.pending} delayLongPress={500} onLongPress={() => setActionFor(item)}
                       accessibilityHint={item.pending ? undefined : 'Long press for reply, react and copy'}
-                      style={({ pressed }) => [local.bubble, outbound ? local.outbound : local.inbound, photo && local.photoBubble, pressed && !item.pending && { opacity: 0.85 }]}>
+                      style={({ pressed }) => [local.bubble, outbound ? local.outbound : local.inbound, photo && local.photoBubble, item.template && local.templateBubble, pressed && !item.pending && { opacity: 0.85 }]}>
+                      {item.template ? (
+                        <TemplateContent name={item.template.displayName} body={item.text} footer={item.template.footer}
+                          buttons={item.template.buttons} meta={meta} />
+                      ) : (
+                      <>
                       {item.replyTo && (
                         <View style={local.quote}>
                           <Text style={local.quoteAuthor} numberOfLines={1}>Replying to {quoteAuthor(item.replyTo)}</Text>
@@ -403,12 +432,9 @@ export default function Conversation({ api, id, goBack }) {
                       {(item.text || attachment) && (
                         <Text style={[local.message, attachment && local.attachment, rich && local.caption]}>{item.text || attachment}</Text>
                       )}
-                      <View style={[local.metaRow, photo && local.metaPhoto]}>
-                        <Text style={local.metaText}>
-                          {clockTime(item.sentAt)}{outbound && statusWords[status] ? ` · ${statusWords[status]}` : ''}
-                        </Text>
-                        {outbound && <StatusMark status={status} color={status === 'read' ? colors.tealText : colors.muted} />}
-                      </View>
+                      {meta}
+                      </>
+                      )}
                     </Pressable>
                     {(item.customerReaction || item.staffReaction) && (
                       <View style={[local.reactionRow, outbound ? local.reactionOut : local.reactionIn]}>
@@ -444,14 +470,9 @@ export default function Conversation({ api, id, goBack }) {
         {conversation && (
           <View pointerEvents="box-none" onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
             style={[local.footer, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 12) }]}>
-            {!canReply && (
-              <View style={local.closedNote}>
-                <Text style={local.closedTitle}>Reply window closed</Text>
-                <Text style={local.closedText}>WhatsApp only allows replies within 24 hours of their last message.</Text>
-              </View>
-            )}
             <ErrorNote error={sendError} />
             {notice && <Text style={local.notice}>{notice}</Text>}
+            {canReply || recording ? (
             <View style={local.shadow}>
               <Glass target={blurTarget} style={local.composer}>
                 {replyingTo && (
@@ -522,6 +543,27 @@ export default function Conversation({ api, id, goBack }) {
                 )}
               </Glass>
             </View>
+            ) : (
+              <View style={[local.shadow, local.closedCard]}>
+                <View style={local.closedHead}>
+                  <View style={[local.closedIcon, waiting && local.waitingIcon]}>
+                    {waiting
+                      ? <Clock size={19} color={colors.amberText} strokeWidth={2.2} />
+                      : <Lock size={19} color={colors.danger} strokeWidth={2.2} />}
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={local.closedTitle}>{waiting ? 'Template sent, waiting for a reply' : 'Reply window closed'}</Text>
+                    <Text style={local.closedText}>
+                      {waiting
+                        ? `The chat opens again as soon as ${conversation.name || 'they'} ${conversation.name ? 'replies' : 'reply'}.`
+                        : 'WhatsApp only allows free replies for 24 hours. Send an approved template to start the chat again.'}
+                    </Text>
+                  </View>
+                </View>
+                <Button compact={waiting} secondary={waiting} title={waiting ? 'Send another template' : 'Choose a template'}
+                  onPress={() => setTemplateOpen(true)} />
+              </View>
+            )}
           </View>
         )}
       </View>
@@ -544,6 +586,8 @@ export default function Conversation({ api, id, goBack }) {
         ))}
         {draft.trim() ? <Text style={local.sheetNote}>Your typed text will be sent as the caption.</Text> : null}
       </BottomSheet>
+      <TemplatePicker visible={templateOpen} api={api} path={path} recipient={conversation?.name?.split(/\s+/)[0]}
+        onClose={() => setTemplateOpen(false)} onSend={sendTemplate} />
       <Places visible={placesOpen} api={api} onClose={() => setPlacesOpen(false)} onPick={sendPlace} />
       <ContactCard visible={contactOpen} conversation={conversation} phone={phone} api={api} path={path}
         onClose={() => setContactOpen(false)} onSaved={() => { void request({ manual: true }); }} />
@@ -605,11 +649,13 @@ const makeLocal = (colors) => ({
   reactionOut: { alignSelf: 'flex-end', marginRight: 10 },
   reactionEmoji: { fontSize: 14 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 6, gap: 8 },
-  closedNote: {
-    backgroundColor: colors.amberWash, borderColor: colors.amberLine, borderWidth: 1.5, borderRadius: 14, padding: 12, gap: 4,
-  },
-  closedTitle: { color: colors.amberText, fontSize: 15, fontWeight: '800' },
-  closedText: { color: colors.ink, fontSize: 13, lineHeight: 18 },
+  closedCard: { backgroundColor: colors.paper, padding: 16, gap: 12, borderWidth: 1, borderColor: colors.line },
+  closedHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  closedIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.dangerWash, alignItems: 'center', justifyContent: 'center' },
+  waitingIcon: { backgroundColor: colors.amberWash },
+  closedTitle: { color: colors.ink, fontSize: 15, fontWeight: '700' },
+  closedText: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  templateBubble: { width: '84%', maxWidth: '84%', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0, overflow: 'hidden' },
   notice: { alignSelf: 'center', color: colors.ink, backgroundColor: colors.pill, fontSize: 12, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
   shadow: {
     borderRadius: 24,

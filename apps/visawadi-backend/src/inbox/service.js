@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { AppError } from '@travel-suite/utils';
 import { tagOut } from './tags.js';
 import { fileLimit, imageLimit, imageTypes, previewLabel, sendableTypes, storageShape, storedLimit } from './media.js';
+import { checkValues, render } from './templates.js';
 import { createVoiceEncoder, voiceInputTypes, voiceLimit, voiceMaxSeconds } from './voice.js';
 
 const windowMs = 86_400_000;
@@ -64,11 +65,15 @@ function messageInfo(message, quoted = null) {
       name: message.location.name ?? null, address: message.location.address ?? null,
     } : null,
     staffReaction: message.staffReaction || null, customerReaction: message.customerReaction || null,
+    template: message.template?.name ? {
+      name: message.template.name, displayName: message.template.displayName ?? message.template.name,
+      footer: message.template.footer ?? null, buttons: message.template.buttons ?? [],
+    } : null,
   };
 }
 
 export function createInboxService({ models, scope, whatsapp, storage, logger, alerts, toVoiceNote = createVoiceEncoder() }) {
-  const { Contact, Conversation, Message, Status, Place, Tag } = models;
+  const { Contact, Conversation, Message, Status, Place, Tag, Template } = models;
 
   async function tagsFor(contacts) {
     const ids = [...new Set(contacts.flatMap((contact) => (contact?.tagIds ?? []).map(String)))];
@@ -373,7 +378,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
 
   const requestIdPattern = /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
-  async function prepareOutbound({ id, clientRequestId, replyTo, userId, matches }) {
+  async function prepareOutbound({ id, clientRequestId, replyTo, userId, matches, windowFree = false }) {
     if (typeof clientRequestId !== 'string' || !requestIdPattern.test(clientRequestId)) {
       throw new AppError('Invalid reply request ID.', 400);
     }
@@ -389,7 +394,7 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
     };
     const existing = await Message.findOne(key).lean();
     if (existing) return { done: checkExisting(existing) };
-    requireOpenWindow(conversation);
+    if (!windowFree) requireOpenWindow(conversation);
     const quoted = replyTo ? await targetMessage(conversation, replyTo) : null;
     const contact = await Contact.findOne({ ...scope, _id: conversation.contactId }).lean();
     if (!contact) throw new AppError('Contact not found.', 404);
@@ -446,6 +451,34 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
     return dispatch({
       ...prepared, userId, fields: { type: 'text', text },
       send: (extra) => whatsapp.sendText({ to: prepared.contact.waId, text, ...extra }),
+    });
+  }
+
+  async function sendTemplate({ id, templateId, values, clientRequestId, userId }) {
+    const template = validId(templateId) && await Template.findOne({ ...scope, _id: templateId }).lean();
+    if (!template) throw new AppError('Template not found.', 404);
+    if (template.status !== 'APPROVED' || template.sendable === false) {
+      throw new AppError('Only approved templates can be sent.', 409);
+    }
+    const parameters = checkValues(values, template.variables?.length ?? 0);
+    const text = render(template.body, parameters);
+    const prepared = await prepareOutbound({
+      id, clientRequestId, replyTo: null, userId, windowFree: true,
+      matches: (existing) => existing.type === 'template' && String(existing.template?.templateId) === String(template._id) && existing.text === text,
+    });
+    if (prepared.done) return prepared.done;
+    return dispatch({
+      ...prepared, userId,
+      fields: {
+        type: 'template', text,
+        template: {
+          templateId: template._id, name: template.name, language: template.language,
+          displayName: template.displayName || template.name, footer: template.footer ?? null, buttons: template.buttons ?? [],
+        },
+      },
+      send: ({ callbackData }) => whatsapp.sendTemplate({
+        to: prepared.contact.waId, name: template.name, language: template.language, parameters, callbackData,
+      }),
     });
   }
 
@@ -595,6 +628,6 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
 
   return {
     pendingChats, recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags, setMuted, bulkUpdate,
-    sendAttachment, sendVoiceNote, sendPlace, mediaLink, storeInboundMediaLater,
+    sendAttachment, sendVoiceNote, sendPlace, sendTemplate, mediaLink, storeInboundMediaLater,
   };
 }

@@ -6,18 +6,18 @@ const parseBody = async (res) => {
   try { return JSON.parse(text); } catch { return { raw: text }; }
 };
 
-export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeoutMs } = {}) {
+export function createWhatsAppClient({ accessToken, phoneNumberId, wabaId, logger, timeoutMs } = {}) {
   const isConfigured = () => Boolean(accessToken && phoneNumberId);
 
-  const post = async (action, body) => {
-    const res = await fetch(`${GRAPH_URL}/${phoneNumberId}/messages`, {
-      method: 'POST',
+  const request = async (action, method, url, body) => {
+    const res = await fetch(url.startsWith('https://') ? url : `${GRAPH_URL}/${url}`, {
+      method,
       ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: JSON.stringify({ messaging_product: 'whatsapp', ...body }),
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const json = await parseBody(res);
     if (!res.ok) {
@@ -27,9 +27,51 @@ export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeo
       error.httpStatus = res.status;
       error.code = json?.error?.code;
       error.subcode = json?.error?.error_subcode;
+      error.userMessage = json?.error?.error_user_msg ?? json?.error?.error_user_title ?? null;
       throw error;
     }
     return json;
+  };
+
+  const post = (action, body) => request(action, 'POST', `${phoneNumberId}/messages`, { messaging_product: 'whatsapp', ...body });
+
+  const requireWaba = () => {
+    if (!wabaId) throw new Error('WhatsApp business account id is not configured');
+  };
+
+  const listTemplates = async () => {
+    requireWaba();
+    const templates = [];
+    let next = `${wabaId}/message_templates?fields=id,name,language,status,category,components,rejected_reason&limit=100`;
+    for (let page = 0; next && page < 20; page += 1) {
+      const json = await request('listTemplates', 'GET', next);
+      templates.push(...(json?.data ?? []));
+      next = json?.paging?.next ?? null;
+    }
+    return templates;
+  };
+
+  const createTemplate = async ({ name, language, category, components }) => {
+    requireWaba();
+    const json = await request('createTemplate', 'POST', `${wabaId}/message_templates`, {
+      name, language, category, components,
+    });
+    return { id: json?.id ?? null, status: json?.status ?? 'PENDING', category: json?.category ?? category };
+  };
+
+  const sendTemplate = async ({ to, name, language, parameters = [], callbackData }) => {
+    const json = await post('sendTemplate', {
+      recipient_type: 'individual',
+      to,
+      type: 'template',
+      ...(callbackData ? { biz_opaque_callback_data: callbackData } : {}),
+      template: {
+        name,
+        language: { code: language },
+        ...(parameters.length ? { components: [{ type: 'body', parameters: parameters.map((text) => ({ type: 'text', text })) }] } : {}),
+      },
+    });
+    return { wamid: json?.messages?.[0]?.id ?? null };
   };
 
   const sendText = async ({ to, text, replyToWamid, callbackData }) => {
@@ -137,5 +179,5 @@ export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeo
     }
   };
 
-  return { isConfigured, sendText, sendReaction, sendLocation, uploadMedia, sendMedia, getMediaUrl, downloadMedia, markRead };
+  return { isConfigured, listTemplates, createTemplate, sendTemplate, sendText, sendReaction, sendLocation, uploadMedia, sendMedia, getMediaUrl, downloadMedia, markRead };
 }

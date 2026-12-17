@@ -65,7 +65,10 @@ export function createInboxWebhook({ config, service, logger }) {
               ...(nonempty(place.name, 300) && { name: place.name }), ...(nonempty(place.address, 500) && { address: place.address }),
             } : null;
             const caption = typeof attached?.caption === 'string' ? attached.caption.slice(0, 1024) : null;
-            const text = type === 'text' && typeof message.text?.body === 'string' ? message.text.body.slice(0, 4096) : caption;
+            const tapped = type === 'button' ? message.button?.text
+              : type === 'interactive' ? message.interactive?.button_reply?.title ?? message.interactive?.list_reply?.title : null;
+            const text = type === 'text' && typeof message.text?.body === 'string' ? message.text.body.slice(0, 4096)
+              : typeof tapped === 'string' ? tapped.slice(0, 256) : caption;
             const contextWamid = nonempty(message.context?.id, 512) ? message.context.id : null;
             await service.recordInbound({
               waId: message.from, phone, name, wamid: message.id, type, text, sentAt, contextWamid, media, location,

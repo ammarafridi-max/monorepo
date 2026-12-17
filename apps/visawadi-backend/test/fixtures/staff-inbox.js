@@ -45,7 +45,26 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     enabled: true, wabaId: '101', phoneNumberId: '102',
     accessToken: 'fixture-graph', appSecret: 'fixture-app', verifyToken: 'fixture-verify', sessionDays: 7,
   };
+  const metaTemplates = [];
   const graph = {
+    async listTemplates() {
+      return metaTemplates.map((template) => structuredClone(template));
+    },
+    async createTemplate({ name, language, category, components }) {
+      if (name.includes('rejectme')) {
+        const error = new Error('Invalid parameter');
+        error.httpStatus = 400;
+        error.userMessage = 'Template body has too many variables for its length.';
+        throw error;
+      }
+      const id = `tpl-${metaTemplates.length + 1}`;
+      metaTemplates.push({ id, name, language, category, status: 'PENDING', components });
+      return { id, status: 'PENDING', category };
+    },
+    async sendTemplate(payload) {
+      sent.push({ kind: 'template', ...payload });
+      return { wamid: `wamid.fixture-out-${sent.length}` };
+    },
     async sendText(payload) {
       sent.push(payload);
       return { wamid: `wamid.fixture-out-${sent.length}` };
@@ -155,5 +174,5 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     await db.dropDatabase();
     await db.close();
   };
-  return { inbox, alerts, graph, sent, reactions, uploads, recordings, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
+  return { inbox, alerts, graph, metaTemplates, sent, reactions, uploads, recordings, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
 }

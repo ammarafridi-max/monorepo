@@ -4,6 +4,7 @@ import { AppError } from '@travel-suite/utils';
 import { createQuickRepliesRouter } from './quick-replies.js';
 import { createPlacesRouter } from './places.js';
 import { createTagsRouter } from './tags.js';
+import { createTemplatesRouter } from './templates.js';
 import { fileLimit } from './media.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fileLimit, files: 1, fields: 5 } });
@@ -16,7 +17,7 @@ function singleFile(req, res, next) {
   });
 }
 
-export function createInboxRouter({ sessions, service, models, scope, mobileRouter, records, exchange }) {
+export function createInboxRouter({ sessions, service, models, scope, whatsapp, logger, mobileRouter, records, exchange }) {
   const router = Router();
   const send = (res, data) => res.json({ status: 'success', data });
 
@@ -83,6 +84,10 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
     id: req.params.id, placeId: req.body?.placeId, clientRequestId: req.body?.clientRequestId,
     userId: req.inboxUser.id, replyTo: req.body?.replyTo ?? null,
   })));
+  router.post('/conversations/:id/templates', async (req, res) => send(res, await service.sendTemplate({
+    id: req.params.id, templateId: req.body?.templateId, values: req.body?.values ?? [],
+    clientRequestId: req.body?.clientRequestId, userId: req.inboxUser.id,
+  })));
   router.get('/conversations/:id/messages/:messageId/media', async (req, res) => send(res, await service.mediaLink({
     id: req.params.id, messageId: req.params.messageId,
   })));
@@ -92,6 +97,7 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
   router.use(createQuickRepliesRouter({ QuickReply: models.QuickReply, scope }));
   router.use(createPlacesRouter({ Place: models.Place, scope }));
   router.use(createTagsRouter({ Tag: models.Tag, Contact: models.Contact, scope }));
+  router.use(createTemplatesRouter({ Template: models.Template, Message: models.Message, scope, whatsapp, logger }));
   if (records) router.use(records);
   return router;
 }

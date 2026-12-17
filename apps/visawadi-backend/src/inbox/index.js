@@ -17,8 +17,9 @@ export function createStaffInbox({ db, config, getAdminUser, roleOf, organizatio
   const sessions = createInboxSessions({
     Session: models.Session, getAdminUser, roleOf, organizationsOf, scope, sessionDays: config.sessionDays,
   });
+  const client = whatsapp ?? createWhatsAppClient({ ...config, timeoutMs: 15_000 });
   const service = createInboxService({
-    models, scope, whatsapp: whatsapp ?? createWhatsAppClient({ ...config, timeoutMs: 15_000 }), storage, logger, alerts,
+    models, scope, whatsapp: client, storage, logger, alerts,
     ...(toVoiceNote && { toVoiceNote }),
   });
   const webhook = createInboxWebhook({ config, service, logger });
@@ -32,5 +33,5 @@ export function createStaffInbox({ db, config, getAdminUser, roleOf, organizatio
     }));
   }
 
-  return { models, scope, sessions, service, webhook, prepare };
+  return { models, scope, sessions, service, webhook, prepare, whatsapp: client, logger };
 }

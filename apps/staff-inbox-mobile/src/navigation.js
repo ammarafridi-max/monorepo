@@ -18,10 +18,7 @@ export const sections = {
   itineraries: { label: 'Itineraries', icon: MapIcon },
   adminUsers: { label: 'Admin users', icon: UsersRound },
   applications: { label: 'Applications', tabLabel: 'Visas', icon: FileText },
-  templates: {
-    label: 'Templates', icon: MessageSquareText, title: 'WhatsApp templates',
-    upcoming: 'Approved message templates for reopening closed chats will show here in a later release.',
-  },
+  templates: { label: 'Templates', icon: MessageSquareText },
   tags: { label: 'Tags', icon: Tag, sheet: true },
   quickReplies: { label: 'Quick replies', icon: Zap, sheet: true },
   places: { label: 'Saved places', icon: MapPin, sheet: true },

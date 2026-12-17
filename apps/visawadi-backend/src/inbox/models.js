@@ -31,8 +31,15 @@ export function createInboxModels(db) {
       publicId: String, resourceType: String, format: String, seconds: Number, storeFailedAt: Date,
     },
     location: { latitude: Number, longitude: Number, name: String, address: String },
+    template: {
+      templateId: objectId, name: String, language: String, displayName: String, footer: String,
+      buttons: { type: [String], default: undefined },
+    },
   });
   message.index({ businessNumberId: 1, conversationId: 1, sentAt: -1, _id: -1 });
+  message.index({ businessNumberId: 1, 'template.templateId': 1, sentAt: -1 }, {
+    partialFilterExpression: { 'template.templateId': { $exists: true } },
+  });
   message.index({ businessNumberId: 1, wamid: 1 }, {
     unique: true, partialFilterExpression: { wamid: { $type: 'string' } },
   });
@@ -73,7 +80,16 @@ export function createInboxModels(db) {
   }, { timestamps: true });
   tag.index({ businessNumberId: 1, name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 
+  const template = new mongoose.Schema({
+    ...scope, name: String, language: String, displayName: String, category: String,
+    body: String, footer: String, buttons: { type: [String], default: undefined },
+    variables: [{ _id: false, label: String, example: String, fill: String }],
+    metaId: String, status: String, rejectedReason: String, sendable: Boolean, createdBy: objectId,
+  }, { timestamps: true });
+  template.index({ businessNumberId: 1, name: 1, language: 1 }, { unique: true });
+
   return {
+    Template: getOrRegisterModel(db, 'wa-inbox-template', template),
     Contact: getOrRegisterModel(db, 'wa-inbox-contact', contact),
     Conversation: getOrRegisterModel(db, 'wa-inbox-conversation', conversation),
     Message: getOrRegisterModel(db, 'wa-inbox-message', message),
