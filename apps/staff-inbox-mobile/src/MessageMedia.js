@@ -4,6 +4,7 @@ import { FileText, Image as ImageIcon, MapPin, Video } from 'lucide-react-native
 import { useStyles, useTheme } from './theme.js';
 import { fileSize, mapsUrl } from './coordinates.js';
 import VoiceNote from './VoiceNote.js';
+import ImageViewer from './ImageViewer.js';
 
 const links = new Map();
 
@@ -53,7 +54,7 @@ export default function MessageMedia({ item, api, path, outbound, onError }) {
     return <VoiceNote item={item} link={() => linkFor(api, path, item.id)} onError={onError} />;
   }
   if (item.type === 'image' || item.type === 'sticker') {
-    return <Photo item={item} api={api} path={path} onOpen={open} />;
+    return <Photo item={item} api={api} path={path} />;
   }
   const Icon = item.type === 'video' ? Video : FileText;
   const label = item.media.filename || { video: 'Video' }[item.type] || 'Document';
@@ -72,11 +73,20 @@ export default function MessageMedia({ item, api, path, outbound, onError }) {
   );
 }
 
-function Photo({ item, api, path, onOpen }) {
+function Photo({ item, api, path }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const [uri, setUri] = useState(item.localUri ?? null);
   const [failed, setFailed] = useState(false);
+  const [viewing, setViewing] = useState(null);
+
+  async function view() {
+    try {
+      setViewing(item.localUri ?? await linkFor(api, path, item.id));
+    } catch {
+      setViewing(uri);
+    }
+  }
 
   useEffect(() => {
     if (item.localUri || item.pending) return undefined;
@@ -86,7 +96,7 @@ function Photo({ item, api, path, onOpen }) {
   }, [api, path, item.id, item.localUri, item.pending]);
 
   return (
-    <Pressable accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={onOpen} disabled={item.pending}>
+    <Pressable accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => { void view(); }} disabled={!uri || failed}>
       {uri && !failed ? (
         <Image source={{ uri }} style={local.photo} resizeMode="cover" onError={() => setFailed(true)} />
       ) : (
@@ -95,6 +105,7 @@ function Photo({ item, api, path, onOpen }) {
           {failed && <Text style={local.unavailable}>Photo unavailable</Text>}
         </View>
       )}
+      {viewing && <ImageViewer uri={viewing} visible onClose={() => setViewing(null)} />}
     </Pressable>
   );
 }
