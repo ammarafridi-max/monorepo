@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { FileText, Mail, MessageCircle } from 'lucide-react-native';
@@ -6,7 +6,7 @@ import { withQuery } from './api.js';
 import ListScreen, { useDebounced } from './ListScreen.js';
 import { DetailHeader, formatDate, InfoRows, Section, useRecord } from './Detail.js';
 import { listTime } from './time.js';
-import { Button, ErrorNote, Loading, Pill, TextButton, useUiStyles } from './ui.js';
+import { Button, Chip, ErrorNote, Loading, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePagedList } from './usePagedList.js';
 import { createdOptions, filterQuery } from './FilterModal.js';
@@ -18,12 +18,6 @@ const filterGroups = [
     { key: 'unpaid', label: 'Unpaid', query: { paymentStatus: 'UNPAID' } },
     { key: 'refunded', label: 'Refunded', query: { paymentStatus: 'REFUNDED' } },
     { key: 'any', label: 'Any', query: {} },
-  ] },
-  { key: 'order', label: 'Delivery status', options: [
-    { key: 'any', label: 'Any', query: {} },
-    { key: 'pending', label: 'To do', query: { orderStatus: 'PENDING' } },
-    { key: 'progress', label: 'In progress', query: { orderStatus: 'PROGRESS' } },
-    { key: 'delivered', label: 'Delivered', query: { orderStatus: 'DELIVERED' } },
   ] },
   { key: 'delivery', label: 'Delivery date', options: [
     { key: 'any', label: 'Any', query: {} },
@@ -44,7 +38,13 @@ const filterGroups = [
   ] },
   { key: 'created', label: 'Created', options: createdOptions },
 ];
-const filterDefaults = { payment: 'paid', order: 'any', delivery: 'any', type: 'any', validity: 'any', created: 'any', from: null, to: null };
+const stages = [
+  { key: 'todo', label: 'To do', query: { orderStatus: 'PENDING' } },
+  { key: 'progress', label: 'In progress', query: { orderStatus: 'PROGRESS' } },
+  { key: 'delivered', label: 'Delivered', query: { orderStatus: 'DELIVERED' } },
+  { key: 'all', label: 'All', query: {} },
+];
+const filterDefaults = { payment: 'paid', delivery: 'any', type: 'any', validity: 'any', created: 'any', from: null, to: null };
 const orderStatuses = ['PENDING', 'PROGRESS', 'DELIVERED'];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -57,42 +57,94 @@ function delivery(ticket) {
   return ticket.ticketDelivery?.deliveryDate ? `On ${ticket.ticketDelivery.deliveryDate}` : null;
 }
 
+function dueOf(ticket) {
+  if (ticket.orderStatus === 'DELIVERED') return null;
+  if (ticket.ticketDelivery?.immediate) return { text: 'Immediate', urgent: true };
+  const date = ticket.ticketDelivery?.deliveryDate;
+  if (!datePattern.test(date ?? '')) return null;
+  const [year, month, day] = date.split('-').map(Number);
+  const due = new Date(year, month - 1, day);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((due - today) / 86_400_000);
+  if (days === 0) return { text: 'Today', urgent: true };
+  if (days === 1) return { text: 'Tomorrow' };
+  if (days === -1) return { text: 'Yesterday', late: true };
+  return { text: due.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), late: days < 0 };
+}
+
+const orderWords = { PENDING: 'Pending', PROGRESS: 'In progress', DELIVERED: 'Delivered' };
+const paymentWords = { PAID: 'Paid', UNPAID: 'Unpaid', REFUNDED: 'Refunded', PARTIALLY_REFUNDED: 'Part refunded', FAILED: 'Failed' };
+
 function TicketRow({ item, onPress }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const name = leadName(item);
-  const payment = statusOf(item.paymentStatus);
-  const order = item.orderStatus && statusOf(item.orderStatus);
   const others = item.passengers?.length > 1 ? `+${item.passengers.length - 1}` : null;
+  const due = dueOf(item);
+  const paid = item.paymentStatus === 'PAID';
+  const orderColor = { PENDING: colors.orangeText, PROGRESS: colors.blueText, DELIVERED: colors.successText }[item.orderStatus];
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
       <View style={local.body}>
-        <View style={local.top}>
-          <Text numberOfLines={1} style={local.name}>{[name, others].filter(Boolean).join(' ')}</Text>
-          <Text style={local.time}>{listTime(item.paidAt ?? item.createdAt)}</Text>
-        </View>
-        <View style={local.bottom}>
-          <Text numberOfLines={1} style={local.detail}>{[route(item), item.type, delivery(item)].filter(Boolean).join(' · ')}</Text>
-          <Pill label={payment.label} tone={payment.tone} />
-          {order && <Pill label={order.label} tone={order.tone} />}
-        </View>
+        <Text numberOfLines={1} style={local.name}>
+          {name}{others ? <Text style={local.others}> {others}</Text> : null}
+        </Text>
+        <Text numberOfLines={1} style={local.detail}>{[route(item), item.type].filter(Boolean).join(' · ')}</Text>
+      </View>
+      <View style={local.side}>
+        {due ? (
+          <View style={local.due}>
+            {due.urgent && <View style={local.dueDot} />}
+            <Text style={[local.dueText, due.urgent && local.dueUrgent, due.late && local.dueLate]}>{due.text}</Text>
+          </View>
+        ) : <Text style={local.time}>{listTime(item.paidAt ?? item.createdAt)}</Text>}
+        <Text style={local.statusLine} numberOfLines={1}>
+          <Text style={paid ? local.paid : local.unpaid}>{paymentWords[item.paymentStatus] ?? statusOf(item.paymentStatus).label}</Text>
+          {paid && orderWords[item.orderStatus] ? (
+            <>
+              <Text style={local.paid}> · </Text>
+              <Text style={[local.order, { color: orderColor }]}>{orderWords[item.orderStatus]}</Text>
+            </>
+          ) : null}
+        </Text>
       </View>
     </Pressable>
   );
 }
 
 export default function Tickets({ api, openRecord }) {
+  const [stage, setStage] = useState('todo');
   const [values, setValues] = useState(filterDefaults);
   const [search, setSearch] = useState('');
+  const [counts, setCounts] = useState(null);
   const term = useDebounced(search.trim());
+  const stageQuery = stages.find((entry) => entry.key === stage).query;
   const load = useCallback(async (page) => pageOf(await api(withQuery('/tickets', {
-    page, limit: 30, search: term, ...filterQuery(filterGroups, values),
-  }))), [api, values, term]);
+    page, limit: 30, search: term, ...filterQuery(filterGroups, values), ...stageQuery,
+  }))), [api, values, term, stageQuery]);
   const list = usePagedList(load);
+
+  useEffect(() => {
+    if (list.refreshing) return undefined;
+    let active = true;
+    const count = async (query) => pageOf(await api(withQuery('/tickets', { page: 1, limit: 1, paymentStatus: 'PAID', orderStatus: 'PENDING', ...query }))).total;
+    Promise.all([count({}), count({ deliveryDate: 'today' })])
+      .then(([todo, today]) => { if (active) setCounts({ todo, today }); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [api, list.refreshing]);
+
+  const subtitle = counts ? [`${counts.todo} to do`, counts.today ? `${counts.today} due today` : null].filter(Boolean).join(', ') : '';
   return (
     <ListScreen
-      inset={20} title="Tickets" list={list} filterGroups={filterGroups} filterValues={values} filterDefaults={filterDefaults} setFilterValues={setValues} dateRange
+      inset={20} title="Tickets" subtitle={subtitle} carded list={list} filterGroups={filterGroups} filterValues={values}
+      filterDefaults={filterDefaults} setFilterValues={setValues} dateRange
+      chips={stages.map((entry) => (
+        <Chip key={entry.key} active={stage === entry.key} onPress={() => setStage(entry.key)}
+          label={entry.key === 'todo' && counts ? `${entry.label} · ${counts.todo}` : entry.label} />
+      ))}
       search={search} setSearch={setSearch} searchLabel="Search by name, email, phone or route"
       emptyText={term ? 'No matching tickets.' : 'No tickets here.'}
       renderItem={({ item }) => <TicketRow item={item} onPress={() => openRecord({ type: 'ticket', id: item.id })} />}
@@ -314,10 +366,19 @@ export function TicketDetail({ api, id, goBack, user, brand = 'Travl' }) {
 }
 
 const makeLocal = (colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  body: { flex: 1, gap: 4 },
-  top: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  body: { flex: 1, gap: 3 },
+  others: { color: colors.muted, fontWeight: '600' },
+  side: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
+  due: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dueDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.alert },
+  dueText: { color: colors.muted, fontSize: 13 },
+  dueUrgent: { color: colors.amberText, fontWeight: '700' },
+  dueLate: { color: colors.danger, fontWeight: '700' },
+  statusLine: { fontSize: 12 },
+  paid: { color: colors.muted, fontSize: 12 },
+  unpaid: { color: colors.danger, fontSize: 12, fontWeight: '700' },
+  order: { fontSize: 12, fontWeight: '700' },
   name: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '700' },
   time: { color: colors.muted, fontSize: 12 },
   detail: { flex: 1, color: colors.muted, fontSize: 13 },

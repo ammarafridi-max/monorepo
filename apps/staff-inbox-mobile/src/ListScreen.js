@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ListFilter, X } from 'lucide-react-native';
 import { Button, ErrorNote, Loading, SearchIcon, useUiStyles } from './ui.js';
 import { useBottomInset } from './layout.js';
@@ -17,7 +17,7 @@ export function useDebounced(value, delay = 300) {
 
 export default function ListScreen({
   title, list, filters, filter, setFilter, filterLabel = 'Status', filterGroups, filterValues, filterDefaults, setFilterValues,
-  dateRange = false, search, setSearch, searchLabel, emptyText, renderItem, headerAction, inset = 74,
+  dateRange = false, search, setSearch, searchLabel, emptyText, renderItem, headerAction, inset = 74, subtitle, chips, carded = false,
 }) {
   const { colors } = useTheme();
   const styles = useUiStyles();
@@ -46,8 +46,11 @@ export default function ListScreen({
     <View style={styles.page}>
       <View style={local.header}>
         <View style={local.heading}>
-          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          {data && <Text style={local.total}>{data.total}</Text>}
+          <View>
+            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            {subtitle ? <Text style={local.subtitle}>{subtitle}</Text> : null}
+          </View>
+          {data && subtitle === undefined && <Text style={local.total}>{data.total}</Text>}
           <View style={{ flex: 1 }} />
           {headerAction}
           <View style={local.icons}>
@@ -69,6 +72,9 @@ export default function ListScreen({
             accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.muted}
             autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
         )}
+        {chips && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={local.chipRow}>{chips}</ScrollView>
+        )}
       </View>
       <FilterModal visible={filterOpen} groups={groups} values={values} defaults={defaults} dateRange={dateRange}
         onApply={apply} onClose={() => setFilterOpen(false)} />
@@ -76,9 +82,10 @@ export default function ListScreen({
       {!data && !error ? <Loading /> : (
         <FlatList
           data={data?.items ?? []} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
-          refreshing={refreshing} onRefresh={list.refresh} contentContainerStyle={{ paddingBottom: bottomInset }}
+          refreshing={refreshing} onRefresh={list.refresh}
+          contentContainerStyle={carded && data?.items?.length ? [local.card, { marginBottom: bottomInset + 8 }] : { paddingBottom: bottomInset }}
           onEndReached={list.more} onEndReachedThreshold={0.4}
-          ItemSeparatorComponent={() => <View style={[local.divider, { marginLeft: inset }]} />}
+          ItemSeparatorComponent={() => <View style={[local.divider, carded ? local.cardDivider : { marginLeft: inset }]} />}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextPage && (
             <View style={{ padding: 16 }}>
@@ -96,6 +103,10 @@ const makeLocal = (colors) => ({
   header: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   total: { color: colors.muted, fontSize: 15, fontWeight: '600', marginTop: 6 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 1 },
+  chipRow: { gap: 6, paddingBottom: 4 },
+  card: { marginHorizontal: 12, marginTop: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: colors.paper, overflow: 'hidden' },
+  cardDivider: { marginLeft: 16, marginRight: 16, backgroundColor: colors.tile },
   icons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconButton: {
     width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
