@@ -39,7 +39,8 @@ const filterGroups = [
   { key: 'created', label: 'Created', options: createdOptions },
 ];
 const stages = [
-  { key: 'todo', label: 'To do', query: { orderStatus: 'PENDING' } },
+  { key: 'todo', label: 'To do', query: { orderStatus: 'PENDING', due: 'now' } },
+  { key: 'scheduled', label: 'Scheduled', query: { orderStatus: 'PENDING', due: 'later' } },
   { key: 'progress', label: 'In progress', query: { orderStatus: 'PROGRESS' } },
   { key: 'delivered', label: 'Delivered', query: { orderStatus: 'DELIVERED' } },
   { key: 'all', label: 'All', query: {} },
@@ -130,7 +131,7 @@ export default function Tickets({ api, openRecord }) {
     if (list.refreshing) return undefined;
     let active = true;
     const count = async (query) => pageOf(await api(withQuery('/tickets', { page: 1, limit: 1, paymentStatus: 'PAID', orderStatus: 'PENDING', ...query }))).total;
-    Promise.all([count({}), count({ deliveryDate: 'today' })])
+    Promise.all([count({ due: 'now' }), count({ deliveryDate: 'today' })])
       .then(([todo, today]) => { if (active) setCounts({ todo, today }); })
       .catch(() => {});
     return () => { active = false; };

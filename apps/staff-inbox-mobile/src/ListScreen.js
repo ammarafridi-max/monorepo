@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ListFilter, X } from 'lucide-react-native';
-import { Button, ErrorNote, Loading, SearchIcon, useUiStyles } from './ui.js';
+import { Button, CardCell, ErrorNote, Loading, SearchIcon, useUiStyles } from './ui.js';
 import { useBottomInset } from './layout.js';
 import FilterModal, { filtersActive } from './FilterModal.js';
 import { useStyles, useTheme } from './theme.js';
@@ -83,16 +83,20 @@ export default function ListScreen({
         <FlatList
           data={data?.items ?? []} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
           refreshing={refreshing} onRefresh={list.refresh}
-          contentContainerStyle={carded && data?.items?.length ? [local.card, { marginBottom: bottomInset + 8 }] : { paddingBottom: bottomInset }}
+          contentContainerStyle={carded ? [local.cards, { paddingBottom: bottomInset + 8 }] : { paddingBottom: bottomInset }}
           onEndReached={list.more} onEndReachedThreshold={0.4}
-          ItemSeparatorComponent={() => <View style={[local.divider, carded ? local.cardDivider : { marginLeft: inset }]} />}
+          ItemSeparatorComponent={() => (carded
+            ? <View style={local.cardGap}><View style={[local.divider, local.cardDivider]} /></View>
+            : <View style={[local.divider, { marginLeft: inset }]} />)}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextPage && (
             <View style={{ padding: 16 }}>
               <Button title="Load more" secondary busy={loadingMore} onPress={list.more} />
             </View>
           )}
-          renderItem={renderItem}
+          renderItem={carded
+            ? (entry) => <CardCell index={entry.index} count={data?.items?.length ?? 0}>{renderItem(entry)}</CardCell>
+            : renderItem}
         />
       )}
     </View>
@@ -105,7 +109,8 @@ const makeLocal = (colors) => ({
   total: { color: colors.muted, fontSize: 15, fontWeight: '600', marginTop: 6 },
   subtitle: { color: colors.muted, fontSize: 13, marginTop: 1 },
   chipRow: { gap: 6, paddingBottom: 4 },
-  card: { marginHorizontal: 12, marginTop: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: colors.paper, overflow: 'hidden' },
+  cards: { paddingHorizontal: 12, paddingTop: 8 },
+  cardGap: { backgroundColor: colors.paper },
   cardDivider: { marginLeft: 16, marginRight: 16, backgroundColor: colors.tile },
   icons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconButton: {

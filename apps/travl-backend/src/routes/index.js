@@ -16,7 +16,7 @@ import {
   createAirlineSellabilityGate,
 } from "@travel-suite/flights";
 import { createSerpApiClient } from "@travel-suite/serpapi";
-import { createTicketsRouter } from "@travel-suite/tickets";
+import { createTicketsRouter, ticketsToDeliverFilter } from "@travel-suite/tickets";
 import {
   createAffiliatesRouter,
   registerAffiliateModels,
@@ -221,7 +221,7 @@ router.use(
     auth,
     counters: {
       pendingDummyTickets: () =>
-        TicketModel.countDocuments({ paymentStatus: "PAID", orderStatus: "PENDING" }),
+        TicketModel.countDocuments(ticketsToDeliverFilter()),
     },
   }),
 );

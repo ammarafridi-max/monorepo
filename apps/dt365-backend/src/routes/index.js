@@ -16,7 +16,7 @@ import {
 } from "@travel-suite/flights";
 import { createAirLabsClient } from "@travel-suite/airlabs";
 import { createSerpApiClient } from "@travel-suite/serpapi";
-import { createTicketsRouter } from "@travel-suite/tickets";
+import { createTicketsRouter, ticketsToDeliverFilter } from "@travel-suite/tickets";
 import { createHotelBookingsRouter } from "@travel-suite/hotel-bookings";
 import { createConversationsRouter } from "@travel-suite/conversations";
 import { createWhatsAppClient } from "@travel-suite/whatsapp";
@@ -226,7 +226,7 @@ router.use(
     auth,
     counters: {
       pendingDummyTickets: () =>
-        TicketModel.countDocuments({ paymentStatus: "PAID", orderStatus: "PENDING" }),
+        TicketModel.countDocuments(ticketsToDeliverFilter()),
       pendingHotelBookings: () =>
         db.models["hotel-booking"]?.countDocuments({ paymentStatus: "PAID", orderStatus: "PENDING" }) ?? 0,
       unreadChats: () =>

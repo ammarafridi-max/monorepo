@@ -124,6 +124,21 @@ export function Progress({ value }) {
   );
 }
 
+export function CardCell({ index, count, children }) {
+  const { colors } = useTheme();
+  const first = index === 0;
+  const last = index === count - 1;
+  return (
+    <View style={{
+      backgroundColor: colors.paper, overflow: 'hidden',
+      ...(first && { borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 4 }),
+      ...(last && { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, paddingBottom: 4 }),
+    }}>
+      {children}
+    </View>
+  );
+}
+
 export function Chip({ label, active, onPress }) {
   const { colors } = useTheme();
   return (

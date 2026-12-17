@@ -12,6 +12,7 @@ import { reportGa4PurchaseOnce } from '@travel-suite/utils/ga4';
 import { payPalCurrencyFor } from '@travel-suite/paypal';
 import { googleClickIdsFrom } from '@travel-suite/google-ads-conversions';
 import { TICKET_VALIDITIES, VALIDITY_DAYS, SHORTEST_VALIDITY } from './validity.js';
+import { deliveryWindowFilter } from './due.js';
 
 const AFFILIATE_ATTRIBUTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const AFFILIATE_CAPTURE_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
@@ -338,6 +339,7 @@ function applyDeliveryDateFilter(queryObj, deliveryDate) {
 
 function buildTicketFilter(query = {}) {
   const queryObj = buildFieldFilters(query);
+  const deliveryWindow = deliveryWindowFilter(query.due);
   applyDeliveryDateFilter(queryObj, query.deliveryDate);
   Object.assign(queryObj, attributionChannelFilter(query.channel));
   const paidOnly = queryObj.paymentStatus === 'PAID';
@@ -348,7 +350,7 @@ function buildTicketFilter(query = {}) {
     filter: {
       ...queryObj,
       ...buildSearchFilter(query.search),
-      ...(recency ? { $and: [recency] } : {}),
+      ...(recency || deliveryWindow ? { $and: [recency, deliveryWindow].filter(Boolean) } : {}),
     },
     paidOnly,
   };

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { pagePath, withQuery } from './api.js';
 import { Bell, BellOff, Check, CheckCheck, Tags, X } from 'lucide-react-native';
-import { Avatar, Button, Chip, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
+import { Avatar, Button, CardCell, Chip, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePage } from './usePage.js';
 import { listTime } from './time.js';
@@ -197,17 +197,19 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
           data={data?.items ?? []} keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing} onRefresh={() => { loadTags(); void request({ manual: true }); }}
-          style={local.list} contentContainerStyle={[local.card, { marginBottom: bottomInset + 8 }]}
+          style={local.list} contentContainerStyle={[local.cards, { paddingBottom: bottomInset + 8 }]}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextCursor && (
             <View style={{ padding: 20 }}>
               <Button title="Load more" secondary busy={loadingMore} onPress={() => request({ more: true })} />
             </View>
           )}
-          renderItem={({ item }) => (
-            <ConversationRow item={item} selecting={selecting} selected={selected.has(item.id)}
-              onPress={() => (selecting ? toggleSelected(item.id) : openThread(item.id))}
-              onLongPress={() => toggleSelected(item.id)} />
+          renderItem={({ item, index }) => (
+            <CardCell index={index} count={data?.items?.length ?? 0}>
+              <ConversationRow item={item} selecting={selecting} selected={selected.has(item.id)}
+                onPress={() => (selecting ? toggleSelected(item.id) : openThread(item.id))}
+                onLongPress={() => toggleSelected(item.id)} />
+            </CardCell>
           )}
         />
       )}
@@ -231,7 +233,7 @@ const makeLocal = (colors) => ({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 15, paddingHorizontal: 12, height: 30, backgroundColor: colors.tile },
   chipText: { color: colors.chipText, fontSize: 12.5, fontWeight: '500' },
   list: { flex: 1 },
-  card: { marginHorizontal: 12, marginTop: 4, marginBottom: 16, paddingVertical: 4, borderRadius: 20, backgroundColor: colors.paper, overflow: 'hidden' },
+  cards: { paddingHorizontal: 12, paddingTop: 4 },
   pushNote: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14,
     backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,

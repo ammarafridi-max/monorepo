@@ -16,7 +16,7 @@ import {
 import { createAirLabsClient } from "@travel-suite/airlabs";
 import { createSerpApiClient } from "@travel-suite/serpapi";
 import { createInsuranceRouter } from "@travel-suite/insurance";
-import { createTicketsRouter } from "@travel-suite/tickets";
+import { createTicketsRouter, ticketsToDeliverFilter } from "@travel-suite/tickets";
 import { createBrandStorage } from "@travel-suite/backend-app/storage";
 import { createBrandNotifications } from "@travel-suite/backend-app/notifications";
 import { createPaymentLinkSuccessHandler } from "@travel-suite/backend-app/payment-link";
@@ -184,7 +184,7 @@ router.use(
     auth,
     counters: {
       pendingDummyTickets: () =>
-        TicketModel.countDocuments({ paymentStatus: "PAID", orderStatus: "PENDING" }),
+        TicketModel.countDocuments(ticketsToDeliverFilter()),
     },
   }),
 );
