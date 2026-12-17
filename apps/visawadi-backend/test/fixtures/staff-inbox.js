@@ -26,6 +26,7 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
   const sent = [];
   const reactions = [];
   const uploads = [];
+  const recordings = [];
   const mediaFiles = new Map();
   const stored = new Map();
   const storage = {
@@ -85,6 +86,11 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     storage,
     organizationsOf: (user) => createInboxOrganizations({ access, current: 'visawadi', names: { visawadi: 'VisaWadi', mdt: 'My Dummy Ticket' } })(user),
     alerts,
+    toVoiceNote: async (buffer) => {
+      recordings.push(buffer.toString());
+      if (buffer.toString() === 'not-audio') throw new Error('Invalid data found when processing input');
+      return Buffer.from(`OggS:${buffer.toString()}`);
+    },
   });
   const { AdminUser, access, router: authRouter, mobileRouter, middleware: auth } = createAuthRouter({
     db, organization: 'visawadi', jwtSecret: 'fixture-jwt', nodeEnv: 'test', logger: quiet,
@@ -149,5 +155,5 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     await db.dropDatabase();
     await db.close();
   };
-  return { inbox, alerts, graph, sent, reactions, uploads, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
+  return { inbox, alerts, graph, sent, reactions, uploads, recordings, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
 }

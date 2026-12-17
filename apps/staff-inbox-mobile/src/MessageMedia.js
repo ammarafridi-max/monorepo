@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, Text, View } from 'react-native';
-import { FileText, Image as ImageIcon, MapPin, Mic, Video } from 'lucide-react-native';
+import { FileText, Image as ImageIcon, MapPin, Video } from 'lucide-react-native';
 import { useStyles, useTheme } from './theme.js';
 import { fileSize, mapsUrl } from './coordinates.js';
+import VoiceNote from './VoiceNote.js';
 
 const links = new Map();
 
@@ -48,11 +49,14 @@ export default function MessageMedia({ item, api, path, outbound, onError }) {
   }
 
   if (!item.media) return null;
+  if (item.type === 'audio') {
+    return <VoiceNote item={item} link={() => linkFor(api, path, item.id)} onError={onError} />;
+  }
   if (item.type === 'image' || item.type === 'sticker') {
     return <Photo item={item} api={api} path={path} onOpen={open} />;
   }
-  const Icon = item.type === 'video' ? Video : item.type === 'audio' ? Mic : FileText;
-  const label = item.media.filename || { video: 'Video', audio: 'Voice message' }[item.type] || 'Document';
+  const Icon = item.type === 'video' ? Video : FileText;
+  const label = item.media.filename || { video: 'Video' }[item.type] || 'Document';
   const size = fileSize(item.media.bytes);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Open ${label}`} onPress={open} disabled={item.pending} style={local.card}>

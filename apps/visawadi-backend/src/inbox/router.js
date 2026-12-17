@@ -6,7 +6,7 @@ import { createPlacesRouter } from './places.js';
 import { createTagsRouter } from './tags.js';
 import { fileLimit } from './media.js';
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fileLimit, files: 1, fields: 4 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fileLimit, files: 1, fields: 5 } });
 
 function singleFile(req, res, next) {
   upload.single('file')(req, res, (err) => {
@@ -73,6 +73,10 @@ export function createInboxRouter({ sessions, service, models, scope, mobileRout
   })));
   router.post('/conversations/:id/attachments', singleFile, async (req, res) => send(res, await service.sendAttachment({
     id: req.params.id, file: req.file, caption: req.body?.caption, clientRequestId: req.body?.clientRequestId,
+    userId: req.inboxUser.id, replyTo: req.body?.replyTo || null,
+  })));
+  router.post('/conversations/:id/voice-notes', singleFile, async (req, res) => send(res, await service.sendVoiceNote({
+    id: req.params.id, file: req.file, seconds: req.body?.seconds, clientRequestId: req.body?.clientRequestId,
     userId: req.inboxUser.id, replyTo: req.body?.replyTo || null,
   })));
   router.post('/conversations/:id/locations', async (req, res) => send(res, await service.sendPlace({

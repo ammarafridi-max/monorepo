@@ -1,4 +1,5 @@
 const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+const microphoneUse = "Travl Staff uses the microphone to record voice messages for customers.";
 
 export default {
   name: "Travl Staff",
@@ -27,7 +28,12 @@ export default {
     ["expo-image-picker", {
       photosPermission: "Travl Staff opens your photos so you can send them to customers on WhatsApp.",
       cameraPermission: false,
-      microphonePermission: false,
+      microphonePermission: microphoneUse,
+    }],
+    ["expo-audio", {
+      microphonePermission: microphoneUse,
+      enableBackgroundPlayback: false,
+      enableBackgroundRecording: false,
     }],
   ],
   extra: {

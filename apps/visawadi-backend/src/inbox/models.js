@@ -28,7 +28,7 @@ export function createInboxModels(db) {
     contextWamid: String, replyToId: String, staffReaction: String, customerReaction: String,
     media: {
       mediaId: String, mimeType: String, filename: String, bytes: Number,
-      publicId: String, resourceType: String, format: String, storeFailedAt: Date,
+      publicId: String, resourceType: String, format: String, seconds: Number, storeFailedAt: Date,
     },
     location: { latitude: Number, longitude: Number, name: String, address: String },
   });

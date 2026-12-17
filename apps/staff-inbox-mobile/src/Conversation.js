@@ -5,7 +5,8 @@ import { createReplyRequestId, pagePath } from './api.js';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { BellOff, Check, CheckCheck, ChevronLeft, FileText, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Phone, Send, X } from 'lucide-react-native';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { BellOff, Check, CheckCheck, ChevronLeft, FileText, Image as ImageIcon, MapPin, MessageSquareText, Mic, Paperclip, Phone, Send, Trash2, X } from 'lucide-react-native';
 import { Button, ErrorNote, Loading, useUiStyles } from './ui.js';
 import Glass, { BlurTargetView } from './Glass.js';
 import { useStyles, useTheme } from './theme.js';
@@ -14,6 +15,7 @@ import { usePage } from './usePage.js';
 import QuickReplies from './QuickReplies.js';
 import MessageActions from './MessageActions.js';
 import MessageMedia from './MessageMedia.js';
+import { clock, stopVoiceNotes } from './VoiceNote.js';
 import Places from './Places.js';
 import BottomSheet from './BottomSheet.js';
 import ContactCard from './ContactCard.js';
@@ -37,7 +39,9 @@ const documentPickerTypes = [
   'application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ];
-const attachmentTypes = { image: 'Photo', video: 'Video', audio: 'Audio', document: 'Document', sticker: 'Sticker', location: 'Location' };
+const attachmentTypes = { image: 'Photo', video: 'Video', audio: 'Voice message', document: 'Document', sticker: 'Sticker', location: 'Location' };
+const voiceRecording = { ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000 };
+const voiceLimitMillis = 600_000;
 
 export default function Conversation({ api, id, goBack }) {
   const { colors } = useTheme();
@@ -58,6 +62,10 @@ export default function Conversation({ api, id, goBack }) {
   const [actionFor, setActionFor] = useState(null);
   const [replyingTo, setReplyingTo] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [recording, setRecording] = useState(false);
+  const recorder = useAudioRecorder(voiceRecording);
+  const recorderState = useAudioRecorderState(recorder, 250);
+  const recordingBusy = useRef(false);
   const input = useRef(null);
   const blurTarget = useRef(null);
   const focusBlockedUntil = useRef(0);
@@ -111,7 +119,15 @@ export default function Conversation({ api, id, goBack }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  function requestFor({ kind, clientRequestId, text, replyTo, file, location }) {
+  function requestFor({ kind, clientRequestId, text, replyTo, file, location, seconds }) {
+    if (kind === 'voice') {
+      const form = new FormData();
+      form.append('clientRequestId', clientRequestId);
+      form.append('seconds', String(seconds));
+      if (replyTo) form.append('replyTo', replyTo.id);
+      form.append('file', { uri: file.uri, name: file.name, type: file.type });
+      return api(`${path}/voice-notes`, { method: 'POST', body: form });
+    }
     if (kind === 'file') {
       const form = new FormData();
       form.append('clientRequestId', clientRequestId);
@@ -173,6 +189,57 @@ export default function Conversation({ api, id, goBack }) {
       media: { mimeType, filename: type === 'image' ? null : filename, bytes: size ?? null },
       ...(type === 'image' && { localUri: uri }),
     });
+  }
+
+  async function startRecording() {
+    if (recordingBusy.current || !canReply) return;
+    recordingBusy.current = true;
+    try {
+      const permission = await requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        setSendError('Allow microphone access in Settings to record voice messages.');
+        return;
+      }
+      stopVoiceNotes();
+      input.current?.blur();
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setSendError(null);
+      setRecording(true);
+    } catch {
+      setSendError('Recording could not start. Try again.');
+      await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+    } finally {
+      recordingBusy.current = false;
+    }
+  }
+
+  async function stopRecording(send) {
+    if (recordingBusy.current) return;
+    recordingBusy.current = true;
+    const seconds = recorderState.durationMillis / 1000;
+    try {
+      await recorder.stop();
+      const uri = recorder.uri;
+      setRecording(false);
+      await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      if (!send || !uri) return;
+      if (seconds < 1) {
+        setNotice('Too short to send');
+        return;
+      }
+      enqueue({
+        kind: 'voice', type: 'audio', text: null, seconds: Math.round(seconds), localUri: uri,
+        file: { uri, name: 'voice.m4a', type: 'audio/mp4' },
+        media: { mimeType: 'audio/mp4', filename: null, bytes: null, seconds: Math.round(seconds) },
+      });
+    } catch {
+      setRecording(false);
+      setSendError('The recording could not be saved. Try again.');
+    } finally {
+      recordingBusy.current = false;
+    }
   }
 
   async function pickPhoto() {
@@ -244,6 +311,16 @@ export default function Conversation({ api, id, goBack }) {
   const title = conversation?.name || phone || 'Conversation';
   const replyState = replyWindow(conversation?.windowExpiresAt);
   const canReply = replyState.open;
+  const overLimit = recording && recorderState.durationMillis >= voiceLimitMillis;
+  const closedWhileRecording = recording && !canReply;
+
+  useEffect(() => {
+    if (overLimit) void stopRecording(true);
+    else if (closedWhileRecording) void stopRecording(false);
+  }, [overLimit, closedWhileRecording]);
+
+  useEffect(() => () => { void setAudioModeAsync({ allowsRecording: false }).catch(() => {}); }, []);
+
   const sendDisabled = !canReply || !draft.trim();
   const windowShare = Math.min(1, replyState.hours / 24);
   const items = [
@@ -388,30 +465,61 @@ export default function Conversation({ api, id, goBack }) {
                     </Pressable>
                   </View>
                 )}
-                <TextInput ref={input} style={local.input} multiline maxLength={4096}
-                  value={draft} onChangeText={setDraft} placeholder={canReply ? 'Type a reply' : 'Replies are paused'}
-                  onFocus={() => { if (Date.now() < focusBlockedUntil.current) { input.current?.blur(); Keyboard.dismiss(); } }}
-                  placeholderTextColor={colors.muted} accessibilityLabel="Type a reply" editable={canReply} />
-                <View style={local.toolbar}>
-                  {composerOptions.map(({ key, label, icon: Icon }) => (
-                    <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={!canReply} hitSlop={4}
-                      onPress={() => {
-                        if (key === 'attach') setAttachOpen(true);
-                        else if (key === 'location') setPlacesOpen(true);
-                        else setQuickOpen(true);
-                      }}
-                      style={({ pressed }) => [local.tool, pressed && styles.dim, !canReply && { opacity: 0.4 }]}>
-                      <Icon size={20} color={colors.muted} strokeWidth={2} />
+                {recording ? (
+                  <View style={local.recordingRow}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Discard recording" hitSlop={4}
+                      onPress={() => { void stopRecording(false); }} style={({ pressed }) => [local.tool, pressed && styles.dim]}>
+                      <Trash2 size={20} color={colors.danger} strokeWidth={2} />
                     </Pressable>
-                  ))}
-                  <View style={{ flex: 1 }} />
-                  <Pressable accessibilityRole="button" accessibilityLabel="Send reply"
-                    accessibilityState={{ disabled: sendDisabled }} onPress={submit} disabled={sendDisabled}
-                    style={({ pressed }) => [local.send, sendDisabled && local.sendDisabled, pressed && styles.dim]}>
-                    <Text style={[local.sendText, sendDisabled && local.sendTextDisabled]}>Send</Text>
-                    <Send size={16} color={sendDisabled ? colors.muted : colors.canvas} strokeWidth={2.2} />
-                  </Pressable>
-                </View>
+                    <View style={local.recordingDot} />
+                    <Text style={local.recordingTime} accessibilityLiveRegion="polite">
+                      {clock(recorderState.durationMillis / 1000)}
+                    </Text>
+                    <Text style={local.recordingHint} numberOfLines={1}>Recording</Text>
+                    <View style={{ flex: 1 }} />
+                    <Pressable accessibilityRole="button" accessibilityLabel="Send voice message" onPress={() => { void stopRecording(true); }}
+                      style={({ pressed }) => [local.send, pressed && styles.dim]}>
+                      <Text style={local.sendText}>Send</Text>
+                      <Send size={16} color={colors.canvas} strokeWidth={2.2} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <>
+                    <TextInput ref={input} style={local.input} multiline maxLength={4096}
+                      value={draft} onChangeText={setDraft} placeholder={canReply ? 'Type a reply' : 'Replies are paused'}
+                      onFocus={() => { if (Date.now() < focusBlockedUntil.current) { input.current?.blur(); Keyboard.dismiss(); } }}
+                      placeholderTextColor={colors.muted} accessibilityLabel="Type a reply" editable={canReply} />
+                    <View style={local.toolbar}>
+                      {composerOptions.map(({ key, label, icon: Icon }) => (
+                        <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={!canReply} hitSlop={4}
+                          onPress={() => {
+                            if (key === 'attach') setAttachOpen(true);
+                            else if (key === 'location') setPlacesOpen(true);
+                            else setQuickOpen(true);
+                          }}
+                          style={({ pressed }) => [local.tool, pressed && styles.dim, !canReply && { opacity: 0.4 }]}>
+                          <Icon size={20} color={colors.muted} strokeWidth={2} />
+                        </Pressable>
+                      ))}
+                      <View style={{ flex: 1 }} />
+                      {draft.trim() ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel="Send reply"
+                          accessibilityState={{ disabled: sendDisabled }} onPress={submit} disabled={sendDisabled}
+                          style={({ pressed }) => [local.send, sendDisabled && local.sendDisabled, pressed && styles.dim]}>
+                          <Text style={[local.sendText, sendDisabled && local.sendTextDisabled]}>Send</Text>
+                          <Send size={16} color={sendDisabled ? colors.muted : colors.canvas} strokeWidth={2.2} />
+                        </Pressable>
+                      ) : (
+                        <Pressable accessibilityRole="button" accessibilityLabel="Record a voice message"
+                          accessibilityState={{ disabled: !canReply }} onPress={() => { void startRecording(); }} disabled={!canReply}
+                          style={({ pressed }) => [local.send, !canReply && local.sendDisabled, pressed && styles.dim]}>
+                          <Mic size={17} color={canReply ? colors.canvas : colors.muted} strokeWidth={2.2} />
+                          <Text style={[local.sendText, !canReply && local.sendTextDisabled]}>Record</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  </>
+                )}
               </Glass>
             </View>
           </View>
@@ -517,6 +625,10 @@ const makeLocal = (colors) => ({
   tool: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   send: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.ink },
   sendDisabled: { backgroundColor: colors.pill },
+  recordingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: -10, minHeight: 48 },
+  recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
+  recordingTime: { color: colors.ink, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  recordingHint: { color: colors.muted, fontSize: 13 },
   sendText: { color: colors.canvas, fontSize: 14, fontWeight: '700' },
   sendTextDisabled: { color: colors.muted },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 12 },

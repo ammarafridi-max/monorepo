@@ -96,9 +96,10 @@ export function createWhatsAppClient({ accessToken, phoneNumberId, logger, timeo
     return 'document';
   };
 
-  const sendMedia = async ({ to, mediaId, mimeType, filename, caption, replyToWamid }) => {
+  const sendMedia = async ({ to, mediaId, mimeType, filename, caption, voice = false, replyToWamid }) => {
     const kind = mediaKindFor(mimeType);
     const payload = { id: mediaId };
+    if (voice && kind === 'audio') payload.voice = true;
     if (caption && kind !== 'audio') payload.caption = caption;
     if (kind === 'document' && filename) payload.filename = filename;
 

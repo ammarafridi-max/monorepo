@@ -10,7 +10,7 @@ RUN npm install -g pnpm@9.15.0
 # handling and any zoneinfo lookups correct too — needed for the 09:00 Asia/Dubai
 # reminder cron to behave predictably.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates tzdata fontconfig fonts-liberation \
+    ca-certificates tzdata fontconfig fonts-liberation ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Install dependencies (cached separately from source) ─────────────────────

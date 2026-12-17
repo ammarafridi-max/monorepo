@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { AppError } from '@travel-suite/utils';
 import { tagOut } from './tags.js';
 import { fileLimit, imageLimit, imageTypes, previewLabel, sendableTypes, storageShape, storedLimit } from './media.js';
+import { createVoiceEncoder, voiceInputTypes, voiceLimit, voiceMaxSeconds } from './voice.js';
 
 const windowMs = 86_400_000;
 const sendingTimeoutMs = 60_000;
@@ -53,7 +54,10 @@ function messageInfo(message, quoted = null) {
     id: _id, direction, type, text, sentAt, status: expiredAttempt ? 'unknown' : status, inboundSequence, clientRequestId,
     reactable: Boolean(wamid), replyTo: quoteOf(quoted),
     media: message.media?.mimeType || message.media?.mediaId
-      ? { mimeType: message.media.mimeType ?? null, filename: message.media.filename ?? null, bytes: message.media.bytes ?? null }
+      ? {
+        mimeType: message.media.mimeType ?? null, filename: message.media.filename ?? null, bytes: message.media.bytes ?? null,
+        seconds: message.media.seconds ?? null,
+      }
       : null,
     location: Number.isFinite(message.location?.latitude) ? {
       latitude: message.location.latitude, longitude: message.location.longitude,
@@ -63,7 +67,7 @@ function messageInfo(message, quoted = null) {
   };
 }
 
-export function createInboxService({ models, scope, whatsapp, storage, logger, alerts }) {
+export function createInboxService({ models, scope, whatsapp, storage, logger, alerts, toVoiceNote = createVoiceEncoder() }) {
   const { Contact, Conversation, Message, Status, Place, Tag } = models;
 
   async function tagsFor(contacts) {
@@ -490,6 +494,50 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
     });
   }
 
+  async function sendVoiceNote({ id, file, seconds, clientRequestId, userId, replyTo = null }) {
+    if (!file?.buffer?.length) throw new AppError('Record a voice message to send.', 400);
+    const mimeType = String(file.mimetype ?? '').split(';')[0].trim().toLowerCase();
+    if (!voiceInputTypes.includes(mimeType)) throw new AppError('Voice messages must be audio recordings.', 415);
+    if (file.buffer.length > voiceLimit) throw new AppError('Voice messages can be up to 16 MB.', 413);
+    const length = Number(seconds);
+    const duration = Number.isFinite(length) && length > 0 ? Math.min(Math.round(length), voiceMaxSeconds) : null;
+    const prepared = await prepareOutbound({
+      id, clientRequestId, replyTo, userId, matches: (existing) => existing.type === 'audio',
+    });
+    if (prepared.done) return prepared.done;
+    let voice;
+    try {
+      voice = await toVoiceNote(file.buffer);
+    } catch {
+      throw new AppError('The recording could not be converted. Try recording again.', 422);
+    }
+    if (!voice?.length || voice.length > voiceLimit) throw new AppError('The recording could not be converted. Try recording again.', 422);
+    const shape = storageShape('audio/ogg');
+    let saved;
+    try {
+      saved = await storage.saveAuthenticatedFile(voice, `${prepared.conversation._id}/${clientRequestId}${shape.suffix}`, {
+        resourceType: shape.resourceType,
+      });
+    } catch {
+      throw new AppError('The recording could not be stored. Try again.', 502);
+    }
+    const media = {
+      mimeType: 'audio/ogg', filename: null, bytes: voice.length, seconds: duration,
+      publicId: saved.publicId, resourceType: shape.resourceType, format: shape.format,
+    };
+    return dispatch({
+      ...prepared, userId, fields: { type: 'audio', text: null, media },
+      send: async (extra) => {
+        const mediaId = await whatsapp.uploadMedia({ buffer: voice, mimeType: 'audio/ogg', filename: 'voice.ogg' });
+        if (!mediaId) return { wamid: null };
+        await Message.updateOne({ ...prepared.key }, { $set: { 'media.mediaId': mediaId } });
+        return whatsapp.sendMedia({
+          to: prepared.contact.waId, mediaId, mimeType: 'audio/ogg', voice: true, replyToWamid: extra.replyToWamid,
+        });
+      },
+    });
+  }
+
   async function sendPlace({ id, placeId, clientRequestId, userId, replyTo = null }) {
     const place = validId(placeId) && await Place.findOne({ ...scope, _id: placeId }).lean();
     if (!place) throw new AppError('Place not found.', 404);
@@ -547,6 +595,6 @@ export function createInboxService({ models, scope, whatsapp, storage, logger, a
 
   return {
     pendingChats, recordInbound, recordReaction, recordStatus, list, thread, markRead, reply, react, renameContact, setTags, setMuted, bulkUpdate,
-    sendAttachment, sendPlace, mediaLink, storeInboundMediaLater,
+    sendAttachment, sendVoiceNote, sendPlace, mediaLink, storeInboundMediaLater,
   };
 }
