@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrganizationTile } from './ui.js';
-import Glass from './Glass.js';
 import { useStyles, useTheme } from './theme.js';
 import { menuScreens, sections, tabsFor } from './navigation.js';
 import { hasPending, tabCounters, usePendingCounts } from './pending.js';
@@ -30,7 +29,7 @@ function Tab({ label, icon: Icon, active, count, onPress }) {
   );
 }
 
-export default function TabBar({ tab, setTab, organization, organizations, hubApi, openSwitcher, openMenu, blurTarget, onHeight }) {
+export default function TabBar({ tab, setTab, organization, organizations, hubApi, openSwitcher, openMenu, onHeight }) {
   const local = useStyles(makeLocal);
   const insets = useSafeAreaInsets();
   const [foregrounded, setForegrounded] = useState(0);
@@ -46,26 +45,24 @@ export default function TabBar({ tab, setTab, organization, organizations, hubAp
   return (
     <View pointerEvents="box-none" onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}
       style={[local.dock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <View style={local.shadow}>
-        <Glass target={blurTarget} style={local.glass}>
-          <View accessibilityRole="tablist" style={local.bar}>
-            {keys.map((key) => {
-              const { label, tabLabel, icon } = sections[key];
-              const active = key === 'menu' ? menuScreens(organization).includes(tab) : tab === key;
-              return (
-                <Tab key={key} label={tabLabel ?? label} icon={icon} active={active} count={countText(own[tabCounters[key]])}
-                  onPress={key === 'menu' ? openMenu : () => setTab(key)} />
-              );
-            })}
-            <View style={local.divider} />
-            <Pressable accessibilityRole="button" onPress={openSwitcher}
-              accessibilityLabel={`${organization?.name ?? 'No organization'}${elsewhere ? ', work pending in other organizations' : ''}. Switch organization`}
-              style={({ pressed }) => [local.organization, pressed && { opacity: 0.7 }]}>
-              <OrganizationTile organizationKey={organization?.key} name={organization?.name} size={36} />
-              {elsewhere && <View style={local.dot} />}
-            </Pressable>
-          </View>
-        </Glass>
+      <View style={local.surface}>
+        <View accessibilityRole="tablist" style={local.bar}>
+          {keys.map((key) => {
+            const { label, tabLabel, icon } = sections[key];
+            const active = key === 'menu' ? menuScreens(organization).includes(tab) : tab === key;
+            return (
+              <Tab key={key} label={tabLabel ?? label} icon={icon} active={active} count={countText(own[tabCounters[key]])}
+                onPress={key === 'menu' ? openMenu : () => setTab(key)} />
+            );
+          })}
+          <View style={local.divider} />
+          <Pressable accessibilityRole="button" onPress={openSwitcher}
+            accessibilityLabel={`${organization?.name ?? 'No organization'}${elsewhere ? ', work pending in other organizations' : ''}. Switch organization`}
+            style={({ pressed }) => [local.organization, pressed && { opacity: 0.7 }]}>
+            <OrganizationTile organizationKey={organization?.key} name={organization?.name} size={36} />
+            {elsewhere && <View style={local.dot} />}
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -73,11 +70,13 @@ export default function TabBar({ tab, setTab, organization, organizations, hubAp
 
 const makeLocal = (colors) => ({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 8 },
-  shadow: {
-    borderRadius: 32,
-    ...Platform.select({ ios: { shadowColor: '#14273A', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }, default: {} }),
+  surface: {
+    borderRadius: 32, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
+    ...Platform.select({
+      ios: { shadowColor: '#14273A', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+      default: { elevation: 8, shadowColor: '#14273A' },
+    }),
   },
-  glass: { borderRadius: 32, borderWidth: 1, borderColor: colors.glassEdge },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 64, paddingHorizontal: 7 },
   tab: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   tabIdle: { width: 48 },

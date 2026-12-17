@@ -1,11 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Mail, MessageCircle } from 'lucide-react-native';
 import { countedPageOf, withQuery } from './api.js';
 import ListScreen, { useDebounced } from './ListScreen.js';
 import { DetailHeader, formatDate, InfoRows, Section, useRecord } from './Detail.js';
 import { listTime } from './time.js';
-import { Button, ErrorNote, Loading, Pill, useUiStyles } from './ui.js';
+import { Button, Chip, ErrorNote, Loading, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
 import { usePagedList } from './usePagedList.js';
 import { filterQuery } from './FilterModal.js';
@@ -19,20 +19,36 @@ const filterGroups = [
     { key: 'refunded', label: 'Refunded', query: { paymentStatus: 'REFUNDED' } },
     { key: 'any', label: 'Any', query: {} },
   ] },
-  { key: 'order', label: 'Order status', options: [
-    { key: 'any', label: 'Any', query: {} },
-    { key: 'pending', label: 'To do', query: { orderStatus: 'PENDING' } },
-    { key: 'progress', label: 'In progress', query: { orderStatus: 'PROGRESS' } },
-    { key: 'delivered', label: 'Delivered', query: { orderStatus: 'DELIVERED' } },
-  ] },
   { key: 'created', label: 'Created', options: [
     { key: 'any', label: 'Any time', query: {} },
     { key: '24_hours', label: 'Last 24 hours', query: { createdAt: '24_hours' } },
     { key: '7_days', label: 'Last 7 days', query: { createdAt: '7_days' } },
   ] },
 ];
-const filterDefaults = { payment: 'paid', order: 'any', created: 'any' };
+const stages = [
+  { key: 'todo', label: 'To do', query: { orderStatus: 'PENDING' } },
+  { key: 'progress', label: 'In progress', query: { orderStatus: 'PROGRESS' } },
+  { key: 'delivered', label: 'Delivered', query: { orderStatus: 'DELIVERED' } },
+  { key: 'all', label: 'All', query: {} },
+];
+const filterDefaults = { payment: 'paid', created: 'any' };
 const orderStatuses = ['PENDING', 'PROGRESS', 'DELIVERED'];
+const orderWords = { PENDING: 'Pending', PROGRESS: 'In progress', DELIVERED: 'Delivered' };
+const paymentWords = { PAID: 'Paid', UNPAID: 'Unpaid', REFUNDED: 'Refunded', PARTIALLY_REFUNDED: 'Part refunded', FAILED: 'Failed' };
+const datePattern = /^\d{4}-\d{2}-\d{2}/;
+
+function checkInOf(booking) {
+  const date = String(booking.checkIn ?? '');
+  if (!datePattern.test(date)) return null;
+  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
+  const checkIn = new Date(year, month - 1, day);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((checkIn - today) / 86_400_000);
+  if (days === 0) return { text: 'Today', soon: true };
+  if (days === 1) return { text: 'Tomorrow', soon: true };
+  return { text: checkIn.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) };
+}
 
 function guestName(booking) {
   const lead = booking?.guests?.find((guest) => guest.isLead) ?? booking?.guests?.[0];
@@ -52,38 +68,69 @@ function stay(booking) {
 function HotelRow({ item, onPress }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
-  const payment = statusOf(item.paymentStatus);
-  const order = item.orderStatus && statusOf(item.orderStatus);
   const others = item.guests?.length > 1 ? `+${item.guests.length - 1}` : null;
+  const checkIn = checkInOf(item);
+  const paid = item.paymentStatus === 'PAID';
+  const orderColor = { PENDING: colors.orangeText, PROGRESS: colors.blueText, DELIVERED: colors.successText }[item.orderStatus];
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [local.row, pressed && { backgroundColor: colors.wash }]}>
       <View style={local.body}>
-        <View style={local.top}>
-          <Text numberOfLines={1} style={local.name}>{[guestName(item), others].filter(Boolean).join(' ')}</Text>
-          <Text style={local.time}>{listTime(item.paidAt ?? item.createdAt)}</Text>
-        </View>
-        <View style={local.bottom}>
-          <Text numberOfLines={1} style={local.detail}>{[hotelText(item), item.checkIn].filter(Boolean).join(' · ')}</Text>
-          <Pill label={payment.label} tone={payment.tone} />
-          {order && <Pill label={order.label} tone={order.tone} />}
-        </View>
+        <Text numberOfLines={1} style={local.name}>
+          {guestName(item)}{others ? <Text style={local.others}> {others}</Text> : null}
+        </Text>
+        <Text numberOfLines={1} style={local.detail}>{hotelText(item)}</Text>
+      </View>
+      <View style={local.side}>
+        {checkIn ? (
+          <View style={local.checkIn}>
+            {checkIn.soon && <View style={local.checkInDot} />}
+            <Text style={[local.checkInText, checkIn.soon && local.checkInSoon]}>{checkIn.text}</Text>
+          </View>
+        ) : <Text style={local.time}>{listTime(item.paidAt ?? item.createdAt)}</Text>}
+        <Text style={local.statusLine} numberOfLines={1}>
+          <Text style={paid ? local.paid : local.unpaid}>{paymentWords[item.paymentStatus] ?? statusOf(item.paymentStatus).label}</Text>
+          {paid && orderWords[item.orderStatus] ? (
+            <>
+              <Text style={local.paid}> · </Text>
+              <Text style={[local.order, { color: orderColor }]}>{orderWords[item.orderStatus]}</Text>
+            </>
+          ) : null}
+        </Text>
       </View>
     </Pressable>
   );
 }
 
 export default function HotelBookings({ api, openRecord }) {
+  const [stage, setStage] = useState('todo');
   const [values, setValues] = useState(filterDefaults);
   const [search, setSearch] = useState('');
+  const [todo, setTodo] = useState(null);
   const term = useDebounced(search.trim());
+  const stageQuery = stages.find((entry) => entry.key === stage).query;
   const load = useCallback(async (page) => countedPageOf(await api(withQuery('/hotel-bookings', {
-    page, limit: 30, search: term, ...filterQuery(filterGroups, values),
-  }))), [api, values, term]);
+    page, limit: 30, search: term, ...filterQuery(filterGroups, values), ...stageQuery,
+  }))), [api, values, term, stageQuery]);
   const list = usePagedList(load);
+
+  useEffect(() => {
+    if (list.refreshing) return undefined;
+    let active = true;
+    api(withQuery('/hotel-bookings', { page: 1, limit: 1, paymentStatus: 'PAID', orderStatus: 'PENDING' }))
+      .then((result) => { if (active) setTodo(countedPageOf(result).total); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [api, list.refreshing]);
+
   return (
     <ListScreen
-      inset={20} title="Hotels" list={list} filterGroups={filterGroups} filterValues={values} filterDefaults={filterDefaults} setFilterValues={setValues}
+      inset={20} title="Hotels" subtitle={todo === null ? '' : `${todo} to do`} carded list={list} filterGroups={filterGroups}
+      filterValues={values} filterDefaults={filterDefaults} setFilterValues={setValues}
+      chips={stages.map((entry) => (
+        <Chip key={entry.key} active={stage === entry.key} onPress={() => setStage(entry.key)}
+          label={entry.key === 'todo' && todo !== null ? `${entry.label} · ${todo}` : entry.label} />
+      ))}
       search={search} setSearch={setSearch} searchLabel="Search by guest, email, hotel or city"
       emptyText={term ? 'No matching reservations.' : 'No reservations here.'}
       renderItem={({ item }) => <HotelRow item={item} onPress={() => openRecord({ type: 'hotelBooking', id: item.id })} />}
@@ -220,10 +267,18 @@ export function HotelBookingDetail({ api, id, goBack, user, brand }) {
 }
 
 const makeLocal = (colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  body: { flex: 1, gap: 4 },
-  top: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  body: { flex: 1, gap: 3 },
+  others: { color: colors.muted, fontWeight: '600' },
+  side: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
+  checkIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  checkInDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.alert },
+  checkInText: { color: colors.muted, fontSize: 13 },
+  checkInSoon: { color: colors.amberText, fontWeight: '700' },
+  statusLine: { fontSize: 12 },
+  paid: { color: colors.muted, fontSize: 12 },
+  unpaid: { color: colors.danger, fontSize: 12, fontWeight: '700' },
+  order: { fontSize: 12, fontWeight: '700' },
   name: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '700' },
   time: { color: colors.muted, fontSize: 12 },
   detail: { flex: 1, color: colors.muted, fontSize: 13 },

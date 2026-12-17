@@ -10,6 +10,26 @@ export function dayText(text) {
   return localDate(text).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function flightDate(text) {
+  if (!datePattern.test(text ?? '')) return text || null;
+  const [year, month, day] = text.split('-');
+  return `${day} ${months[Number(month) - 1]} ${year}`;
+}
+
+export function airportCode(place) {
+  const text = String(place ?? '').trim();
+  if (!text) return null;
+  const match = text.match(/\(([A-Za-z]{3})\)/) ?? text.match(/^([A-Za-z]{3})$/) ?? text.match(/\b([A-Z]{3})\b/);
+  return match ? match[1].toUpperCase() : text;
+}
+
+export function clockText(value) {
+  const match = String(value ?? '').match(/^(\d{1,2}):(\d{2})/);
+  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : value || null;
+}
+
 export function stampText(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -50,19 +70,21 @@ export function flightRows(ticket) {
     const last = segments.at(-1);
     return {
       key: index ? 'return' : 'outbound',
-      from: first.departure?.iataCode || null,
-      to: last.arrival?.iataCode || null,
-      day: dayText(first.departure?.date),
-      flights: segments.map(flightCode).filter(Boolean).join(', '),
-      time: first.departure?.time || null,
+      from: airportCode(first.departure?.iataCode),
+      to: airportCode(last.arrival?.iataCode),
+      day: flightDate(first.departure?.date),
+      flights: flightCode(first),
+      time: clockText(first.departure?.time),
       stops: segments.length - 1,
     };
   }).filter(Boolean);
   if (rows.length) return rows;
   if (!ticket?.from && !ticket?.to) return [];
-  const outbound = { key: 'outbound', from: ticket.from, to: ticket.to, day: dayText(ticket.departureDate), flights: '', time: null, stops: 0 };
+  const from = airportCode(ticket.from);
+  const to = airportCode(ticket.to);
+  const outbound = { key: 'outbound', from, to, day: flightDate(ticket.departureDate), flights: '', time: null, stops: 0 };
   const back = ticket.returnDate
-    ? { key: 'return', from: ticket.to, to: ticket.from, day: dayText(ticket.returnDate), flights: '', time: null, stops: 0 }
+    ? { key: 'return', from: to, to: from, day: flightDate(ticket.returnDate), flights: '', time: null, stops: 0 }
     : null;
   return back ? [outbound, back] : [outbound];
 }
@@ -80,25 +102,23 @@ export function routeText(ticket) {
 }
 
 export function progressSteps(ticket, { amount, now = new Date() } = {}) {
-  const passengers = ticket?.passengers?.length ?? 0;
   const paid = ['PAID', 'REFUNDED', 'PARTIALLY_REFUNDED'].includes(ticket?.paymentStatus);
-  const method = ticket?.paymentMethod === 'paypal' ? 'PayPal' : 'Card via Stripe';
   const steps = [{
     state: 'done', title: 'Booked',
-    detail: [stampText(ticket?.createdAt), passengers ? `${passengers} passenger${passengers === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '),
+    detail: stampText(ticket?.createdAt) ?? '',
   }];
   if (!paid) {
     steps.push({ state: 'now', title: 'Not paid yet', detail: 'Waiting for the customer to pay' });
     return steps;
   }
-  steps.push({ state: 'done', title: amount ? `Paid ${amount}` : 'Paid', detail: [stampText(ticket.paidAt), method].filter(Boolean).join(' · ') });
+  steps.push({ state: 'done', title: amount ? `Paid ${amount}` : 'Paid', badge: ticket.paymentMethod === 'paypal' ? 'paypal' : 'stripe', detail: stampText(ticket.paidAt) ?? '' });
   if (ticket.paymentStatus !== 'PAID') {
     steps.push({ state: 'done', tone: 'danger', title: ticket.paymentStatus === 'REFUNDED' ? 'Refunded' : 'Partly refunded', detail: stampText(ticket.refundedAt) ?? '' });
     return steps;
   }
   const delivered = ticket.orderStatus === 'DELIVERED';
   if (ticket.reservationSentAt) {
-    steps.push({ state: 'done', title: 'Reservation sent', detail: [stampText(ticket.reservationSentAt), ticket.email].filter(Boolean).join(' · ') });
+    steps.push({ state: 'done', title: 'Reservation sent', detail: stampText(ticket.reservationSentAt) ?? '' });
   } else if (!delivered) {
     const due = deliveryOf(ticket, now);
     const title = due.when === 'now' ? 'Send reservation now' : due.when === 'today' ? 'Send reservation today' : due.when ? `Send reservation ${due.when}` : 'Send reservation';

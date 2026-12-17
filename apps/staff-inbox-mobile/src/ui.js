@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
-import { ChevronLeft, Phone, Search, SendHorizontal } from 'lucide-react-native';
+import { ChevronLeft, Search } from 'lucide-react-native';
 import { useStyles, useTheme } from './theme.js';
 
 
@@ -165,16 +165,6 @@ export function RoundButton({ icon: Icon, label, onPress }) {
 export function SearchIcon({ color, size = 22 }) {
   const { colors } = useTheme();
   return <Search size={size} color={color ?? colors.ink} strokeWidth={2} />;
-}
-
-export function SendArrow({ color, size = 20 }) {
-  const { colors } = useTheme();
-  return <SendHorizontal size={size} color={color ?? colors.onTeal} strokeWidth={2.2} style={{ marginLeft: 2 }} />;
-}
-
-export function PhoneIcon({ color, size = 18 }) {
-  const { colors } = useTheme();
-  return <Phone size={size} color={color ?? colors.tealText} strokeWidth={2} />;
 }
 
 export function Chevron({ color, size = 26 }) {

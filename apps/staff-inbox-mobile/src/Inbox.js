@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { pagePath, withQuery } from './api.js';
 import { Bell, BellOff, Check, CheckCheck, Tags, X } from 'lucide-react-native';
 import { Avatar, Button, CardCell, Chip, ErrorNote, Loading, SearchIcon, TextButton, useUiStyles } from './ui.js';

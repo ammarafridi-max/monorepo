@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRefund, dayText, deliveryOf, flightRows, passengerName, progressSteps, routeText } from '../src/ticketParts.js';
+import { airportCode, canRefund, clockText, deliveryOf, flightRows, passengerName, progressSteps, routeText } from '../src/ticketParts.js';
 
 const now = new Date(2027, 0, 14, 9, 0);
 const segment = (from, to, date, time, carrierCode, flightNumber) => ({
@@ -21,10 +21,10 @@ test('flight rows join connecting segments and keep outbound before return', () 
     },
   });
   assert.deepEqual(rows.map((row) => [row.key, row.from, row.to, row.flights, row.time, row.stops]), [
-    ['outbound', 'DXB', 'LHR', 'TK 761, TK 1979', '14:30', 1],
+    ['outbound', 'DXB', 'LHR', 'TK 761', '14:30', 1],
     ['return', 'LHR', 'DXB', 'EK 004', '20:45', 0],
   ]);
-  assert.equal(rows[0].day, dayText('2027-01-20'));
+  assert.equal(rows[0].day, '20 Jan 2027');
 });
 
 test('flight rows fall back to the searched route when no flights were chosen', () => {
@@ -32,6 +32,20 @@ test('flight rows fall back to the searched route when no flights were chosen', 
   assert.deepEqual(rows.map((row) => [row.from, row.to]), [['DXB', 'LHR'], ['LHR', 'DXB']]);
   assert.equal(flightRows({ from: 'DXB', to: 'LHR', departureDate: '2027-01-20' }).length, 1);
   assert.equal(routeText({ from: 'DXB', to: 'LHR', type: 'Return' }), 'DXB to LHR · Return');
+  assert.equal(flightRows({ from: 'Dubai International Airport (DXB)', to: 'London Heathrow (LHR)', departureDate: '2026-11-07' })[0].day, '07 Nov 2026');
+});
+
+test('flight times drop the seconds', () => {
+  assert.equal(clockText('17:00:00'), '17:00');
+  assert.equal(clockText('7:05'), '07:05');
+  assert.equal(clockText(''), null);
+});
+
+test('places reduce to their airport code', () => {
+  assert.equal(airportCode('Dubai International Airport (DXB)'), 'DXB');
+  assert.equal(airportCode('lhr'), 'LHR');
+  assert.equal(airportCode('Istanbul IST Airport'), 'IST');
+  assert.equal(airportCode('Somewhere'), 'Somewhere');
 });
 
 test('delivery reads relative to today', () => {
@@ -52,6 +66,10 @@ test('progress follows payment, the reservation and delivery', () => {
   assert.deepEqual(states({ ...base, orderStatus: 'DELIVERED' }), ['done:Booked', 'done:Paid AED 49', 'done:Delivered']);
   assert.deepEqual(states({ ...base, paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED' }), ['done:Booked', 'done:Paid AED 49', 'done:Refunded']);
   assert.deepEqual(states({ ...base, paymentStatus: 'UNPAID' }), ['done:Booked', 'now:Not paid yet']);
+  const sent = progressSteps({ ...base, orderStatus: 'DELIVERED', reservationSentAt: '2027-01-14T06:00:00Z' }, { now });
+  assert.equal(sent[1].badge, 'stripe');
+  assert.ok(sent.every((step) => !/passenger|Stripe|lina@example\.com/.test(step.detail)));
+  assert.equal(progressSteps({ ...base, paymentMethod: 'paypal', orderStatus: 'PENDING' }, { now })[1].badge, 'paypal');
   const progress = progressSteps({ ...base, orderStatus: 'PROGRESS' }, { now })[2];
   assert.match(progress.detail, /^In progress/);
 });

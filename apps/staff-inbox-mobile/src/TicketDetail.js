@@ -1,15 +1,15 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Calendar, Check, CheckCheck, CircleDashed, Clock, FileText, Mail, MessageCircle, Paperclip, Phone, Plane, ShieldCheck, Undo2 } from 'lucide-react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Calendar, Check, CheckCheck, CircleDashed, Clock, FileText, Mail, MessageCircle, Paperclip, Plane, ShieldCheck, Undo2 } from 'lucide-react-native';
 import BottomSheet from './BottomSheet.js';
-import { callablePhone, DetailHeader, InfoRows, Section, useRecord } from './Detail.js';
+import { DetailHeader, InfoRows, Section, useRecord } from './Detail.js';
 import { hasRole } from './limo.js';
 import { ConfirmDialog, OptionsMenu } from './Popups.js';
 import { canRefund, deliveryOf, flightRows, passengerName, progressSteps, routeText, stampText } from './ticketParts.js';
 import { pickPdf, SendReservation } from './Tickets.js';
 import { Button, ErrorNote, Loading, TextButton, useUiStyles } from './ui.js';
 import { useStyles, useTheme } from './theme.js';
-import { leadName, money, openLink, phoneText, statusOf, whatsappLink } from './travl.js';
+import { leadName, money, openLink, statusOf, whatsappLink } from './travl.js';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -38,14 +38,16 @@ function Flights({ ticket }) {
         <View key={row.key}>
           {index > 0 && <DashedLine />}
           <View style={local.flight}>
+            <Text style={local.flightDay} numberOfLines={1}>
+              {[row.day, row.time, row.stops ? `${row.stops} stop${row.stops === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}
+            </Text>
             <View style={local.flightTop}>
               <Text style={local.code} numberOfLines={1}>{row.from}</Text>
               <Plane size={16} color={row.key === 'return' ? colors.blueText : colors.teal} strokeWidth={2} />
               <Text style={local.code} numberOfLines={1}>{row.to}</Text>
               <View style={{ flex: 1 }} />
-              <Text style={local.flightNumber} numberOfLines={1}>{[row.flights, row.time].filter(Boolean).join(' · ')}</Text>
+              {row.flights ? <Text style={local.flightNumber} numberOfLines={1}>{row.flights}</Text> : null}
             </View>
-            <Text style={local.flightDay}>{[row.day, row.stops ? `${row.stops} stop${row.stops === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}</Text>
           </View>
         </View>
       ))}
@@ -77,12 +79,25 @@ function Timeline({ steps }) {
               {!last && <View style={[local.line, step.state === 'done' && { backgroundColor: doneColor }]} />}
             </View>
             <View style={[local.stepBody, !last && { paddingBottom: 18 }]}>
-              <Text style={[local.stepTitle, step.state === 'next' && { color: colors.muted }]}>{step.title}</Text>
+              <View style={local.stepHead}>
+                <Text style={[local.stepTitle, step.state === 'next' && { color: colors.muted }]}>{step.title}</Text>
+                {step.badge && <PaymentMark method={step.badge} />}
+              </View>
               {step.detail ? <Text style={local.stepDetail}>{step.detail}</Text> : null}
             </View>
           </View>
         );
       })}
+    </View>
+  );
+}
+
+function PaymentMark({ method }) {
+  const local = useStyles(makeLocal);
+  const paypal = method === 'paypal';
+  return (
+    <View accessibilityLabel={paypal ? 'Paid with PayPal' : 'Paid with Stripe'} style={[local.mark, { backgroundColor: paypal ? '#003087' : '#635BFF' }]}>
+      <Text style={local.markText}>{paypal ? 'PayPal' : 'stripe'}</Text>
     </View>
   );
 }
@@ -166,8 +181,6 @@ export function TicketDetail({ api, id, goBack, user, organization, brand = 'Tra
   }
 
   const name = ticket ? leadName(ticket) : 'Ticket';
-  const phone = phoneText(ticket?.phoneNumber);
-  const dial = callablePhone(phone);
   const chat = whatsappLink(ticket?.phoneNumber);
   const amount = ticket ? money(ticket.amountPaid) ?? money({ amount: ticket.totalAmount, currency: ticket.currency }) : null;
   const active = ticket?.paymentStatus === 'PAID';
@@ -188,9 +201,8 @@ export function TicketDetail({ api, id, goBack, user, organization, brand = 'Tra
       <DetailHeader avatar={false} title={name} subtitle={ticket ? routeText(ticket) : null} goBack={goBack}>
         {ticket && (
           <OptionsMenu items={[
-            chat && { icon: MessageCircle, label: 'Chat', onPress: () => openLink(chat) },
+            chat && { icon: MessageCircle, label: 'WhatsApp', onPress: () => openLink(chat) },
             ticket.email && { icon: Mail, label: 'Email', onPress: () => openLink(`mailto:${ticket.email}`) },
-            dial && { icon: Phone, label: 'Call', onPress: () => { void Linking.openURL(`tel:${dial}`).catch(() => {}); } },
             statusItem('PENDING', 'Mark as pending', CircleDashed),
             statusItem('PROGRESS', 'Mark in progress', Clock),
             statusItem('DELIVERED', 'Mark delivered', CheckCheck),
@@ -240,7 +252,7 @@ export function TicketDetail({ api, id, goBack, user, organization, brand = 'Tra
               </Section>
             )}
             <Section title="Progress">
-              <Timeline steps={progressSteps(ticket, { amount })} />
+              <Timeline steps={progressSteps(ticket, { amount: admin ? amount : null })} />
             </Section>
             <Section title="Passengers">
               <InfoRows rows={(ticket.passengers ?? []).map((person, index) => [
@@ -333,7 +345,10 @@ const makeLocal = (colors) => ({
   dotNext: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.line },
   line: { flex: 1, width: 2, marginTop: 4, backgroundColor: colors.line },
   stepBody: { flex: 1, gap: 2 },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stepTitle: { color: colors.ink, fontSize: 15, fontWeight: '700' },
+  mark: { borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1.5 },
+  markText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800', letterSpacing: -0.2 },
   stepDetail: { color: colors.muted, fontSize: 12.5, lineHeight: 17 },
   message: { color: colors.ink, fontSize: 14, lineHeight: 20, paddingVertical: 12 },
   sheet: { gap: 12, paddingHorizontal: 6, paddingBottom: 6 },
