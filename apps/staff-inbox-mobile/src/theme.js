@@ -9,6 +9,7 @@ const light = {
   amberText: '#8A5A00', amberWash: '#FFF6E0', amberLine: '#EBCB7E',
   danger: '#C2362B', dangerWash: '#FDECEA', successText: '#1E7B45', successWash: '#E3F4E9', shade: 'rgba(0, 0, 0, 0.6)',
   alert: '#E8A317', chipText: '#3F5266',
+  glass: 'rgba(255, 255, 255, 0.45)', glassEdge: 'rgba(255, 255, 255, 0.8)', bubbleOut: '#D3EEEB',
 };
 
 const dark = {
@@ -18,6 +19,7 @@ const dark = {
   amberText: '#F0C46A', amberWash: '#2B2414', amberLine: '#6E5622',
   danger: '#FF7A6E', dangerWash: '#3A1F22', successText: '#62D394', successWash: '#173826', shade: 'rgba(0, 0, 0, 0.7)',
   alert: '#F0B429', chipText: '#B8C7D3',
+  glass: 'rgba(21, 38, 52, 0.5)', glassEdge: 'rgba(143, 163, 179, 0.25)', bubbleOut: '#1C4544',
 };
 
 export const appearances = ['system', 'light', 'dark'];

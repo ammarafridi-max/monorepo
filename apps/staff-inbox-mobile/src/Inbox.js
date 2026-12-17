@@ -8,6 +8,7 @@ import { usePage } from './usePage.js';
 import { listTime } from './time.js';
 import { TagRow, useTagColor } from './tags.js';
 import { BulkTagPicker } from './TagPicker.js';
+import { useBottomInset } from './layout.js';
 
 function TagChip({ tag, active, onPress }) {
   const local = useStyles(makeLocal);
@@ -62,6 +63,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [tagFilter, setTagFilter] = useState(null);
   const [tags, setTags] = useState([]);
+  const bottomInset = useBottomInset();
   const [selected, setSelected] = useState(() => new Set());
   const [tagging, setTagging] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -195,7 +197,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
           data={data?.items ?? []} keyExtractor={(row) => row.id}
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing} onRefresh={() => { loadTags(); void request({ manual: true }); }}
-          style={local.list} contentContainerStyle={local.card}
+          style={local.list} contentContainerStyle={[local.card, { marginBottom: bottomInset + 8 }]}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}
           ListFooterComponent={data?.nextCursor && (
             <View style={{ padding: 20 }}>

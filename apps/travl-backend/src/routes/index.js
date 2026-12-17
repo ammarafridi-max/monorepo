@@ -103,6 +103,7 @@ router.use("/auth", authRouter);
 
 export const staffAlerts = createStaffAlerts({
   db, organization: config.brand.key, title: config.brand.name,
+  image: `https://www.${config.brand.domain}/favicon.png`,
   getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
 });
 

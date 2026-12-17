@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { roleName } from './OrganizationSheet.js';
 import { Avatar, initialsOf, TextButton, useUiStyles } from './ui.js';
 import { appearances, useStyles, useTheme } from './theme.js';
+import { useBottomInset } from './layout.js';
 
 const pushText = {
   enabled: 'On', disabled: 'Off', settings: 'Off in phone settings', error: 'Could not turn on', 'build-required': 'Not available in this build',
@@ -44,8 +45,9 @@ export default function Account({ user, organization, expiresAt, pushState, enab
   const styles = useUiStyles();
   const local = useStyles(makeLocal);
   const [leaving, setLeaving] = useState(false);
+  const bottomInset = useBottomInset();
   return (
-    <ScrollView contentContainerStyle={local.page}>
+    <ScrollView contentContainerStyle={[local.page, { paddingBottom: bottomInset + 16 }]}>
       <Text accessibilityRole="header" style={[styles.title, local.title]}>Account</Text>
       <View style={[local.card, local.profile]}>
         <Avatar label={initialsOf(user?.name || user?.email)} size={44} />

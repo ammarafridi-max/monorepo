@@ -11,6 +11,7 @@ const deviceSchema = new mongoose.Schema({
   token: { type: String, required: true },
   userId: { type: ObjectId, required: true },
   sessionId: { type: ObjectId, required: true },
+  channels: { type: [String], default: undefined },
   expiresAt: { type: Date, required: true },
 }, { timestamps: true });
 deviceSchema.index({ token: 1 }, { unique: true });
@@ -36,6 +37,7 @@ const deliverySchema = new mongoose.Schema({
   alertId: { type: ObjectId, required: true },
   token: { type: String, required: true },
   userId: { type: ObjectId, required: true },
+  channelId: String,
   attempts: { type: Number, default: 0 },
   nextAttempt: { type: Date, required: true },
   leaseId: String,
@@ -47,6 +49,13 @@ deliverySchema.index({ alertId: 1, token: 1 }, { unique: true });
 deliverySchema.index({ doneAt: 1, nextAttempt: 1 });
 deliverySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+const channelPattern = /^[a-z0-9]{1,40}$/;
+
+export function pushChannels(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((key) => typeof key === 'string' && channelPattern.test(key)))].slice(0, 20);
+}
+
 export function isPushToken(token) {
   return typeof token === 'string' && /^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]{1,200}\]$/.test(token);
 }
@@ -56,8 +65,8 @@ const onlyDuplicates = (err) => err?.code === 11000 || (err?.writeErrors?.length
 export function createStaffDevices({ db }) {
   const Device = getOrRegisterModel(db, 'staff-app-device', deviceSchema);
 
-  const register = async ({ token, userId, sessionId, expiresAt }) => {
-    const write = () => Device.updateOne({ token }, { $set: { userId, sessionId, expiresAt } }, { upsert: true });
+  const register = async ({ token, userId, sessionId, expiresAt, channels = [] }) => {
+    const write = () => Device.updateOne({ token }, { $set: { userId, sessionId, expiresAt, channels: pushChannels(channels) } }, { upsert: true });
     try {
       await write();
     } catch (err) {
@@ -86,14 +95,15 @@ export function createExpoPushClient({ accessToken, fetchImpl = fetch } = {}) {
   }
 
   return {
-    send: (token, { title, body, data }) => post('send', {
-      to: token, title, body, data, channelId: 'inbox', sound: 'default', priority: 'high', ttl: 3600,
+    send: (token, { title, body, data, channelId, image }) => post('send', {
+      to: token, title, body, data, channelId: channelId ?? 'inbox', sound: 'default', priority: 'high', ttl: 3600,
+      ...(image && { richContent: { image } }),
     }),
     receipt: async (id) => (await post('getReceipts', { ids: [id] }))[id],
   };
 }
 
-export function createStaffAlerts({ db, identityDb, organization, title, getAdminUser, roleOf, push, logger }) {
+export function createStaffAlerts({ db, identityDb, organization, title, image, getAdminUser, roleOf, push, logger }) {
   const Alert = getOrRegisterModel(db, 'staff-alert', alertSchema);
   const Delivery = getOrRegisterModel(db, 'staff-alert-delivery', deliverySchema);
   const { Device } = createStaffDevices({ db: identityDb ?? db });
@@ -132,13 +142,13 @@ export function createStaffAlerts({ db, identityDb, organization, title, getAdmi
     if (!alert) return false;
     const mark = (fields) => Alert.updateOne({ _id: alert._id, leaseId: alert.leaseId }, { $set: fields });
     try {
-      const devices = await Device.find({ expiresAt: { $gt: new Date() } }).select('token userId').lean();
+      const devices = await Device.find({ expiresAt: { $gt: new Date() } }).select('token userId channels').lean();
       const userIds = [...new Set(devices.map(({ userId }) => String(userId)))];
       const users = userIds.length ? await getAdminUser().find({ _id: { $in: userIds }, status: { $ne: 'INACTIVE' } }) : [];
       const skipped = new Set((alert.skipUserIds ?? []).map(String));
       const allowed = new Set(users.filter((user) => roleOf(user) && !skipped.has(String(user._id))).map((user) => String(user._id)));
-      const deliveries = devices.filter(({ userId }) => allowed.has(String(userId))).map(({ token, userId }) => ({
-        alertId: alert._id, token, userId, attempts: 0, nextAttempt: new Date(), doneAt: null, expiresAt: alert.expiresAt,
+      const deliveries = devices.filter(({ userId }) => allowed.has(String(userId))).map(({ token, userId, channels }) => ({
+        alertId: alert._id, token, userId, channelId: channels?.includes(organization) ? organization : 'inbox', attempts: 0, nextAttempt: new Date(), doneAt: null, expiresAt: alert.expiresAt,
       }));
       if (deliveries.length) {
         await Delivery.insertMany(deliveries, { ordered: false }).catch((err) => {
@@ -179,7 +189,9 @@ export function createStaffAlerts({ db, identityDb, organization, title, getAdmi
         await finish();
         return true;
       }
-      const result = await client.send(job.token, { title, body: alert.body, data: alert.data });
+      const result = await client.send(job.token, {
+        title, body: alert.body, data: alert.data, channelId: job.channelId ?? 'inbox', ...(image && { image }),
+      });
       if (result?.status === 'ok' && result.id) {
         await update({ receiptId: result.id, nextAttempt: new Date(Date.now() + 15 * minute) });
       } else if (result?.details?.error === 'DeviceNotRegistered') {

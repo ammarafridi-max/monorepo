@@ -93,7 +93,7 @@ test('VisaWadi staff inbox HTTP and MongoDB round trip', fixtureOption, async (t
     assert.equal(await fixture.alerts.runOnce(), false);
     assert.deepEqual(fixture.pushed, [{
       token: 'ExpoPushToken[fixture-device]', title: 'VisaWadi', body: 'New message from Fixture Traveller',
-      data: { type: 'conversation', id: conversationId, conversationId, organization: 'visawadi' },
+      data: { type: 'conversation', id: conversationId, conversationId, organization: 'visawadi' }, channelId: 'inbox',
     }]);
     assert.equal(notificationThread(fixture.pushed[0].data), conversationId);
     assert.equal((await api('/conversations/search', post({ search: '+1 (555)' }))).items[0].id, conversationId);

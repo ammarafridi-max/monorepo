@@ -55,6 +55,7 @@ const leadConversions = googleAds.forAction(config.googleAds.lead);
 
 export const staffAlerts = createStaffAlerts({
   db, identityDb, organization: config.brand.key, title: config.brand.name,
+  image: `https://www.${config.brand.domain}/apple-touch-icon-2026.png`,
   getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user), logger,
 });
 

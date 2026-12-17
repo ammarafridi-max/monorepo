@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { ListFilter, X } from 'lucide-react-native';
 import { Button, ErrorNote, Loading, SearchIcon, useUiStyles } from './ui.js';
+import { useBottomInset } from './layout.js';
 import FilterModal, { filtersActive } from './FilterModal.js';
 import { useStyles, useTheme } from './theme.js';
 
@@ -22,6 +23,7 @@ export default function ListScreen({
   const styles = useUiStyles();
   const local = useStyles(makeLocal);
   const [searchOpen, setSearchOpen] = useState(false);
+  const bottomInset = useBottomInset();
   const [filterOpen, setFilterOpen] = useState(false);
   const groups = filterGroups ?? (filters ? [{ key: 'filter', label: filterLabel, options: filters }] : []);
   const values = filterValues ?? { filter };
@@ -74,7 +76,7 @@ export default function ListScreen({
       {!data && !error ? <Loading /> : (
         <FlatList
           data={data?.items ?? []} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
-          refreshing={refreshing} onRefresh={list.refresh}
+          refreshing={refreshing} onRefresh={list.refresh} contentContainerStyle={{ paddingBottom: bottomInset }}
           onEndReached={list.more} onEndReachedThreshold={0.4}
           ItemSeparatorComponent={() => <View style={[local.divider, { marginLeft: inset }]} />}
           ListEmptyComponent={data && <Text style={styles.empty}>{emptyText}</Text>}

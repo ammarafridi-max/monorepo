@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Dimensions, FlatList, Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Dimensions, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createReplyRequestId, pagePath } from './api.js';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { Check, CheckCheck, FileText, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Plus, X } from 'lucide-react-native';
-import { Avatar, Button, Chevron, ErrorNote, Loading, PhoneIcon, SendArrow, initialsOf, useUiStyles } from './ui.js';
+import { BellOff, Check, CheckCheck, ChevronLeft, FileText, Image as ImageIcon, MapPin, MessageSquareText, Paperclip, Phone, Send, X } from 'lucide-react-native';
+import { Button, ErrorNote, Loading, useUiStyles } from './ui.js';
+import Glass, { BlurTargetView } from './Glass.js';
 import { useStyles, useTheme } from './theme.js';
 import { clockTime, dayLabel, replyWindow, sameDay } from './time.js';
 import { usePage } from './usePage.js';
@@ -16,12 +17,13 @@ import MessageMedia from './MessageMedia.js';
 import Places from './Places.js';
 import BottomSheet from './BottomSheet.js';
 import ContactCard from './ContactCard.js';
-import { TagRow } from './tags.js';
+import { TagPill } from './tags.js';
 
 function StatusMark({ status, color }) {
   if (status === 'sending') return <ActivityIndicator size={11} color={color} accessibilityLabel="Sending" />;
   if (status === 'read') return <CheckCheck size={14} color={color} strokeWidth={2.4} accessibilityLabel="Read" />;
-  if (['accepted', 'sent', 'delivered'].includes(status)) return <Check size={14} color={color} strokeWidth={2.4} accessibilityLabel="Delivered" />;
+  if (status === 'delivered') return <CheckCheck size={14} color={color} strokeWidth={2.4} accessibilityLabel="Delivered" />;
+  if (['accepted', 'sent'].includes(status)) return <Check size={14} color={color} strokeWidth={2.4} accessibilityLabel="Sent" />;
   return null;
 }
 
@@ -30,6 +32,7 @@ const composerOptions = [
   { key: 'location', label: 'Location', icon: MapPin },
   { key: 'quick', label: 'Quick replies', icon: MessageSquareText },
 ];
+const statusWords = { sending: 'Sending', accepted: 'Sent', sent: 'Sent', delivered: 'Delivered', read: 'Read' };
 const documentPickerTypes = [
   'application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -46,9 +49,8 @@ export default function Conversation({ api, id, goBack }) {
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState([]);
   const [sendError, setSendError] = useState(null);
-  const [failedPhoto, setFailedPhoto] = useState(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const [trayOpen, setTrayOpen] = useState(false);
+  const [composerHeight, setComposerHeight] = useState(120);
   const [attachOpen, setAttachOpen] = useState(false);
   const [placesOpen, setPlacesOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -57,6 +59,7 @@ export default function Conversation({ api, id, goBack }) {
   const [replyingTo, setReplyingTo] = useState(null);
   const [notice, setNotice] = useState(null);
   const input = useRef(null);
+  const blurTarget = useRef(null);
   const focusBlockedUntil = useRef(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const insets = useSafeAreaInsets();
@@ -158,7 +161,6 @@ export default function Conversation({ api, id, goBack }) {
     setDraft('');
     setReplyingTo(null);
     setSendError(null);
-    setTrayOpen(false);
     setPending((current) => [...current, reply]);
     deliver(reply);
   }
@@ -235,15 +237,15 @@ export default function Conversation({ api, id, goBack }) {
     input.current?.focus();
   }
 
-  const quoteAuthor = (quote) => (quote.direction === 'outbound' ? 'You' : title);
+  const quoteAuthor = (quote) => (quote.direction === 'outbound' ? 'you' : title);
 
   const conversation = data?.conversation;
   const phone = conversation?.phone ? `+${conversation.phone.replace(/^\+/, '')}` : null;
   const title = conversation?.name || phone || 'Conversation';
-  const photo = conversation?.avatarUrl;
   const replyState = replyWindow(conversation?.windowExpiresAt);
   const canReply = replyState.open;
   const sendDisabled = !canReply || !draft.trim();
+  const windowShare = Math.min(1, replyState.hours / 24);
   const items = [
     ...[...pending].reverse().map((reply) => ({ ...reply, direction: 'outbound', pending: true })),
     ...(data?.items ?? []),
@@ -251,173 +253,170 @@ export default function Conversation({ api, id, goBack }) {
   return (
     <Page style={[styles.page, { paddingBottom: keyboardInset }]}>
       <View style={local.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={goBack} hitSlop={12}
-          style={({ pressed }) => [local.back, pressed && styles.dim]}>
-          <Chevron color={colors.ink} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Contact details for ${title}`} disabled={!conversation}
-          onPress={() => setContactOpen(true)} style={({ pressed }) => [local.identity, pressed && styles.dim]}>
-        {conversation && (photo && photo !== failedPhoto ? (
-          <Image source={{ uri: photo }} style={local.photo} onError={() => setFailedPhoto(photo)} />
-        ) : <Avatar label={conversation.name ? Array.from(conversation.name.trim())[0].toUpperCase() : initialsOf(conversation.phone)} size={36} />)}
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={local.titleRow}>
-            <Text accessibilityRole="header" numberOfLines={1} style={local.title}>{title}</Text>
-            {conversation?.tags?.length > 0 && <TagRow tags={conversation.tags} />}
-          </View>
-          {conversation && (
-            <Text numberOfLines={1} style={local.subtitle}
-              accessibilityLabel={`${conversation.name && phone ? `${phone}. ` : ''}${replyState.hours} hours left to reply`}>
-              {conversation.name && phone ? `${phone} · ` : ''}
-              <Text style={canReply ? local.hours : local.hoursClosed}>{replyState.hours}h</Text>
-            </Text>
-          )}
-        </View>
-        </Pressable>
-        {phone && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Call ${title}`} hitSlop={8}
-            onPress={() => { void Linking.openURL(`tel:${phone}`).catch(() => {}); }}
-            style={({ pressed }) => [local.call, pressed && styles.dim]}>
-            <PhoneIcon size={18} />
+        <View style={local.headerRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={goBack} hitSlop={6}
+            style={({ pressed }) => [local.round, pressed && styles.dim]}>
+            <ChevronLeft size={22} color={colors.ink} strokeWidth={2.2} />
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Contact details for ${title}`} disabled={!conversation}
+            onPress={() => setContactOpen(true)} style={({ pressed }) => [local.identity, pressed && styles.dim]}>
+            <Text accessibilityRole="header" numberOfLines={1} style={local.title}>{title}</Text>
+            {conversation && (
+              <View style={local.subtitleRow}>
+                {conversation.muted && <BellOff size={12} color={colors.muted} strokeWidth={2.2} />}
+                <Text numberOfLines={1} style={local.subtitle}>{conversation.name && phone ? phone : 'Tap for contact details'}</Text>
+              </View>
+            )}
+          </Pressable>
+          {phone ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Call ${title}`} hitSlop={6}
+              onPress={() => { void Linking.openURL(`tel:${phone}`).catch(() => {}); }}
+              style={({ pressed }) => [local.round, pressed && styles.dim]}>
+              <Phone size={18} color={colors.tealText} strokeWidth={2} />
+            </Pressable>
+          ) : <View style={local.roundSpace} />}
+        </View>
+        {conversation && (
+          <View style={local.windowCard}
+            accessibilityLabel={canReply ? `${replyState.hours} hours left to reply` : 'Reply window closed'}>
+            <Text style={[local.windowText, !canReply && local.windowClosed]}>
+              {canReply ? `${replyState.hours}h left to reply` : 'Reply window closed'}
+            </Text>
+            <View style={local.track}>
+              <View style={[local.fill, { width: `${windowShare * 100}%` }, replyState.hours <= 3 && local.fillLow]} />
+            </View>
+            {conversation.tags?.slice(0, 2).map((tag) => <TagPill key={tag.id} tag={tag} small />)}
+          </View>
         )}
       </View>
-      {error && <View style={{ padding: 16 }}><ErrorNote error={error.message} retry={error.status === 404 ? undefined : () => request({ manual: true })} /></View>}
-      {!data && !error ? <Loading /> : (
-        <FlatList
-          inverted data={items} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
-          contentContainerStyle={local.list}
-          ListFooterComponent={data?.nextCursor && (
-            <View style={{ paddingVertical: 12 }}>
-              <Button title="Load older messages" secondary busy={loadingMore} onPress={() => request({ more: true })} />
-            </View>
-          )}
-          renderItem={({ item, index }) => {
-            const outbound = item.direction === 'outbound';
-            const older = items[index + 1];
-            const rich = Boolean(item.media || item.location);
-            const attachment = !item.text && !rich && (attachmentTypes[item.type] ?? 'Unsupported message');
-            const status = item.pending ? (item.state === 'sent' ? 'sent' : item.state) : item.status;
-            return (
-              <View style={local.item}>
-                {(!older || !sameDay(item.sentAt, older.sentAt)) && (
-                  <View style={local.day}><Text style={local.dayText}>{dayLabel(item.sentAt)}</Text></View>
-                )}
-                <Pressable disabled={item.pending} delayLongPress={500} onLongPress={() => setActionFor(item)}
-                  accessibilityHint={item.pending ? undefined : 'Long press for reply, react and copy'}
-                  style={({ pressed }) => [local.bubble, outbound ? local.outbound : local.inbound, (item.type === 'image' || item.type === 'sticker') && item.media && local.photoBubble, pressed && !item.pending && { opacity: 0.85 }]}>
-                  {item.replyTo && (
-                    <View style={[local.quote, outbound && local.quoteOut]}>
-                      <Text style={[local.quoteAuthor, outbound && local.quoteTextOut]} numberOfLines={1}>{quoteAuthor(item.replyTo)}</Text>
-                      <Text style={[local.quoteText, outbound && local.quoteTextOut]} numberOfLines={2}>
-                        {item.replyTo.text || attachmentTypes[item.replyTo.type] || 'Message'}
-                      </Text>
+      {error && <View style={{ paddingHorizontal: 16 }}><ErrorNote error={error.message} retry={error.status === 404 ? undefined : () => request({ manual: true })} /></View>}
+      <View style={{ flex: 1 }}>
+        {!data && !error ? <Loading /> : (
+          <BlurTargetView ref={blurTarget} style={[styles.page, { flex: 1 }]}>
+            <FlatList
+              inverted data={items} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
+              contentContainerStyle={[local.list, { paddingTop: composerHeight + 8 }]}
+              ListFooterComponent={data?.nextCursor && (
+                <View style={{ paddingVertical: 12 }}>
+                  <Button title="Load older messages" secondary busy={loadingMore} onPress={() => request({ more: true })} />
+                </View>
+              )}
+              renderItem={({ item, index }) => {
+                const outbound = item.direction === 'outbound';
+                const older = items[index + 1];
+                const rich = Boolean(item.media || item.location);
+                const attachment = !item.text && !rich && (attachmentTypes[item.type] ?? 'Unsupported message');
+                const status = item.pending ? (item.state === 'sent' ? 'sent' : item.state) : item.status;
+                const photo = (item.type === 'image' || item.type === 'sticker') && item.media;
+                return (
+                  <View style={local.item}>
+                    {(!older || !sameDay(item.sentAt, older.sentAt)) && <Text style={local.day}>{dayLabel(item.sentAt)}</Text>}
+                    <Pressable disabled={item.pending} delayLongPress={500} onLongPress={() => setActionFor(item)}
+                      accessibilityHint={item.pending ? undefined : 'Long press for reply, react and copy'}
+                      style={({ pressed }) => [local.bubble, outbound ? local.outbound : local.inbound, photo && local.photoBubble, pressed && !item.pending && { opacity: 0.85 }]}>
+                      {item.replyTo && (
+                        <View style={local.quote}>
+                          <Text style={local.quoteAuthor} numberOfLines={1}>Replying to {quoteAuthor(item.replyTo)}</Text>
+                          <Text style={local.quoteText} numberOfLines={2}>
+                            {item.replyTo.text || attachmentTypes[item.replyTo.type] || 'Message'}
+                          </Text>
+                        </View>
+                      )}
+                      {rich && <MessageMedia item={item} api={api} path={path} outbound={false} onError={setSendError} />}
+                      {(item.text || attachment) && (
+                        <Text style={[local.message, attachment && local.attachment, rich && local.caption]}>{item.text || attachment}</Text>
+                      )}
+                      <View style={[local.metaRow, photo && local.metaPhoto]}>
+                        <Text style={local.metaText}>
+                          {clockTime(item.sentAt)}{outbound && statusWords[status] ? ` · ${statusWords[status]}` : ''}
+                        </Text>
+                        {outbound && <StatusMark status={status} color={status === 'read' ? colors.tealText : colors.muted} />}
+                      </View>
+                    </Pressable>
+                    {(item.customerReaction || item.staffReaction) && (
+                      <View style={[local.reactionRow, outbound ? local.reactionOut : local.reactionIn]}>
+                        {[item.customerReaction, item.staffReaction].filter(Boolean).map((emoji, position) => (
+                          <Text key={position} style={local.reactionEmoji}>{emoji}</Text>
+                        ))}
+                      </View>
+                    )}
+                    {item.state === 'uncertain' && (
+                      <View style={local.pendingActions}>
+                        <Text style={local.unknown}>Not confirmed.</Text>
+                        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => deliver(item)}>
+                          <Text style={local.action}>Retry</Text>
+                        </Pressable>
+                      </View>
+                    )}
+                    {item.state === 'rejected' && (
+                      <View style={local.pendingActions}>
+                        <Text style={local.failed}>{item.error || 'Not sent'}</Text>
+                        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => discard(item.clientRequestId)}>
+                          <Text style={local.action}>Remove</Text>
+                        </Pressable>
+                      </View>
+                    )}
+                    {item.status === 'failed' && <Text style={[local.failed, local.below]}>Failed: WhatsApp rejected the reply</Text>}
+                    {item.status === 'unknown' && <Text style={[local.unknown, local.below]}>Outcome unknown. Check before sending again.</Text>}
+                  </View>
+                );
+              }}
+            />
+          </BlurTargetView>
+        )}
+        {conversation && (
+          <View pointerEvents="box-none" onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
+            style={[local.footer, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 12) }]}>
+            {!canReply && (
+              <View style={local.closedNote}>
+                <Text style={local.closedTitle}>Reply window closed</Text>
+                <Text style={local.closedText}>WhatsApp only allows replies within 24 hours of their last message.</Text>
+              </View>
+            )}
+            <ErrorNote error={sendError} />
+            {notice && <Text style={local.notice}>{notice}</Text>}
+            <View style={local.shadow}>
+              <Glass target={blurTarget} style={local.composer}>
+                {replyingTo && (
+                  <View style={local.replyBar}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={local.quoteAuthor} numberOfLines={1}>Replying to {quoteAuthor(replyingTo)}</Text>
+                      <Text style={local.quoteText} numberOfLines={1}>{replyingTo.text || attachmentTypes[replyingTo.type] || 'Message'}</Text>
                     </View>
-                  )}
-                  {rich && (
-                    <MessageMedia item={item} api={api} path={path} outbound={outbound} onError={setSendError} />
-                  )}
-                  {(item.text || attachment) && (
-                    <Text style={[local.message, outbound && local.messageOut, attachment && local.attachment, rich && local.caption]}>
-                      {item.text || attachment}
-                    </Text>
-                  )}
-                  <View style={local.metaRow}>
-                    <Text style={[local.metaText, outbound && local.metaOut]}>{clockTime(item.sentAt)}</Text>
-                    {outbound && <StatusMark status={status} color={colors.onTeal} />}
-                  </View>
-                </Pressable>
-                {(item.customerReaction || item.staffReaction) && (
-                  <View style={[local.reactionRow, outbound ? local.reactionOut : local.reactionIn]}>
-                    {[item.customerReaction, item.staffReaction].filter(Boolean).map((emoji, position) => (
-                      <Text key={position} style={local.reactionEmoji}>{emoji}</Text>
-                    ))}
-                  </View>
-                )}
-                {item.state === 'uncertain' && (
-                  <View style={local.pendingActions}>
-                    <Text style={local.unknown}>Not confirmed.</Text>
-                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => deliver(item)}>
-                      <Text style={local.action}>Retry</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" hitSlop={10} onPress={() => setReplyingTo(null)}>
+                      <X size={18} color={colors.muted} strokeWidth={2} />
                     </Pressable>
                   </View>
                 )}
-                {item.state === 'rejected' && (
-                  <View style={local.pendingActions}>
-                    <Text style={local.failed}>{item.error || 'Not sent'}</Text>
-                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => discard(item.clientRequestId)}>
-                      <Text style={local.action}>Remove</Text>
+                <TextInput ref={input} style={local.input} multiline maxLength={4096}
+                  value={draft} onChangeText={setDraft} placeholder={canReply ? 'Type a reply' : 'Replies are paused'}
+                  onFocus={() => { if (Date.now() < focusBlockedUntil.current) { input.current?.blur(); Keyboard.dismiss(); } }}
+                  placeholderTextColor={colors.muted} accessibilityLabel="Type a reply" editable={canReply} />
+                <View style={local.toolbar}>
+                  {composerOptions.map(({ key, label, icon: Icon }) => (
+                    <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} disabled={!canReply} hitSlop={4}
+                      onPress={() => {
+                        if (key === 'attach') setAttachOpen(true);
+                        else if (key === 'location') setPlacesOpen(true);
+                        else setQuickOpen(true);
+                      }}
+                      style={({ pressed }) => [local.tool, pressed && styles.dim, !canReply && { opacity: 0.4 }]}>
+                      <Icon size={20} color={colors.muted} strokeWidth={2} />
                     </Pressable>
-                  </View>
-                )}
-                {item.status === 'failed' && <Text style={[local.failed, local.below]}>Failed: WhatsApp rejected the reply</Text>}
-                {item.status === 'unknown' && <Text style={[local.unknown, local.below]}>Outcome unknown. Check before sending again.</Text>}
-              </View>
-            );
-          }}
-        />
-      )}
-      {conversation && (
-        <View style={[local.footer, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 12) }]}>
-          {!canReply && (
-            <View style={local.closedNote}>
-              <Text style={local.closedTitle}>Reply window closed</Text>
-              <Text style={local.closedText}>WhatsApp only allows replies within 24 hours of their last message.</Text>
-            </View>
-          )}
-          <ErrorNote error={sendError} />
-          {notice && <Text style={local.notice}>{notice}</Text>}
-          {replyingTo && (
-            <View style={local.replyBar}>
-              <View style={{ flex: 1 }}>
-                <Text style={local.quoteAuthor} numberOfLines={1}>Replying to {quoteAuthor(replyingTo)}</Text>
-                <Text style={local.quoteText} numberOfLines={1}>{replyingTo.text || attachmentTypes[replyingTo.type] || 'Message'}</Text>
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" hitSlop={10} onPress={() => setReplyingTo(null)}>
-                <X size={18} color={colors.muted} strokeWidth={2} />
-              </Pressable>
-            </View>
-          )}
-          {trayOpen && (
-            <View style={local.tray}>
-              <View style={local.trayRow}>
-                {composerOptions.map(({ key, label, icon: Icon }) => (
-                  <Pressable key={key} accessibilityRole="button" accessibilityLabel={label}
-                    onPress={() => {
-                      setTrayOpen(false);
-                      if (key === 'attach') setAttachOpen(true);
-                      else if (key === 'location') setPlacesOpen(true);
-                      else setQuickOpen(true);
-                    }}
-                    style={({ pressed }) => [local.trayOption, pressed && styles.dim]}>
-                    <View style={local.trayIcon}><Icon size={20} color={colors.tealText} strokeWidth={2} /></View>
-                    <Text style={local.trayLabel}>{label}</Text>
+                  ))}
+                  <View style={{ flex: 1 }} />
+                  <Pressable accessibilityRole="button" accessibilityLabel="Send reply"
+                    accessibilityState={{ disabled: sendDisabled }} onPress={submit} disabled={sendDisabled}
+                    style={({ pressed }) => [local.send, sendDisabled && local.sendDisabled, pressed && styles.dim]}>
+                    <Text style={[local.sendText, sendDisabled && local.sendTextDisabled]}>Send</Text>
+                    <Send size={16} color={sendDisabled ? colors.muted : colors.canvas} strokeWidth={2.2} />
                   </Pressable>
-                ))}
-              </View>
+                </View>
+              </Glass>
             </View>
-          )}
-          <View style={local.composerRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel={trayOpen ? 'Close options' : 'More options'}
-              accessibilityState={{ expanded: trayOpen, disabled: !canReply }} disabled={!canReply} hitSlop={6}
-              onPress={() => setTrayOpen((open) => !open)}
-              style={({ pressed }) => [local.plus, pressed && styles.dim]}>
-              {trayOpen
-                ? <X size={24} color={colors.ink} strokeWidth={2} />
-                : <Plus size={26} color={canReply ? colors.ink : colors.muted} strokeWidth={2} />}
-            </Pressable>
-            <TextInput ref={input} style={local.input} multiline maxLength={4096}
-              value={draft} onChangeText={setDraft} placeholder={canReply ? 'Type a reply' : 'Replies are paused'}
-              onFocus={() => { if (Date.now() < focusBlockedUntil.current) { input.current?.blur(); Keyboard.dismiss(); } }}
-              placeholderTextColor={colors.muted} accessibilityLabel="Type a reply" editable={canReply} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Send reply"
-              accessibilityState={{ disabled: sendDisabled }} onPress={submit} disabled={sendDisabled}
-              style={({ pressed }) => [local.send, sendDisabled && local.sendDisabled, pressed && styles.dim]}>
-              <SendArrow size={19} color={sendDisabled ? colors.muted : colors.onTeal} />
-            </Pressable>
           </View>
-        </View>
-      )}
+        )}
+      </View>
       <MessageActions message={actionFor} canRespond={canReply} onClose={() => setActionFor(null)}
         onReact={(emoji) => react(actionFor, emoji)} onReply={() => startReply(actionFor)}
         onCopy={() => copy(actionFor)} onCorrect={() => correct(actionFor)} />
@@ -428,7 +427,7 @@ export default function Conversation({ api, id, goBack }) {
         ].map(({ key, label, hint, icon: Icon, run }) => (
           <Pressable key={key} accessibilityRole="button" onPress={() => { void run(); }}
             style={({ pressed }) => [local.sheetRow, pressed && { backgroundColor: colors.wash }]}>
-            <View style={local.trayIcon}><Icon size={20} color={colors.tealText} strokeWidth={2} /></View>
+            <View style={local.sheetIcon}><Icon size={20} color={colors.tealText} strokeWidth={2} /></View>
             <View style={{ flex: 1 }}>
               <Text style={local.sheetLabel}>{label}</Text>
               <Text style={local.sheetHint}>{hint}</Text>
@@ -452,77 +451,77 @@ export default function Conversation({ api, id, goBack }) {
 const Page = Platform.OS === 'ios' ? (props) => <KeyboardAvoidingView {...props} behavior="padding" /> : View;
 
 const makeLocal = (colors) => ({
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14, paddingVertical: 8,
-    borderBottomWidth: 1, borderColor: colors.line,
+  header: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8, gap: 10 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  round: {
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
   },
-  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  back: { width: 28, height: 44, justifyContent: 'center', marginLeft: -4 },
-  photo: { width: 36, height: 36, borderRadius: 18 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flexShrink: 1, color: colors.ink, fontSize: 16, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13 },
-  hours: { color: colors.tealText, fontWeight: '600' },
-  hoursClosed: { color: colors.amberText, fontWeight: '600' },
-  call: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.wash, alignItems: 'center', justifyContent: 'center' },
-  list: { paddingHorizontal: 14, paddingVertical: 12 },
-  item: { paddingVertical: 4 },
-  day: { alignSelf: 'center', backgroundColor: colors.pill, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 10 },
-  dayText: { color: colors.muted, fontSize: 12 },
-  bubble: { maxWidth: '82%', borderRadius: 16, paddingHorizontal: 13, paddingTop: 8, paddingBottom: 6, gap: 2 },
-  inbound: { alignSelf: 'flex-start', backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line },
-  outbound: { alignSelf: 'flex-end', backgroundColor: colors.teal },
-  photoBubble: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 5 },
-  message: { color: colors.ink, fontSize: 15, lineHeight: 20 },
-  messageOut: { color: colors.onTeal },
+  roundSpace: { width: 44 },
+  identity: { flex: 1, alignItems: 'center', gap: 2 },
+  title: { color: colors.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  subtitle: { color: colors.muted, fontSize: 12.5 },
+  windowCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.paper, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  windowText: { color: colors.ink, fontSize: 12.5, fontWeight: '600' },
+  windowClosed: { color: colors.amberText },
+  track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.tile, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.teal },
+  fillLow: { backgroundColor: colors.alert },
+  list: { paddingHorizontal: 16, paddingBottom: 8 },
+  item: { paddingVertical: 3 },
+  day: { alignSelf: 'center', color: colors.muted, fontSize: 12, fontWeight: '600', marginBottom: 8, marginTop: 4 },
+  bubble: { maxWidth: '82%', borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8, gap: 3 },
+  inbound: { alignSelf: 'flex-start', backgroundColor: colors.paper },
+  outbound: { alignSelf: 'flex-end', backgroundColor: colors.bubbleOut },
+  photoBubble: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 },
+  message: { color: colors.ink, fontSize: 15, lineHeight: 21 },
   attachment: { fontStyle: 'italic', color: colors.muted },
-  metaText: { color: colors.muted, fontSize: 11 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 3 },
-  metaOut: { color: 'rgba(255,255,255,0.85)' },
+  caption: { marginTop: 6, paddingHorizontal: 4 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 4 },
+  metaPhoto: { paddingHorizontal: 8 },
+  metaText: { color: colors.chipText, fontSize: 11 },
   failed: { color: colors.danger, fontSize: 12, fontWeight: '700' },
   below: { alignSelf: 'flex-end', marginTop: 4 },
   pendingActions: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 10, marginTop: 4 },
   action: { color: colors.tealText, fontSize: 12, fontWeight: '700' },
   unknown: { color: colors.amberText, fontSize: 12, fontWeight: '600' },
-  footer: { paddingHorizontal: 14, paddingTop: 8, gap: 8 },
-  closedNote: {
-    backgroundColor: colors.amberWash, borderColor: colors.amberLine, borderWidth: 1.5, borderRadius: 14, padding: 12, gap: 4,
-  },
-  closedTitle: { color: colors.amberText, fontSize: 15, fontWeight: '800' },
-  closedText: { color: colors.ink, fontSize: 13, lineHeight: 18 },
-  quote: { borderLeftWidth: 3, borderColor: colors.teal, backgroundColor: colors.canvas, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4 },
-  quoteOut: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.12)' },
+  quote: { backgroundColor: colors.canvas, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 4 },
   quoteAuthor: { color: colors.tealText, fontSize: 12, fontWeight: '700' },
   quoteText: { color: colors.muted, fontSize: 13, lineHeight: 17 },
-  quoteTextOut: { color: 'rgba(255,255,255,0.9)' },
   reactionRow: {
-    flexDirection: 'row', gap: 2, marginTop: -6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 12,
+    flexDirection: 'row', gap: 2, marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12,
     backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line,
   },
   reactionIn: { alignSelf: 'flex-start', marginLeft: 10 },
   reactionOut: { alignSelf: 'flex-end', marginRight: 10 },
   reactionEmoji: { fontSize: 14 },
-  replyBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.paper, borderLeftWidth: 3,
-    borderColor: colors.teal, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 6, gap: 8 },
+  closedNote: {
+    backgroundColor: colors.amberWash, borderColor: colors.amberLine, borderWidth: 1.5, borderRadius: 14, padding: 12, gap: 4,
   },
+  closedTitle: { color: colors.amberText, fontSize: 15, fontWeight: '800' },
+  closedText: { color: colors.ink, fontSize: 13, lineHeight: 18 },
   notice: { alignSelf: 'center', color: colors.ink, backgroundColor: colors.pill, fontSize: 12, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
-  composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  plus: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tray: { backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, gap: 8 },
-  trayRow: { flexDirection: 'row', justifyContent: 'space-around' },
-  trayOption: { alignItems: 'center', gap: 6, minWidth: 84 },
-  trayIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wash, alignItems: 'center', justifyContent: 'center' },
-  trayLabel: { color: colors.ink, fontSize: 12, fontWeight: '600' },
+  shadow: {
+    borderRadius: 24,
+    ...Platform.select({ ios: { shadowColor: '#14273A', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }, default: {} }),
+  },
+  composer: { borderRadius: 24, borderWidth: 1, borderColor: colors.glassEdge, paddingTop: 10, paddingLeft: 16, paddingRight: 8, paddingBottom: 6, gap: 4 },
+  replyBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.canvas,
+    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, marginRight: 8,
+  },
+  input: { minHeight: 36, maxHeight: 110, paddingTop: 6, paddingBottom: 6, paddingRight: 8, fontSize: 15, color: colors.ink },
+  toolbar: { flexDirection: 'row', alignItems: 'center', marginLeft: -10 },
+  tool: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  send: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.ink },
+  sendDisabled: { backgroundColor: colors.pill },
+  sendText: { color: colors.canvas, fontSize: 14, fontWeight: '700' },
+  sendTextDisabled: { color: colors.muted },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 12 },
+  sheetIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wash, alignItems: 'center', justifyContent: 'center' },
   sheetLabel: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   sheetHint: { color: colors.muted, fontSize: 12 },
   sheetNote: { color: colors.muted, fontSize: 12, textAlign: 'center', paddingTop: 6 },
-  caption: { marginTop: 6 },
-  input: {
-    flex: 1, minHeight: 44, maxHeight: 110, backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line,
-    borderRadius: 22, paddingHorizontal: 18, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: colors.ink,
-  },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
-  sendDisabled: { backgroundColor: colors.pill },
 });

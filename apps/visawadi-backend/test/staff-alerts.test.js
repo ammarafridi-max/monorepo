@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import mongoose from 'mongoose';
 import { createAuthRouter } from '@travel-suite/auth';
-import { createExpoPushClient, createStaffAlerts, createStaffDevices } from '@travel-suite/backend-app/staff-alerts';
+import { createExpoPushClient, createStaffAlerts, createStaffDevices, pushChannels } from '@travel-suite/backend-app/staff-alerts';
 
 const uri = process.env.VISAWADI_INBOX_TEST_MONGO_URI;
 const fixtureOption = { skip: !uri && 'Set VISAWADI_INBOX_TEST_MONGO_URI to a local replica set' };
@@ -21,7 +21,7 @@ test('staff alerts reach each permitted phone once', fixtureOption, async (t) =>
   const pushed = [];
   const receipts = new Map();
   const alerts = createStaffAlerts({
-    db, organization: 'emirateslimo', title: 'Emirates Limo', logger: quiet,
+    db, organization: 'emirateslimo', title: 'Emirates Limo', image: 'https://example.test/logo.png', logger: quiet,
     getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user),
     push: {
       async send(token, message) {
@@ -41,8 +41,8 @@ test('staff alerts reach each permitted phone once', fixtureOption, async (t) =>
     { email: 'retired@example.test', password, name: 'Retired', username: 'fixtureretired', role: 'agent', status: 'INACTIVE', memberships: [{ organization: 'emirateslimo', role: 'agent' }] },
   ]);
   const later = new Date(Date.now() + 86_400_000);
-  const register = (user, token, expiresAt = later) => devices.register({ token: `ExpoPushToken[${token}]`, userId: user._id, sessionId: user._id, expiresAt });
-  await register(manager, 'manager');
+  const register = (user, token, expiresAt = later, channels) => devices.register({ token: `ExpoPushToken[${token}]`, userId: user._id, sessionId: user._id, expiresAt, channels });
+  await register(manager, 'manager', later, ['visawadi', 'emirateslimo']);
   await register(agent, 'agent-gone');
   await register(outsider, 'outsider');
   await register(retired, 'retired');
@@ -57,8 +57,9 @@ test('staff alerts reach each permitted phone once', fixtureOption, async (t) =>
   assert.deepEqual(pushed.map(({ token }) => token).sort(), ['ExpoPushToken[agent-gone]', 'ExpoPushToken[manager]']);
   assert.deepEqual(pushed.find(({ token }) => token === 'ExpoPushToken[manager]'), {
     token: 'ExpoPushToken[manager]', title: 'Emirates Limo', body: 'New booking from Ammar Afridi',
-    data: { type: 'limoOrder', id: '1', organization: 'emirateslimo' },
+    data: { type: 'limoOrder', id: '1', organization: 'emirateslimo' }, channelId: 'emirateslimo', image: 'https://example.test/logo.png',
   });
+  assert.equal(pushed.find(({ token }) => token === 'ExpoPushToken[agent-gone]').channelId, 'inbox');
   assert.equal(await devices.Device.countDocuments({ token: 'ExpoPushToken[agent-gone]' }), 0);
 
   await alerts.notify(booking);
@@ -99,4 +100,16 @@ test('push client sends the alert title, body and data on the existing channel',
   assert.equal(calls[0].auth, 'Bearer fixture-access');
   assert.deepEqual(await push.receipt(ticket.id), { status: 'ok' });
   assert.deepEqual(calls[1].body, { ids: ['fixture-ticket'] });
+
+  await push.send('ExpoPushToken[fixture-device]', {
+    title: 'VisaWadi', body: 'New lead', data: {}, channelId: 'visawadi', image: 'https://example.test/logo.png',
+  });
+  assert.equal(calls[2].body.channelId, 'visawadi');
+  assert.deepEqual(calls[2].body.richContent, { image: 'https://example.test/logo.png' });
+});
+
+test('push channels keep only plain organization keys', () => {
+  assert.deepEqual(pushChannels(['visawadi', 'dt365', 'dt365', 'Bad Key', '', 7, 'a'.repeat(41)]), ['visawadi', 'dt365']);
+  assert.deepEqual(pushChannels('visawadi'), []);
+  assert.equal(pushChannels(Array.from({ length: 30 }, (_, index) => `org${index}`)).length, 20);
 });

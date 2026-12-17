@@ -28,7 +28,9 @@ export function createStaffApp({ db, getAdminUser, organizationsOf, signStaffTok
     routes.put('/device', async (req, res) => {
       const token = req.body?.token;
       if (!isPushToken(token)) throw new AppError('Invalid push token.', 400);
-      await devices.register({ token, userId: req.staffUser._id, sessionId: req.staffSession._id, expiresAt: req.staffSession.expiresAt });
+      await devices.register({
+        token, userId: req.staffUser._id, sessionId: req.staffSession._id, expiresAt: req.staffSession.expiresAt, channels: req.body?.channels,
+      });
       res.sendStatus(204);
     });
     routes.delete('/device', async (req, res) => {

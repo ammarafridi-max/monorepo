@@ -33,6 +33,8 @@ import Places from './Places.js';
 import Account from './Account.js';
 import { ErrorNote, Loading, useUiStyles } from './ui.js';
 import { ThemeProvider, useTheme } from './theme.js';
+import { BlurTargetView } from './Glass.js';
+import { BottomInset } from './layout.js';
 
 const hubKey = 'travl.staff.hub';
 const legacyKey = 'travl.staff.session';
@@ -70,9 +72,12 @@ function StaffApp() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuSheet, setMenuSheet] = useState(null);
+  const [tabBarHeight, setTabBarHeight] = useState(96);
+  const blurTarget = useRef(null);
   const activeToken = useRef(null);
   const pendingTarget = useRef(null);
   const pushRequest = useRef(null);
+  const pushOrganizations = useRef([]);
   const storageCleanup = useRef(null);
 
   const clearLocalSession = useCallback(async (token, message) => {
@@ -140,6 +145,11 @@ function StaffApp() {
     ?? organizations.find((entry) => entry.available) ?? organizations[0] ?? null;
   const kind = organization?.available ? kindOf(organization.key) : null;
   const hasInbox = organizations.some((entry) => entry.key === inboxOrganization && entry.available);
+
+  useEffect(() => {
+    pushOrganizations.current = (session?.user?.organizations ?? []).filter((entry) => kindOf(entry.key)).map(({ key, name }) => ({ key, name }));
+  }, [session]);
+
   const managedKey = kind === 'manager' ? organization.key : null;
   const managerApi = useMemo(() => createOrganizationApi({ origin: originOf(managedKey), organization: managedKey, hubApi }), [managedKey, hubApi]);
 
@@ -165,7 +175,7 @@ function StaffApp() {
     if (!token || pushRequest.current === token) return;
     pushRequest.current = token;
     try {
-      const state = await registerPush(hubApi, { prompt });
+      const state = await registerPush(hubApi, { prompt, organizations: pushOrganizations.current });
       if (activeToken.current === token) setPushState(state);
     } catch {
       setPushState('error');
@@ -330,8 +340,11 @@ function StaffApp() {
           <Conversation key={thread} id={thread} api={api} goBack={goBack} />
         ) : detail ?? (
           <View style={{ flex: 1 }}>
-            <View style={{ flex: 1 }}>{screen}</View>
+            <BlurTargetView ref={blurTarget} style={[styles.page, { flex: 1 }]}>
+              <BottomInset.Provider value={tabBarHeight}>{screen}</BottomInset.Provider>
+            </BlurTargetView>
             <TabBar tab={activeTab} setTab={setTab} organization={organization} organizations={organizations} hubApi={hubApi}
+              blurTarget={blurTarget} onHeight={setTabBarHeight}
               openSwitcher={() => setSwitcherOpen(true)} openMenu={() => setMenuOpen(true)} />
             <MenuSheet visible={menuOpen} groups={menuFor(organization)} activeKey={activeTab}
               onClose={() => setMenuOpen(false)}
