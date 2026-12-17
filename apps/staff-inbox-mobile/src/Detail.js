@@ -30,7 +30,7 @@ export function callablePhone(phone) {
   return digits.replace(/\D/g, '').length >= 6 ? digits : null;
 }
 
-export function DetailHeader({ title, subtitle, goBack, phone, conversationId, openThread, actions = [], avatar = true }) {
+export function DetailHeader({ title, subtitle, goBack, phone, conversationId, openThread, actions = [], avatar = true, children }) {
   const { colors } = useTheme();
   const local = useStyles(makeLocal);
   const dial = callablePhone(phone);
@@ -47,6 +47,7 @@ export function DetailHeader({ title, subtitle, goBack, phone, conversationId, o
       {actions.filter(Boolean).map((action) => <RoundButton key={action.label} {...action} />)}
       {conversationId && <RoundButton icon={MessageCircle} label="Open WhatsApp chat" onPress={() => openThread(conversationId)} />}
       {dial && <RoundButton icon={Phone} label={`Call ${title}`} onPress={() => { void Linking.openURL(`tel:${dial}`).catch(() => {}); }} />}
+      {children}
     </View>
   );
 }

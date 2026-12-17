@@ -1416,7 +1416,10 @@ export function createTicketService({ Ticket, Affiliate, pricingService, currenc
     const session = await stripe.checkout.sessions.retrieve(ticket.transactionId);
     if (!session.payment_intent) throw new AppError('PaymentIntent not found', 400);
 
-    const refund = await stripe.refunds.create({ payment_intent: session.payment_intent });
+    const refund = await stripe.refunds.create(
+      { payment_intent: session.payment_intent },
+      { idempotencyKey: `ticket-refund-${transactionId}` },
+    );
 
     await Ticket.findOneAndUpdate(
       { transactionId },

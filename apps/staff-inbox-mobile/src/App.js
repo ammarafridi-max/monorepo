@@ -15,7 +15,8 @@ import LeadDetail from './LeadDetail.js';
 import Applications from './Applications.js';
 import ApplicationDetail from './ApplicationDetail.js';
 import Insurance, { InsuranceDetail } from './Insurance.js';
-import Tickets, { TicketDetail } from './Tickets.js';
+import Tickets from './Tickets.js';
+import { TicketDetail } from './TicketDetail.js';
 import HotelBookings, { HotelBookingDetail } from './HotelBookings.js';
 import Itineraries, { ItineraryDetail } from './Itineraries.js';
 import AdminUsers, { AdminUserDetail } from './AdminUsers.js';
@@ -317,7 +318,7 @@ function StaffApp() {
     : record.type === 'lead' ? <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
       : record.type === 'application' ? <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
         : record.type === 'insurance' ? <InsuranceDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
-          : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
+          : record.type === 'ticket' ? <TicketDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} organization={organization} brand={organization?.name} />
             : record.type === 'hotelBooking' ? <HotelBookingDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} user={session?.user} brand={organization?.name} />
               : record.type === 'itinerary' ? <ItineraryDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} />
                 : record.type === 'adminUser' ? <AdminUserDetail key={record.id} id={record.id} api={managerApi} goBack={closeRecord} self={session?.user} />
