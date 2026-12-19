@@ -9,6 +9,8 @@ import { useAdminLogout } from '../../hooks/auth/useAdminLogout.js';
 import { isNavItemActive } from '../../utils/paths.js';
 import { ICON_MAP, visibleNavFor } from './navIcons.js';
 import { useNavBadges } from '../../hooks/admin/useNavBadges.js';
+import AdminBrandMark from './AdminBrandMark.js';
+import { NAVY_BG, NAVY_TEXT, NAVY_RING } from './adminTheme.js';
 
 export const ROLE_LABELS = {
   admin: 'Admin',
@@ -29,10 +31,6 @@ export function CountBadge({ count, active = false, className = '' }) {
     </span>
   );
 }
-
-const NAVY_BG = 'bg-[var(--color-primary-950,var(--color-gray-900))]';
-const NAVY_TEXT = 'text-[var(--color-primary-950,var(--color-gray-900))]';
-const NAVY_RING = 'ring-[var(--color-primary-950,var(--color-gray-900))]';
 
 function NavItem({ item, collapsed, count = 0 }) {
   const pathname = usePathname();
@@ -78,19 +76,6 @@ function NavItem({ item, collapsed, count = 0 }) {
         </span>
       )}
     </Link>
-  );
-}
-
-function BrandMark({ brand }) {
-  const BrandIcon = brand?.icon ? ICON_MAP[brand.icon] : null;
-  return (
-    <span className="w-8 h-8 p-1 rounded-[9px] bg-white flex items-center justify-center shrink-0">
-      {brand?.logo ? (
-        <img src={brand.logo} alt="" className="w-full h-full object-contain" />
-      ) : (
-        BrandIcon && <BrandIcon size={16} className="text-primary-700" />
-      )}
-    </span>
   );
 }
 
@@ -148,12 +133,12 @@ export default function AdminSidebar({ nav = [], brand }) {
     >
       {collapsed ? (
         <div className="flex flex-col items-center gap-3 pt-[18px] pb-3.5">
-          <BrandMark brand={brand} />
+          <AdminBrandMark logo={brand?.logo} icon={brand?.icon} />
           {toggle}
         </div>
       ) : (
         <div className="flex items-center gap-2.5 pt-[18px] pb-[18px] pl-4 pr-3">
-          <BrandMark brand={brand} />
+          <AdminBrandMark logo={brand?.logo} icon={brand?.icon} />
           <p className="flex-1 min-w-0 text-white font-extrabold text-[15px] leading-none truncate">
             {brand?.name}
           </p>

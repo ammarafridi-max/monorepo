@@ -6,5 +6,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <AdminLoginPage siteName="VisaWadi" useOtp variant="forgot" />;
+  return <AdminLoginPage siteName="VisaWadi" logo="/brand-mark.png" useOtp variant="forgot" />;
 }
