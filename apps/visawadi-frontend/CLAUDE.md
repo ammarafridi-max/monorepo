@@ -40,7 +40,7 @@ Public:
 - **`/apply`, `/apply/login`, `/apply/[applicationRef]`** — the customer document-upload flow. `noindex`. There is no public entry point: an admin creates the application and the backend emails a magic link. **The reminder cron already sends `/apply/...` URLs, so these routes must stay reachable.**
 
 Admin:
-- **`admin/login`**, and **`admin/(dashboard)`**: Dashboard, Visa Leads, Visa Applications, Document Registry, Blog, Blog Tags, Visa Pages, Revenue, ChatGPT Ads, Payment Links, Products, Admin Users, Assistant, My Account.
+- **`admin/login`**, and **`admin/(dashboard)`**: Dashboard, Visa Leads, Visa Applications, Document Registry, Blog, Blog Tags, Visa Pages, Revenue, ChatGPT Ads, Google Ads and Meta Ads (sample data until the backend exists), Payment Links, Products, Admin Users, Assistant, My Account.
 
 **There is no Currencies entry and no `/admin/currencies` page here.** An earlier version of this file listed one. The nav in `layout.js` and the page directories are the authority; the backend doesn't mount `currencies` either.
 

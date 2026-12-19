@@ -46,7 +46,7 @@ export default function AdminVehiclesPage() {
         </p>
       </div>
 
-      <AdminFab href="/admin/vehicles/new" label="Add vehicle" />
+      <AdminFab href="/admin/vehicles/new" label="Create a new vehicle" />
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
         {isLoadingVehicles ? (

@@ -36,7 +36,7 @@ export default function AdminDashboardLayout({
               useSearchResults={useSearchResults}
               searchPlaceholder={searchPlaceholder}
             />
-            <main className="flex-1 overflow-y-auto p-4 pb-[calc(3.5rem+1rem+env(safe-area-inset-bottom))] lg:p-6">
+            <main className="flex-1 overflow-y-auto p-4 pb-[calc(3.5rem+5rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-24">
               {children}
             </main>
           </div>

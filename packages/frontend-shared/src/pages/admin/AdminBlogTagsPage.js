@@ -68,7 +68,7 @@ export default function AdminBlogTagsPage() {
           </p>
         </div>
 
-        <AdminFab onClick={() => setModal('new')} label="New tag" />
+        <AdminFab onClick={() => setModal('new')} label="Create a new tag" />
 
         <div className="flex items-center gap-3">
           <AdminSearchInput

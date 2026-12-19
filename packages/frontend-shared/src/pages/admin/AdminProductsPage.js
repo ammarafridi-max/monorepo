@@ -62,7 +62,7 @@ export default function AdminProductsPage() {
     <>
       <h2 className="text-2xl font-extrabold text-gray-900">Products</h2>
 
-      <AdminFab onClick={() => setModalOpen(true)} label="New product" />
+      <AdminFab onClick={() => setModalOpen(true)} label="Create a new product" />
 
       <p className="mt-3 text-xs text-gray-500">
         Reusable products in your catalog. Create a product once, then spawn payment links

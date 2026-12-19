@@ -34,7 +34,7 @@ export default function AdminZonesPage() {
         </p>
       </div>
 
-      <AdminFab href="/admin/zones/new" label="Add zone" />
+      <AdminFab href="/admin/zones/new" label="Create a new zone" />
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
         {isLoadingZones ? (

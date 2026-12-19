@@ -83,6 +83,18 @@ const nav = [
         roles: ["admin"],
       },
       {
+        label: "Google Ads",
+        href: "/admin/google-ads",
+        icon: "GoogleAds",
+        roles: ["admin"],
+      },
+      {
+        label: "Meta Ads",
+        href: "/admin/meta-ads",
+        icon: "Meta",
+        roles: ["admin"],
+      },
+      {
         label: "Payment Links",
         href: "/admin/payment-links",
         icon: "Link2",
@@ -121,7 +133,7 @@ const nav = [
   },
 ];
 
-const brand = { name: "VisaWadi", icon: "Plane" };
+const brand = { name: "VisaWadi", icon: "Plane", logo: "/brand-mark.png" };
 
 export default function Layout({ children }) {
   return (

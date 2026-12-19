@@ -37,7 +37,7 @@ export default function AdminAvailabilityRulesPage() {
         </p>
       </div>
 
-      <AdminFab href="/admin/availability-rules/new" label="Add rule" />
+      <AdminFab href="/admin/availability-rules/new" label="Create a new availability rule" />
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
         {isLoadingAvailabilityRules ? (

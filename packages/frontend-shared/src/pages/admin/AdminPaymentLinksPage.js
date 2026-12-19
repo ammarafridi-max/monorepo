@@ -52,7 +52,7 @@ export default function AdminPaymentLinksPage() {
     <>
       <h2 className="text-2xl font-extrabold text-gray-900">Payment Links</h2>
 
-      <AdminFab onClick={() => setModalOpen(true)} label="New payment link" />
+      <AdminFab onClick={() => setModalOpen(true)} label="Create a new payment link" />
 
       <div className="mt-6 flex items-center justify-end">
         <FilterMenu

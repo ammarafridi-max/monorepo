@@ -313,7 +313,7 @@ export default function AdminBlogPage() {
         <Pagination page={page} totalPages={totalPages} onPageChange={setPage} labelSize="text-xs" />
       </div>
 
-      <AdminFab href="/admin/blog/new" label="New post" />
+      <AdminFab href="/admin/blog/new" label="Create a new blog post" />
     </div>
   );
 }

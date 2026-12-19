@@ -5,13 +5,15 @@ import {
   SlidersHorizontal, CalendarDays, FileText, MessageSquare, Camera, BedDouble,
   Megaphone, Banknote, Sparkles,
 } from 'lucide-react';
+import GoogleAdsIcon from './GoogleAdsIcon.js';
+import MetaIcon from './MetaIcon.js';
 
 export const ICON_MAP = {
   LayoutDashboard, Ticket, ShieldCheck, Inbox, Mail, BookOpen, Tag, Stamp,
   TrendingUp, Link2, Package, DollarSign, CircleDollarSign, Users, Handshake,
   UserCircle, Plane, ClipboardList, Shield, CalendarCheck, Car, MapPin,
   SlidersHorizontal, CalendarDays, FileText, MessageSquare, Camera, BedDouble,
-  Megaphone, Banknote, Sparkles,
+  Megaphone, Banknote, Sparkles, GoogleAds: GoogleAdsIcon, Meta: MetaIcon,
 };
 
 export function visibleNavFor(nav = [], role) {

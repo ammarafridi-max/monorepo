@@ -78,7 +78,7 @@ export default function AdminCurrenciesPage() {
           </p>
         </div>
 
-        <AdminFab onClick={() => setModal('new')} label="Add currency" />
+        <AdminFab onClick={() => setModal('new')} label="Create a new currency" />
 
         <div className="flex items-center gap-3">
           <AdminSearchInput

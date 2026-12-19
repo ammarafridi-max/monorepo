@@ -95,7 +95,7 @@ export default function AdminVisaPage() {
         </p>
       </div>
 
-      <AdminFab href="/admin/visa/new" label="New visa page" />
+      <AdminFab href="/admin/visa/new" label="Create a new visa page" />
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
 

@@ -182,7 +182,7 @@ function ApplicationsContent() {
         </p>
       </div>
 
-      <AdminFab onClick={() => setCreating(true)} label="New application" />
+      <AdminFab onClick={() => setCreating(true)} label="Create a new application" />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
         {summaryCard('Total Applications', String(summary?.total ?? 0), 'Across all statuses')}

@@ -184,7 +184,7 @@ function AffiliatesContent() {
           </Link>
         </div>
 
-        <AdminFab onClick={() => setModal('new')} label="New affiliate" />
+        <AdminFab onClick={() => setModal('new')} label="Create a new affiliate" />
 
         <div className="flex items-center gap-3">
           <AdminSearchInput

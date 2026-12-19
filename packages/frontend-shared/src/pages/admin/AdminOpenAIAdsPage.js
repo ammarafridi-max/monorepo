@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { AlertCircle, CalendarDays, Loader2, Megaphone, Plus } from 'lucide-react';
+import AdminFab from '../../components/admin/AdminFab';
+import { AlertCircle, CalendarDays, Loader2, Megaphone } from 'lucide-react';
 import FilterMenu from '../../components/admin/FilterMenu';
 import { CampaignSettingsSheet, DeleteAction, EditableName, MetricCells, StatusSelect, fmtInt, fmtMoney, fmtPct } from '../../components/admin/OpenAIAdsParts';
 import { useOpenAIAdsOverview } from '../../hooks/openai-ads/useOpenAIAdsOverview';
@@ -38,17 +38,10 @@ export default function AdminOpenAIAdsPage({ basePath = '/admin/chatgpt-ads' }) 
 
   return (
     <div className="w-full space-y-5">
+      <AdminFab href={`${basePath}/new`} label="Create a new ad campaign" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold text-gray-900">ChatGPT Ads</h2>
-        <div className="flex items-center gap-4">
-          <FilterMenu value={days} onChange={setDays} options={RANGE_OPTIONS} label="Date range" icon={CalendarDays} />
-          <Link
-            href={`${basePath}/new`}
-            className="inline-flex items-center gap-1.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
-          >
-            <Plus size={15} /> New campaign
-          </Link>
-        </div>
+        <FilterMenu value={days} onChange={setDays} options={RANGE_OPTIONS} label="Date range" icon={CalendarDays} />
       </div>
 
       {isLoadingOverview ? (

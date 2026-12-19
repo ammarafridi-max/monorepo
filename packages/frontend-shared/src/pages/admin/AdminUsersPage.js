@@ -362,7 +362,7 @@ export default function AdminUsersPage({ roles: brandRoles = DEFAULT_ROLES }) {
           <p className="text-sm text-gray-500 mt-0.5">{users.length} user{users.length !== 1 ? 's' : ''} total</p>
         </div>
 
-        {canManage && <AdminFab onClick={() => setModal('new')} label="New user" />}
+        {canManage && <AdminFab onClick={() => setModal('new')} label="Create a new user" />}
 
         <div className="flex items-center gap-3">
           <AdminSearchInput

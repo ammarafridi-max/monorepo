@@ -9,7 +9,7 @@ import { useAdminLogout } from '../../hooks/auth/useAdminLogout.js';
 import { isNavItemActive } from '../../utils/paths.js';
 import { ICON_MAP, visibleNavFor, mobileTabsFor } from './navIcons.js';
 import { useNavBadges } from '../../hooks/admin/useNavBadges.js';
-import { CountBadge } from './AdminSidebar.js';
+import { CountBadge, ROLE_LABELS } from './AdminSidebar.js';
 import { useAssistantMeta } from '../../hooks/assistant/useAssistantMeta.js';
 import AssistantWindow from './AssistantWindow.js';
 
@@ -17,13 +17,6 @@ const SHEET_KEYFRAMES = `
 @keyframes adminSheetFade { from { opacity: 0 } to { opacity: 1 } }
 @keyframes adminSheetRise { from { transform: translateY(100%) } to { transform: translateY(0) } }
 `;
-
-const ROLE_LABELS = {
-  admin: 'Admin',
-  agent: 'Agent',
-  'blog-manager': 'Blog Manager',
-  support: 'Support',
-};
 
 function Tab({ icon, label, href, active, onClick, count = 0 }) {
   const Icon = ICON_MAP[icon] ?? MoreHorizontal;

@@ -99,7 +99,7 @@ export default function AdminPricingRulesPage() {
         />
       </div>
 
-      <AdminFab href="/admin/pricing-rules/new" label="Add pricing rule" />
+      <AdminFab href="/admin/pricing-rules/new" label="Create a new pricing rule" />
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
         {isLoadingPricingRules ? (

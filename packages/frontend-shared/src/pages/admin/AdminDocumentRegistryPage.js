@@ -88,7 +88,7 @@ function DocumentTypesTab() {
         <p className="text-sm text-gray-400">
           {isLoading ? 'Loading…' : `${documentTypes.length} document type${documentTypes.length !== 1 ? 's' : ''}`}
         </p>
-        <AdminFab onClick={() => setEditing('new')} label="New document type" />
+        <AdminFab onClick={() => setEditing('new')} label="Create a new document type" />
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
