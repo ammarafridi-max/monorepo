@@ -1,7 +1,6 @@
-import { Section, HEADING, SUBHEADING } from "@/components/design-system/Shell";
-import GuideLink from "@/components/visa/GuideLink";
+import { Section, HEADING } from "@/components/design-system/Shell";
 
-export default function VisaCost({ rows = [], countryName, guide, currency = "AED" }) {
+export default function VisaCost({ rows = [], countryName, currency = "AED" }) {
   if (!rows.length) return null;
   const subject = countryName ? `${countryName} visa` : "visa";
   const total = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
@@ -12,10 +11,6 @@ export default function VisaCost({ rows = [], countryName, guide, currency = "AE
         <h2 className={`${HEADING} md:flex-[1_1_360px]`}>
           {countryName ? `${countryName} visa cost` : "Cost"} breakdown
         </h2>
-        <p className={`mt-2 md:mt-0 md:max-w-[440px] md:flex-[1_1_340px] ${SUBHEADING}`}>
-          A full breakdown of every fee, including government and third-party charges
-          passed through at cost.
-        </p>
       </div>
 
       <ul className="mt-4 grid grid-cols-1 gap-3 md:mt-9 md:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] md:gap-4">
@@ -53,10 +48,6 @@ export default function VisaCost({ rows = [], countryName, guide, currency = "AE
         </li>
       </ul>
 
-      <GuideLink
-        guide={guide}
-        label={`Read our guide on the full cost breakdown of a ${subject}`}
-      />
     </Section>
   );
 }

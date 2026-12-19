@@ -1,6 +1,8 @@
 import { getPublicVisasApi } from "@travel-suite/frontend-shared/services/apiVisa";
 import Hero from "@/components/home/Hero";
 import Destinations from "@/components/home/Destinations";
+import VisaCheckerCard from "@/components/home/VisaCheckerCard";
+import { Section } from "@/components/design-system/Shell";
 import HowItWorks from "@/components/home/HowItWorks";
 import WhyVisaWadi from "@/components/home/WhyVisaWadi";
 import Testimonials from "@/components/home/Testimonials";
@@ -19,6 +21,7 @@ import {
 import { homepageFaqs } from "@/data/faqs";
 import { EMAIL, WHATSAPP_URL } from "@/config/contact";
 import { DEFAULT_COUNTRY } from "@/config/countries";
+import { TRUSTPILOT_URL } from "@/config/trust";
 
 const DIRECTORY = `/${DEFAULT_COUNTRY.slug}`;
 
@@ -172,7 +175,7 @@ export default async function HomePage() {
         titleAccent="made simple"
         lede="Most refusals come from document errors that were preventable. Our Dubai specialists build your application and check every page before it goes in."
         primary={{ label: "See visa packages", href: DIRECTORY }}
-        secondary={{ label: "How it works", href: "#how-it-works" }}
+        secondary={{ label: "Chat with us", href: WHATSAPP_URL || "/contact" }}
       />
 
       <Destinations
@@ -181,6 +184,10 @@ export default async function HomePage() {
         allHref={DIRECTORY}
         heading="Visas we handle"
       />
+
+      <Section id="visa-check">
+        <VisaCheckerCard heading="Do you need a visa?" />
+      </Section>
 
       <HowItWorks
         heading="How it works"
@@ -200,6 +207,8 @@ export default async function HomePage() {
         heading="What our clients say"
         description="Feedback from people who applied with us, quoted as written."
         testimonials={featuredTestimonials(ordered)}
+        reviewsHref={TRUSTPILOT_URL}
+        reviewsLabel="Read all reviews on Trustpilot"
       />
 
       <Faqs

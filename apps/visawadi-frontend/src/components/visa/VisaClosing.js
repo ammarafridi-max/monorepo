@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Container from "@travel-suite/frontend-shared/components/shared/layout/Container";
 import Button, { buttonClass } from "@/components/design-system/Button";
+import WhatsAppIcon from "@/components/layout/WhatsAppIcon";
 import WhatsAppLink from "@/components/layout/WhatsAppLink";
 
 export default function VisaClosing({ headline, ctaText, onCtaClick, whatsappUrl }) {
@@ -38,6 +39,7 @@ export default function VisaClosing({ headline, ctaText, onCtaClick, whatsappUrl
                   href={whatsappUrl}
                   className={buttonClass({ variant: "outline-light" })}
                 >
+                  <WhatsAppIcon size={18} />
                   Chat on WhatsApp
                 </WhatsAppLink>
               )}

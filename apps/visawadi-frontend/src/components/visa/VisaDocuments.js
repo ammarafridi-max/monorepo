@@ -1,11 +1,9 @@
-import { Section, HEADING, SUBHEADING } from "@/components/design-system/Shell";
+import { Section, HEADING } from "@/components/design-system/Shell";
 import Button from "@/components/design-system/Button";
-import GuideLink from "@/components/visa/GuideLink";
 
 export default function VisaDocuments({
   sections = [],
   countryName,
-  guide,
   ctaText,
   onCtaClick,
 }) {
@@ -18,10 +16,6 @@ export default function VisaDocuments({
         <h2 className={`${HEADING} md:flex-[1_1_360px]`}>
           {countryName ? `${countryName} visa document` : "Document"} requirements
         </h2>
-        <p className={`mt-2 md:mt-0 md:max-w-[440px] md:flex-[1_1_340px] ${SUBHEADING}`}>
-          Everything you need to prepare for a smooth application, organized by
-          category.
-        </p>
       </div>
 
       <ul className="mt-4 flex flex-col gap-3 md:mt-9 md:grid md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] md:items-start md:gap-4">
@@ -54,10 +48,6 @@ export default function VisaDocuments({
         ))}
       </ul>
 
-      <GuideLink
-        guide={guide}
-        label={`Read our guide on every document you need for a ${subject}`}
-      />
 
       <div className="mt-4 flex flex-col gap-4 rounded-tile bg-brand-100 p-5 md:flex-row md:items-center md:justify-between md:px-7 md:py-5">
         <p className="text-sm font-medium leading-[1.5] text-ink md:text-[15px]">

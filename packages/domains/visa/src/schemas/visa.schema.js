@@ -75,19 +75,6 @@ const faqSchema = new mongoose.Schema(
   { _id: false },
 );
 
-const guideRef = () => ({ type: mongoose.Schema.Types.ObjectId, ref: 'blog', default: null });
-
-const sectionGuidesSchema = new mongoose.Schema(
-  {
-    packages:     guideRef(),
-    process:      guideRef(),
-    requirements: guideRef(),
-    pricing:      guideRef(),
-    faqs:         guideRef(),
-  },
-  { _id: false },
-);
-
 const VisaSchema = new mongoose.Schema(
   {
     countryName: { type: String, required: [true, 'Country name is required'], trim: true },
@@ -145,7 +132,11 @@ const VisaSchema = new mongoose.Schema(
       validate: { validator: (v) => v.length <= 30, message: 'A visa can have at most 30 FAQs' },
     },
 
-    sectionGuides: { type: sectionGuidesSchema, default: () => ({}) },
+    relatedGuides: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'blog' }],
+      default: [],
+      validate: { validator: (v) => v.length <= 3, message: 'A visa can have at most 3 related guides' },
+    },
 
     finalCtaHeadline: { type: String, trim: true },
     finalCtaText:     { type: String, trim: true },

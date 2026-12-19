@@ -6,7 +6,7 @@ import LeadFormModal from "@travel-suite/frontend-shared/components/forms/v1/Lea
 import Testimonials from "@/components/home/Testimonials";
 import WhyVisaWadi from "@/components/home/WhyVisaWadi";
 import VisaClosing from "@/components/visa/VisaClosing";
-import VisaCost from "@/components/visa/VisaCost";
+// import VisaCost from "@/components/visa/VisaCost";
 import VisaDocuments from "@/components/visa/VisaDocuments";
 import VisaFaqs from "@/components/visa/VisaFaqs";
 import VisaHero from "@/components/visa/VisaHero";
@@ -23,10 +23,8 @@ export default function VisaDetailAppPage({
   breadcrumbPaths = [],
   whatsappUrl,
   trustAssurances = [],
-  trustSubtitle = "",
   heroTrustItems = [],
-  testimonialsSubtitle,
-  moreGuides = [],
+  reviewsHref,
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalPackage, setModalPackage] = useState("undecided");
@@ -45,7 +43,6 @@ export default function VisaDetailAppPage({
 
   if (!visa) return null;
 
-  const guides = visa.sectionGuides || {};
   const packages = visa.packages ?? [];
   const cheapest = packages.reduce(
     (min, p) => (min == null || Number(p.price) < Number(min.price) ? p : min),
@@ -57,6 +54,10 @@ export default function VisaDetailAppPage({
   const trustCards = mergeTrustCards(visa.whyUs ?? [], trustAssurances);
   const featuredTestimonials = (visa.testimonials ?? [])
     .filter((t) => t?.isFeatured && t.quote && t.name)
+    .slice(0, 3);
+
+  const relatedGuides = (visa.relatedGuides ?? [])
+    .filter((g) => g?.slug && g.status === "published")
     .slice(0, 3);
 
   return (
@@ -82,8 +83,6 @@ export default function VisaDetailAppPage({
         imageUrl={visa.heroImageUrl}
         imageAlt={country ? `${country} visa assistance` : ""}
         trustItems={heroTrustItems}
-        fromPrice={cheapest?.price}
-        currency={currency}
         onCtaClick={() => openModal("undecided", "hero_cta")}
       />
       <StickyPriceBar
@@ -96,44 +95,38 @@ export default function VisaDetailAppPage({
       <VisaPackages
         packages={packages}
         countryName={country}
-        guide={guides.packages}
         onPackageSelect={(name) => openModal(name, "package_card")}
       />
       <VisaProcess
         steps={visa.processSteps ?? []}
         countryName={country}
-        guide={guides.process}
-        ctaText={ctaText}
-        onCtaClick={() => openModal("undecided", "inline_cta")}
       />
       <VisaDocuments
         sections={visa.requirementSections ?? []}
         countryName={country}
-        guide={guides.requirements}
         ctaText={ctaText}
         onCtaClick={() => openModal("undecided", "inline_cta")}
       />
-      <VisaCost
+      {/* <VisaCost
         rows={visa.pricingBreakdown ?? []}
         countryName={country}
-        guide={guides.pricing}
         currency={currency}
-      />
+      /> */}
       {trustCards.length > 0 && (
         <WhyVisaWadi
           titleLead="Why UAE residents "
           titleAccent="trust us"
-          intro={trustSubtitle}
           items={trustCards}
         />
       )}
       <Testimonials
         heading="What our clients say"
-        description={testimonialsSubtitle}
         testimonials={featuredTestimonials}
+        reviewsHref={reviewsHref}
+        reviewsLabel="Read all reviews on Trustpilot"
       />
-      <VisaFaqs faqs={visa.faqs ?? []} countryName={country} guide={guides.faqs} />
-      <VisaMoreGuides guides={moreGuides} countryName={country} />
+      <VisaFaqs faqs={visa.faqs ?? []} countryName={country} />
+      <VisaMoreGuides guides={relatedGuides} countryName={country} />
       <VisaClosing
         whatsappUrl={whatsappUrl}
         headline={visa.finalCtaHeadline}

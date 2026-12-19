@@ -23,26 +23,25 @@ function parseStringArray(value) {
   return [];
 }
 
-export const SECTION_GUIDE_KEYS = ['packages', 'process', 'requirements', 'pricing', 'faqs'];
+export const MAX_RELATED_GUIDES = 3;
 
 const isObjectId = (v) => /^[a-f0-9]{24}$/i.test(String(v));
 
-function parseSectionGuides(value) {
+function parseRelatedGuides(value) {
   if (value === undefined) return undefined;
   let raw = value;
   if (typeof raw === 'string') {
-    if (raw === '') return {};
-    try { raw = JSON.parse(raw); } catch { throw new AppError('Invalid sectionGuides format — must be valid JSON', 400); }
+    if (raw === '') return [];
+    try { raw = JSON.parse(raw); } catch { throw new AppError('Invalid relatedGuides format — must be valid JSON', 400); }
   }
-  if (raw === null) return {};
-  if (typeof raw !== 'object' || Array.isArray(raw)) throw new AppError('Invalid sectionGuides format', 400);
+  if (raw === null) return [];
+  if (!Array.isArray(raw)) throw new AppError('Invalid relatedGuides format', 400);
 
-  const out = {};
-  for (const key of SECTION_GUIDE_KEYS) {
-    const id = raw[key];
-    out[key] = id && isObjectId(id) ? String(id) : null;
+  const ids = [...new Set(raw.map((v) => String(v?._id ?? v ?? '')).filter(isObjectId))];
+  if (ids.length > MAX_RELATED_GUIDES) {
+    throw new AppError(`A visa can have at most ${MAX_RELATED_GUIDES} related guides`, 400);
   }
-  return out;
+  return ids;
 }
 
 function isValidSlug(slug) {
@@ -89,7 +88,7 @@ export function createVisaService({ Visa, VisaOverlay, imageStorage }) {
     whyUs:               parseJsonField(body.whyUs,               'whyUs'),
     testimonials:        parseJsonField(body.testimonials,        'testimonials'),
     faqs:                parseJsonField(body.faqs,                'faqs'),
-    sectionGuides:       parseSectionGuides(body.sectionGuides),
+    relatedGuides:       parseRelatedGuides(body.relatedGuides),
   });
 
   const validateForPublish = async (visa) => {
@@ -115,10 +114,7 @@ export function createVisaService({ Visa, VisaOverlay, imageStorage }) {
     return Visa.find({ status: 'published' }).sort({ countryName: 1 }).lean();
   };
 
-  const guidePopulate = SECTION_GUIDE_KEYS.map((key) => ({
-    path: `sectionGuides.${key}`,
-    select: 'title slug status',
-  }));
+  const guidePopulate = { path: 'relatedGuides', select: 'title slug status' };
 
   const getPublicVisaBySlugForResidence = async (slug, residence) => {
     const base = await getPublicVisaBySlug(slug);
@@ -267,7 +263,7 @@ export function createVisaService({ Visa, VisaOverlay, imageStorage }) {
       if (parsed[field] !== undefined) visa[field] = parsed[field];
     }
 
-    if (parsed.sectionGuides !== undefined) visa.sectionGuides = parsed.sectionGuides;
+    if (parsed.relatedGuides !== undefined) visa.relatedGuides = parsed.relatedGuides;
 
     if (file) {
       visa.heroImageUrl = await saveHeroImage(file, visa._id, visa.heroImageUrl);

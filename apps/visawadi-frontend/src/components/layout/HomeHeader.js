@@ -2,14 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { UserRound } from "lucide-react";
 import Button from "@/components/design-system/Button";
 import Container from "@travel-suite/frontend-shared/components/shared/layout/Container";
 import DestinationsMenu from "@/components/layout/DestinationsMenu";
 import WhatsAppIcon from "@/components/layout/WhatsAppIcon";
 import WhatsAppLink from "@/components/layout/WhatsAppLink";
 import useHideOnScroll from "@/components/layout/useHideOnScroll";
-import { NAV_LINKS, PRIMARY_ACTION, SECONDARY_ACTION } from "@/config/homeNav";
+import { NAV_LINKS, PRIMARY_ACTION } from "@/config/homeNav";
 import { WHATSAPP_URL } from "@/config/contact";
 
 const FOCUS =
@@ -19,7 +18,7 @@ const NAV_LINK = `inline-flex min-h-11 items-center text-sm font-medium text-ink
 
 const ICON_BUTTON = `inline-flex h-11 w-11 items-center justify-center rounded-full ${FOCUS}`;
 
-function NavLink({ href, label, rel }) {
+function NavLink({ href, label }) {
   if (href.startsWith("#")) {
     return (
       <a href={href} className={NAV_LINK}>
@@ -28,7 +27,7 @@ function NavLink({ href, label, rel }) {
     );
   }
   return (
-    <Link href={href} rel={rel} className={NAV_LINK}>
+    <Link href={href} className={NAV_LINK}>
       {label}
     </Link>
   );
@@ -36,7 +35,6 @@ function NavLink({ href, label, rel }) {
 
 export default function HomeHeader() {
   const hidden = useHideOnScroll();
-  const trackRel = SECONDARY_ACTION.nofollow ? "nofollow" : undefined;
 
   return (
     <header
@@ -73,13 +71,6 @@ export default function HomeHeader() {
               </li>
             ))}
             <li>
-              <NavLink
-                href={SECONDARY_ACTION.href}
-                label={SECONDARY_ACTION.label}
-                rel={trackRel}
-              />
-            </li>
-            <li>
               <Button href={PRIMARY_ACTION.href} variant="brand" size="sm">
                 {PRIMARY_ACTION.label}
               </Button>
@@ -97,14 +88,6 @@ export default function HomeHeader() {
               <WhatsAppIcon />
             </WhatsAppLink>
           )}
-          <Link
-            href={SECONDARY_ACTION.href}
-            rel={trackRel}
-            aria-label={SECONDARY_ACTION.label}
-            className={`${ICON_BUTTON} text-ink`}
-          >
-            <UserRound size={22} strokeWidth={1.8} aria-hidden="true" />
-          </Link>
         </div>
       </Container>
     </header>

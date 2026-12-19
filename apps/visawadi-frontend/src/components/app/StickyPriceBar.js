@@ -26,10 +26,10 @@ export default function StickyPriceBar({
     <>
       <div ref={sentinel} aria-hidden="true" />
       <div
-        className={`fixed inset-x-0 z-30 border-t border-line bg-surface px-4 py-2.5 transition-transform duration-200 md:hidden ${
+        className={`fixed inset-x-0 z-30 border-t border-line bg-surface bottom-0 px-4 pt-2.5 transition-transform duration-200 md:hidden ${
           show ? 'translate-y-0' : 'translate-y-full'
         }`}
-        style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="flex items-center gap-3">
           {fromPrice != null && (

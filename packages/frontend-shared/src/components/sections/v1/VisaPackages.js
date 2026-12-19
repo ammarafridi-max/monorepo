@@ -3,7 +3,6 @@
 import * as LucideIcons from "lucide-react";
 import Container from "../../shared/layout/Container.js";
 import SectionHead from "./VisaSectionHead.js";
-import VisaGuideLink from "./VisaGuideLink.js";
 
 function resolveIcon(name, fallback = "Circle") {
   if (!name) return LucideIcons[fallback] || LucideIcons.Circle;
@@ -233,7 +232,6 @@ function PackageCard({ pkg, onCtaClick, showBadge = true }) {
 export default function VisaPackages({
   packages = [],
   countryName = "",
-  guide,
   onPackageSelect,
   term = "visa",
 }) {
@@ -267,7 +265,6 @@ export default function VisaPackages({
           ))}
         </div>
 
-        <VisaGuideLink guide={guide} label={`Read our guide on choosing the right ${subject} package`} />
       </Container>
     </section>
   );

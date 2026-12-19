@@ -1,81 +1,95 @@
 import { Check, Minus } from "lucide-react";
-import { Section, HEADING, SUBHEADING } from "@/components/design-system/Shell";
+import { Section, HEADING } from "@/components/design-system/Shell";
 import { buttonClass } from "@/components/design-system/Button";
-import GuideLink from "@/components/visa/GuideLink";
+
+const LIST_LABEL = "text-[12.5px] font-semibold";
+const LIST = "mt-2.5 flex flex-col gap-2.5 text-[13.5px] leading-[1.45] md:text-[14.5px]";
 
 function PackageCard({ pkg, onSelect }) {
   const highlighted = Boolean(pkg.isHighlighted);
-  const muted = highlighted ? "text-on-navy" : "text-ink-body";
+  const features = pkg.features ?? [];
+  const exclusions = pkg.exclusions ?? [];
 
   return (
-    <li className="flex">
+    <li className="flex w-[84%] shrink-0 snap-start md:w-auto md:shrink">
       <article
-        className={`flex w-full flex-col rounded-card border p-5 md:p-6 ${
-          highlighted
-            ? "border-navy bg-navy text-white shadow-panel"
-            : "border-line bg-surface text-ink"
+        className={`flex w-full flex-col rounded-card bg-surface p-5 text-ink md:p-7 ${
+          highlighted ? "ring-2 ring-inset ring-brand-600" : "border border-line"
         }`}
       >
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex min-h-6 items-center justify-between gap-3">
           <h3 className="text-lg font-semibold tracking-[-0.02em] md:text-xl">
             {pkg.name}
           </h3>
-          {pkg.timeline && <span className={`text-[13px] ${muted}`}>{pkg.timeline}</span>}
+          {highlighted && (
+            <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-600">
+              Most popular
+            </span>
+          )}
         </div>
-        <p className="mt-3 text-[28px] font-medium tracking-[-0.04em] md:text-[32px]">
-          <span className={`text-sm font-semibold tracking-normal ${muted}`}>
-            {pkg.currency || "AED"}{" "}
-          </span>
-          {Number(pkg.price).toLocaleString()}
-        </p>
-        {pkg.description && (
-          <p className={`mt-2 text-[13.5px] leading-[1.55] md:min-h-[66px] md:text-[14.5px] ${muted}`}>
-            {pkg.description}
+        <div className="mt-3.5 flex items-baseline justify-between gap-3">
+          <p className="text-[30px] font-medium leading-none tracking-[-0.04em] md:text-[34px]">
+            <span className="text-[13px] font-semibold tracking-normal text-ink-body">
+              {pkg.currency || "AED"}{" "}
+            </span>
+            {Number(pkg.price).toLocaleString()}
           </p>
+          {pkg.timeline && (
+            <span className="text-[13px] text-ink-body">{pkg.timeline}</span>
+          )}
+        </div>
+
+        {features.length > 0 && (
+          <div className="mt-5">
+            <p className={`${LIST_LABEL} text-brand-600`}>Includes</p>
+            <ul className={LIST}>
+              {features.map((feature) => (
+                <li key={feature} className="flex gap-2.5">
+                  <Check
+                    size={16}
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-brand-600"
+                  />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
-        <button
-          type="button"
-          onClick={() => onSelect?.(pkg.name)}
-          className={buttonClass({
-            variant: highlighted ? "light" : "outline",
-            size: "block",
-            className: "mt-4",
-          })}
-        >
-          Choose {pkg.name}
-        </button>
-        <ul
-          className={`mt-5 flex flex-col gap-2.5 border-t pt-5 text-[13.5px] leading-[1.45] md:text-[14.5px] ${
-            highlighted ? "border-white/20" : "border-line-soft"
-          }`}
-        >
-          {(pkg.features ?? []).map((feature) => (
-            <li key={feature} className="flex gap-2.5">
-              <Check
-                size={16}
-                strokeWidth={2.4}
-                aria-hidden="true"
-                className={`mt-0.5 shrink-0 ${highlighted ? "text-brand-300" : "text-brand-600"}`}
-              />
-              {feature}
-            </li>
-          ))}
-          {(pkg.exclusions ?? []).map((exclusion) => (
-            <li key={exclusion} className={`flex gap-2.5 ${muted}`}>
-              <Minus size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-              <span>
-                <span className="sr-only">Not included: </span>
-                {exclusion}
-              </span>
-            </li>
-          ))}
-        </ul>
+
+        {exclusions.length > 0 && (
+          <div className="mt-5">
+            <p className={`${LIST_LABEL} text-ink-body`}>Does not include</p>
+            <ul className={`${LIST} text-ink-body`}>
+              {exclusions.map((exclusion) => (
+                <li key={exclusion} className="flex gap-2.5">
+                  <Minus size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                  {exclusion}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="mt-auto pt-6">
+          <button
+            type="button"
+            onClick={() => onSelect?.(pkg.name)}
+            className={buttonClass({
+              variant: highlighted ? "primary" : "outline",
+              size: "block",
+            })}
+          >
+            Choose {pkg.name}
+          </button>
+        </div>
       </article>
     </li>
   );
 }
 
-export default function VisaPackages({ packages = [], countryName, guide, onPackageSelect }) {
+export default function VisaPackages({ packages = [], countryName, onPackageSelect }) {
   if (!packages.length) return null;
   const subject = countryName ? `${countryName} visa` : "visa";
 
@@ -85,23 +99,14 @@ export default function VisaPackages({ packages = [], countryName, guide, onPack
         <h2 className={`${HEADING} md:flex-[1_1_360px]`}>
           {countryName ? `${countryName} visa` : "Visa"} packages
         </h2>
-        <p className={`mt-2 md:mt-0 md:max-w-[440px] md:flex-[1_1_340px] ${SUBHEADING}`}>
-          Clear, upfront package pricing with no hidden fees. Choose the option that
-          fits your timeline and budget.
-        </p>
       </div>
 
-      <ul className="mt-4 flex flex-col gap-3 md:mt-9 md:grid md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] md:gap-4">
+      <ul className="vw-swipe mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 max-md:-mx-[5vw] max-md:scroll-pl-[5vw] max-md:px-[5vw] md:mt-9 md:grid md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] md:gap-4 md:overflow-visible md:p-0">
         {packages.map((pkg) => (
           <PackageCard key={pkg.name} pkg={pkg} onSelect={onPackageSelect} />
         ))}
       </ul>
 
-      <GuideLink
-        guide={guide}
-        label={`Read our guide on choosing the right ${subject} package`}
-        className="md:text-center"
-      />
     </Section>
   );
 }

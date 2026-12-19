@@ -15,7 +15,7 @@ const load = cache(async (slug) => {
   const res = await getPublicVisaForResidenceApi(slug, DEFAULT_COUNTRY.code).catch(nullOn404);
   const visa = res?.data ?? res ?? null;
   if (!visa) return null;
-  return scrubDeep({ ...visa, sectionGuides: {} });
+  return scrubDeep(visa);
 });
 
 export async function generateMetadata({ params }) {

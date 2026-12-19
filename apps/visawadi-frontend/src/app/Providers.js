@@ -52,11 +52,16 @@ const visawadiFooter = (
       {
         heading: "Schengen Countries",
         links: [
+          { label: "Austria", href: "/uae/visa/austria-visa" },
+          { label: "Czech Republic", href: "/uae/visa/czech-republic-visa" },
           { label: "France", href: "/uae/visa/france-visa" },
           { label: "Germany", href: "/uae/visa/germany-visa" },
           { label: "Greece", href: "/uae/visa/greece-visa" },
           { label: "Italy", href: "/uae/visa/italy-visa" },
+          { label: "Netherlands", href: "/uae/visa/netherlands-visa" },
+          { label: "Portugal", href: "/uae/visa/portugal-visa" },
           { label: "Spain", href: "/uae/visa/spain-visa" },
+          { label: "Switzerland", href: "/uae/visa/switzerland-visa" },
         ],
       },
       {
@@ -96,6 +101,18 @@ const defaultPages = [
               href: "/uae/visa/schengen",
             },
             {
+              flag: "at",
+              label: "Austria",
+              desc: "Schengen visa handled through VFS Global Austria",
+              href: "/uae/visa/austria-visa",
+            },
+            {
+              flag: "cz",
+              label: "Czech Republic",
+              desc: "Schengen visa handled through VFS Global Czech Republic",
+              href: "/uae/visa/czech-republic-visa",
+            },
+            {
               flag: "fr",
               label: "France",
               desc: "Schengen visa handled through VFS Global France",
@@ -120,10 +137,28 @@ const defaultPages = [
               href: "/uae/visa/italy-visa",
             },
             {
+              flag: "nl",
+              label: "Netherlands",
+              desc: "Schengen visa handled through VFS Global Netherlands",
+              href: "/uae/visa/netherlands-visa",
+            },
+            {
+              flag: "pt",
+              label: "Portugal",
+              desc: "Schengen visa handled through VFS Global Portugal",
+              href: "/uae/visa/portugal-visa",
+            },
+            {
               flag: "es",
               label: "Spain",
               desc: "Schengen visa handled through BLS Spain",
               href: "/uae/visa/spain-visa",
+            },
+            {
+              flag: "ch",
+              label: "Switzerland",
+              desc: "Schengen visa handled through VFS Global Switzerland",
+              href: "/uae/visa/switzerland-visa",
             },
             {
               flag: "gb",

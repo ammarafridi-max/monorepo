@@ -2,12 +2,10 @@
 
 import Container from "../../shared/layout/Container.js";
 import SectionHead from "./VisaSectionHead.js";
-import VisaGuideLink from "./VisaGuideLink.js";
 
 export default function VisaPricingBreakdown({
   rows = [],
   countryName = "",
-  guide,
   term = "visa",
 }) {
   const Term = term.charAt(0).toUpperCase() + term.slice(1);
@@ -75,10 +73,6 @@ export default function VisaPricingBreakdown({
           through at cost and may change without notice.
         </p>
 
-        <VisaGuideLink
-          guide={guide}
-          label={`Read our guide on the full cost breakdown of a ${subject}`}
-        />
       </Container>
     </section>
   );

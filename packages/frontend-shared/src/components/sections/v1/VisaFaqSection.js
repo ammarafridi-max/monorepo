@@ -1,9 +1,8 @@
 import Container from "../../shared/layout/Container.js";
 import SectionHead from "./VisaSectionHead.js";
-import VisaGuideLink from "./VisaGuideLink.js";
 import FaqAccordion from "../../ui/v2/FaqAccordion.js";
 
-export default function VisaFaqSection({ faqs = [], countryName, guide, term = "visa" }) {
+export default function VisaFaqSection({ faqs = [], countryName, term = "visa" }) {
   if (!faqs.length) return null;
   const Term = term.charAt(0).toUpperCase() + term.slice(1);
   const subject = countryName ? `${countryName} ${term}` : term;
@@ -27,7 +26,6 @@ export default function VisaFaqSection({ faqs = [], countryName, guide, term = "
           ))}
         </div>
 
-        <VisaGuideLink guide={guide} label={`Read our complete ${subject} guide`} />
       </Container>
     </section>
   );

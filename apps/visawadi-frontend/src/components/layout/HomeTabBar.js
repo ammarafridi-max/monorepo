@@ -12,6 +12,8 @@ const TABS = [
   { href: "/blog", label: "Guides", icon: BookOpen },
 ];
 
+const VISA_DETAIL_PATH = /^\/[^/]+\/visa\/[^/]+/;
+
 function isCurrent(href, pathname) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname?.startsWith(`${href}/`);
@@ -19,6 +21,7 @@ function isCurrent(href, pathname) {
 
 export default function HomeTabBar() {
   const pathname = usePathname();
+  if (VISA_DETAIL_PATH.test(pathname ?? "")) return null;
 
   return (
     <nav

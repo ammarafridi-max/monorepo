@@ -7,11 +7,16 @@ const VISA_BY_SLUG_TOKEN = [
   { tokens: ['italy'], href: '/uae/visa/italy-visa', label: 'Italy visa', price: 'From AED 299' },
   { tokens: ['spain'], href: '/uae/visa/spain-visa', label: 'Spain visa', price: 'From AED 299' },
   { tokens: ['greece'], href: '/uae/visa/greece-visa', label: 'Greece visa', price: 'From AED 299' },
+  { tokens: ['switzerland', 'swiss'], href: '/uae/visa/switzerland-visa', label: 'Switzerland visa', price: 'From AED 299' },
+  { tokens: ['netherlands', 'dutch', 'amsterdam'], href: '/uae/visa/netherlands-visa', label: 'Netherlands visa', price: 'From AED 299' },
+  { tokens: ['austria', 'vienna'], href: '/uae/visa/austria-visa', label: 'Austria visa', price: 'From AED 299' },
+  { tokens: ['czech', 'prague'], href: '/uae/visa/czech-republic-visa', label: 'Czech Republic visa', price: 'From AED 299' },
+  { tokens: ['portugal', 'lisbon'], href: '/uae/visa/portugal-visa', label: 'Portugal visa', price: 'From AED 299' },
   { tokens: ['saudi', 'umrah'], href: '/uae/visa/saudi-arabia', label: 'Saudi visa', price: 'AED 700' },
   { tokens: ['uk-visa', 'united-kingdom', 'uk-standard', 'uk-visitor', 'long-stay-uk'], href: '/uae/visa/united-kingdom', label: 'UK visa', price: 'From AED 699' },
   { tokens: ['usa', 'us-visa', 'us-tourist', 'b1b2', 'b1-b2', 'ds-160'], href: '/uae/visa/usa', label: 'US visa', price: 'From AED 799' },
   { tokens: ['canada', 'ircc'], href: '/uae/visa/canada', label: 'Canada visa', price: 'From AED 699' },
-  { tokens: ['schengen', 'netherlands', 'switzerland'], href: '/uae/visa/schengen', label: 'Schengen visa', price: 'From AED 299' },
+  { tokens: ['schengen'], href: '/uae/visa/schengen', label: 'Schengen visa', price: 'From AED 299' },
 ];
 
 function resolveVisa(blog) {

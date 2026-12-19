@@ -5,8 +5,7 @@ const DIRECTORY = `/${DEFAULT_COUNTRY.slug}`;
 export const NAV_LINKS = [
   { label: "Destinations", href: DIRECTORY, menu: true },
   { label: "Visa check", href: "/visa-check" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Support", href: "/contact" },
+  { label: "Contact us", href: "/contact" },
 ];
 
 export const DESTINATIONS_MENU = {
@@ -19,21 +18,20 @@ export const DESTINATIONS_MENU = {
     { slug: "saudi-arabia", label: "Saudi Arabia", code: "SA", desc: "Tourist and visit visas" },
   ],
   schengen: [
+    { slug: "austria-visa", label: "Austria" },
+    { slug: "czech-republic-visa", label: "Czech Republic" },
     { slug: "france-visa", label: "France" },
     { slug: "germany-visa", label: "Germany" },
     { slug: "greece-visa", label: "Greece" },
     { slug: "italy-visa", label: "Italy" },
+    { slug: "netherlands-visa", label: "Netherlands" },
+    { slug: "portugal-visa", label: "Portugal" },
     { slug: "spain-visa", label: "Spain" },
+    { slug: "switzerland-visa", label: "Switzerland" },
   ],
 };
 
 export const PRIMARY_ACTION = { label: "Apply for a visa", href: DIRECTORY };
-
-export const SECONDARY_ACTION = {
-  label: "Track application",
-  href: "/apply/login",
-  nofollow: true,
-};
 
 export const FOOTER_COLUMNS = [
   {
@@ -50,11 +48,16 @@ export const FOOTER_COLUMNS = [
   {
     heading: "Schengen countries",
     links: [
+      { label: "Austria", href: `${DIRECTORY}/visa/austria-visa` },
+      { label: "Czech Republic", href: `${DIRECTORY}/visa/czech-republic-visa` },
       { label: "France", href: `${DIRECTORY}/visa/france-visa` },
       { label: "Germany", href: `${DIRECTORY}/visa/germany-visa` },
       { label: "Greece", href: `${DIRECTORY}/visa/greece-visa` },
       { label: "Italy", href: `${DIRECTORY}/visa/italy-visa` },
+      { label: "Netherlands", href: `${DIRECTORY}/visa/netherlands-visa` },
+      { label: "Portugal", href: `${DIRECTORY}/visa/portugal-visa` },
       { label: "Spain", href: `${DIRECTORY}/visa/spain-visa` },
+      { label: "Switzerland", href: `${DIRECTORY}/visa/switzerland-visa` },
     ],
   },
   {

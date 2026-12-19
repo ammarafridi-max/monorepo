@@ -1,18 +1,18 @@
 export const TRUST_ASSURANCES = [
   {
-    title: "Every document reviewed",
-    caption: "A specialist checks your file against current embassy requirements before it is submitted.",
-    icon: "FileCheck",
+    title: "97% approval rate",
+    caption: "A specialist checks every document against current embassy requirements before your file is submitted.",
+    icon: "BadgeCheck",
   },
   {
-    title: "Refusals reanalysed",
-    caption: "Been refused before? We start from the refusal notice and rebuild the file around the stated grounds.",
-    icon: "RotateCcw",
+    title: "25+ years of experience",
+    caption: "Our team has been preparing visa applications for UAE residents for more than 25 years.",
+    icon: "Award",
   },
   {
-    title: "Support in your language",
-    caption: "You are matched with a specialist who speaks your language.",
-    icon: "Languages",
+    title: "10K+ applications every year",
+    caption: "UAE residents trust us with more than 10,000 visa applications a year, across every destination we cover.",
+    icon: "Users",
   },
   {
     title: "Fees passed through at cost",
@@ -25,7 +25,9 @@ export const TRUST_SUBTITLE =
   "What every application gets, whichever package you choose.";
 
 export const HERO_TRUST_ITEMS = [
-  { icon: "FileCheck", label: "Every document reviewed" },
-  { icon: "RotateCcw", label: "Refusals reanalysed" },
-  { icon: "Languages", label: "Support in your language" },
+  { icon: "FileCheck", label: "10K+ applications every year" },
+  { icon: "BadgeCheck", label: "97% approval rate" },
+  { icon: "Award", label: "25+ years of experience" },
 ];
+
+export const TRUSTPILOT_URL = "https://www.trustpilot.com/review/visawadi.com";

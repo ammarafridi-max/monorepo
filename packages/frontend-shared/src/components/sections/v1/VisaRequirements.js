@@ -3,9 +3,8 @@
 import { ChevronRight } from "lucide-react";
 import Container from "../../shared/layout/Container.js";
 import SectionHead from "./VisaSectionHead.js";
-import VisaGuideLink from "./VisaGuideLink.js";
 
-export default function VisaRequirements({ sections = [], countryName = "", guide, term = "visa" }) {
+export default function VisaRequirements({ sections = [], countryName = "", term = "visa" }) {
   const Term = term.charAt(0).toUpperCase() + term.slice(1);
   const subject = countryName ? `${countryName} ${term}` : term;
   if (!sections.length) return null;
@@ -55,7 +54,6 @@ export default function VisaRequirements({ sections = [], countryName = "", guid
           ))}
         </div>
 
-        <VisaGuideLink guide={guide} label={`Read our guide on every document you need for a ${subject}`} />
       </Container>
     </section>
   );

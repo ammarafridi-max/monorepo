@@ -28,8 +28,8 @@ function buildVisaFormData({ data, file, fileFieldName = 'heroImage' }) {
     fd.append('qualifierItems', JSON.stringify(data.qualifierItems ?? []));
   }
 
-  if (data.sectionGuides !== undefined) {
-    fd.append('sectionGuides', JSON.stringify(data.sectionGuides ?? {}));
+  if (data.relatedGuides !== undefined) {
+    fd.append('relatedGuides', JSON.stringify((data.relatedGuides ?? []).filter(Boolean)));
   }
 
   const jsonArrayFields = [

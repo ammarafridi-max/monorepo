@@ -3,14 +3,13 @@
 import * as LucideIcons from "lucide-react";
 import Container from "../../shared/layout/Container.js";
 import SectionHead from "./VisaSectionHead.js";
-import VisaGuideLink from "./VisaGuideLink.js";
 
 function resolveIcon(name, fallback = "Circle") {
   if (!name) return LucideIcons[fallback] || LucideIcons.Circle;
   return LucideIcons[name] || LucideIcons[fallback] || LucideIcons.Circle;
 }
 
-export default function VisaProcess({ steps = [], countryName = "", guide, term = "visa" }) {
+export default function VisaProcess({ steps = [], countryName = "", term = "visa" }) {
   if (!steps.length) return null;
   const Term = term.charAt(0).toUpperCase() + term.slice(1);
   const prefix = countryName ? `${countryName} ${Term}` : Term;
@@ -54,7 +53,6 @@ export default function VisaProcess({ steps = [], countryName = "", guide, term 
           })}
         </div>
 
-        <VisaGuideLink guide={guide} label={`Read our guide on the complete ${subject} process`} />
       </Container>
     </section>
   );

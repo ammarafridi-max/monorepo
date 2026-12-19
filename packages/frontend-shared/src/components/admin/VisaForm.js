@@ -14,30 +14,19 @@ function guideId(value) {
   return typeof value === 'object' ? String(value._id || '') : String(value);
 }
 
+const RELATED_GUIDE_SLOTS = [0, 1, 2];
+
 function GuideSelect({ blogs, isLoading, ...props }) {
   return (
     <select
       {...props}
       className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-700"
     >
-      <option value="">{isLoading ? 'Loading posts…' : 'No linked guide'}</option>
+      <option value="">{isLoading ? 'Loading posts…' : 'No post selected'}</option>
       {blogs.map((b) => (
         <option key={b._id} value={b._id}>{b.title}</option>
       ))}
     </select>
-  );
-}
-
-function GuideField({ name, register, blogs, isLoading }) {
-  return (
-    <div className="pt-4 mt-1 border-t border-gray-100">
-      <Field
-        label="Linked Guide (optional)"
-        hint="Adds a “Read our guide” link at the end of this section on the live page."
-      >
-        <GuideSelect {...register(name)} blogs={blogs} isLoading={isLoading} />
-      </Field>
-    </div>
   );
 }
 
@@ -81,13 +70,7 @@ export default function VisaForm({
       metaTitle:           initialData?.metaTitle           || '',
       metaDescription:     initialData?.metaDescription     || '',
       qualifierItems:      initialData?.qualifierItems      || [],
-      sectionGuides: {
-        packages:     guideId(initialData?.sectionGuides?.packages),
-        process:      guideId(initialData?.sectionGuides?.process),
-        requirements: guideId(initialData?.sectionGuides?.requirements),
-        pricing:      guideId(initialData?.sectionGuides?.pricing),
-        faqs:         guideId(initialData?.sectionGuides?.faqs),
-      },
+      relatedGuides: RELATED_GUIDE_SLOTS.map((i) => guideId(initialData?.relatedGuides?.[i])),
       packages:            initialData?.packages            || [],
       processSteps:        initialData?.processSteps        || [],
       requirementSections: initialData?.requirementSections || [],
@@ -439,7 +422,6 @@ export default function VisaForm({
               {pkgFields.length === 3 && (
                 <p className="text-[11px] text-gray-400">Maximum 3 packages reached.</p>
               )}
-              <GuideField name="sectionGuides.packages" register={register} blogs={blogs} isLoading={isLoadingBlogs} />
             </div>
           </Card>
 
@@ -472,7 +454,6 @@ export default function VisaForm({
               {stepFields.length === 7 && (
                 <p className="text-[11px] text-gray-400">Maximum 7 steps reached.</p>
               )}
-              <GuideField name="sectionGuides.process" register={register} blogs={blogs} isLoading={isLoadingBlogs} />
             </div>
           </Card>
 
@@ -533,7 +514,6 @@ export default function VisaForm({
               {reqFields.length === 10 && (
                 <p className="text-[11px] text-gray-400">Maximum 10 sections reached.</p>
               )}
-              <GuideField name="sectionGuides.requirements" register={register} blogs={blogs} isLoading={isLoadingBlogs} />
             </div>
           </Card>
 
@@ -574,7 +554,6 @@ export default function VisaForm({
               {pricFields.length === 15 && (
                 <p className="text-[11px] text-gray-400">Maximum 15 items reached.</p>
               )}
-              <GuideField name="sectionGuides.pricing" register={register} blogs={blogs} isLoading={isLoadingBlogs} />
             </div>
           </Card>
 
@@ -775,9 +754,21 @@ export default function VisaForm({
                 {faqFields.length === 30 && (
                   <p className="text-[11px] text-gray-400">Maximum 30 FAQs reached.</p>
                 )}
-                <GuideField name="sectionGuides.faqs" register={register} blogs={blogs} isLoading={isLoadingBlogs} />
               </div>
             )}
+          </Card>
+
+          <Card title="Related Blog Posts" collapsible>
+            <div className="space-y-4">
+              <p className="text-[11px] text-gray-400">
+                Pick up to 3 published posts. They show in one blog section near the end of the live page.
+              </p>
+              {RELATED_GUIDE_SLOTS.map((i) => (
+                <Field key={i} label={`Post ${i + 1}`}>
+                  <GuideSelect {...register(`relatedGuides.${i}`)} blogs={blogs} isLoading={isLoadingBlogs} />
+                </Field>
+              ))}
+            </div>
           </Card>
 
           <Card title="Final Call-to-Action" collapsible>

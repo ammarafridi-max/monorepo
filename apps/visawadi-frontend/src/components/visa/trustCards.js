@@ -15,7 +15,7 @@ function words(...parts) {
 }
 
 export function mergeTrustCards(items = [], assurances = []) {
-  const own = items.map((i) => ({ title: i.title, text: i.description }));
+  const own = items.map((i) => ({ title: i.title, text: i.description, icon: i.icon }));
   if (!assurances.length) return own;
 
   const assuranceWords = assurances.map((a) => words(a.title, a.caption));
@@ -26,6 +26,6 @@ export function mergeTrustCards(items = [], assurances = []) {
 
   return [
     ...unique,
-    ...assurances.map((a) => ({ title: a.title, text: a.caption })),
+    ...assurances.map((a) => ({ title: a.title, text: a.caption, icon: a.icon })),
   ].slice(0, 4);
 }

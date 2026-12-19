@@ -30,7 +30,6 @@ export default function VisaDetailPage({ visa, schema, breadcrumbJsonLd, whatsap
 
   if (!visa) return null;
 
-  const guides = visa.sectionGuides || {};
   const cheapest = (visa.packages ?? []).reduce(
     (min, p) => (min == null || Number(p.price) < Number(min.price) ? p : min),
     null,
@@ -78,14 +77,12 @@ export default function VisaDetailPage({ visa, schema, breadcrumbJsonLd, whatsap
         term={term}
         packages={visa.packages}
         countryName={visa.countryName}
-        guide={guides.packages}
         onPackageSelect={(name) => openModal(name, "package_card")}
       />
       <VisaProcess
         term={term}
         steps={visa.processSteps}
         countryName={visa.countryName}
-        guide={guides.process}
       />
       <VisaInlineCta
         text={`Not sure which package fits? A specialist will walk you through the ${country} process on a free call.`}
@@ -96,7 +93,6 @@ export default function VisaDetailPage({ visa, schema, breadcrumbJsonLd, whatsap
         term={term}
         sections={visa.requirementSections}
         countryName={visa.countryName}
-        guide={guides.requirements}
       />
       <VisaInlineCta
         text="Missing a document on this list? Tell us on the call and we will work out what can replace it."
@@ -107,7 +103,6 @@ export default function VisaDetailPage({ visa, schema, breadcrumbJsonLd, whatsap
         term={term}
         rows={visa.pricingBreakdown}
         countryName={visa.countryName}
-        guide={guides.pricing}
       />
       <VisaInlineCta
         text="These are the only fees you will pay. Get a quote for your group on a free call."
@@ -120,7 +115,6 @@ export default function VisaDetailPage({ visa, schema, breadcrumbJsonLd, whatsap
         term={term}
         faqs={visa.faqs}
         countryName={visa.countryName}
-        guide={guides.faqs}
       />
       <VisaFinalCta
         whatsappUrl={whatsappUrl}

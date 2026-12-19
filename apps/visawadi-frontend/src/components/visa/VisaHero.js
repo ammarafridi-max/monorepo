@@ -12,8 +12,6 @@ export default function VisaHero({
   imageUrl,
   imageAlt,
   trustItems = [],
-  fromPrice,
-  currency = "AED",
   onCtaClick,
 }) {
   return (
@@ -70,16 +68,6 @@ export default function VisaHero({
               />
             )}
           </div>
-          {fromPrice != null && (
-            <div className="absolute bottom-4 left-4 rounded-[18px] bg-surface px-[18px] py-3.5 shadow-sheet md:bottom-5 md:left-5">
-              <p className="text-[11.5px] font-medium text-ink-body md:text-[13px]">
-                Packages from
-              </p>
-              <p className="text-[22px] font-medium tracking-[-0.03em] text-ink md:text-[26px]">
-                {currency} {Number(fromPrice).toLocaleString()}
-              </p>
-            </div>
-          )}
         </div>
       </Container>
     </section>
