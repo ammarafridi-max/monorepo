@@ -18,6 +18,8 @@
     "@travel-suite/brevo": "workspace:*",
     "@travel-suite/cloudinary": "workspace:*",
     "@travel-suite/google-ads-conversions": "workspace:*",
+    "@travel-suite/meta-ads": "workspace:*",
+    "@travel-suite/meta-ads-admin": "workspace:*",
     "@travel-suite/meta-capi": "workspace:*",
     "@travel-suite/notifications": "workspace:*",
     "@travel-suite/openai-ads": "workspace:*",

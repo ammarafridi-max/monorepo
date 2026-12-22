@@ -105,6 +105,10 @@ export const metaConfig = () => ({
   pixelId: process.env.META_PIXEL_ID,
   capiAccessToken: process.env.META_CAPI_ACCESS_TOKEN,
   testEventCode: process.env.META_TEST_EVENT_CODE,
+  adsToken: process.env.META_ADS_TOKEN,
+  adAccountId: process.env.META_AD_ACCOUNT_ID,
+  pageId: process.env.META_PAGE_ID,
+  adsMaxDailyBudget: parseNumber(process.env.META_ADS_MAX_DAILY_BUDGET, 500),
 });
 
 export const ga4Config = () => ({

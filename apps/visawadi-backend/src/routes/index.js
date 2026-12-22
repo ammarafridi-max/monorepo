@@ -10,6 +10,8 @@ import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conve
 import { createOpenAICapiClient } from "@travel-suite/openai-capi";
 import { createOpenAIAdsClient } from "@travel-suite/openai-ads";
 import { createOpenAIAdsRouter } from "@travel-suite/openai-ads-admin";
+import { createMetaAdsClient } from "@travel-suite/meta-ads";
+import { createMetaAdsRouter } from "@travel-suite/meta-ads-admin";
 import { createOpenAIEventsRouter } from "./openaiEvents.js";
 import { createVisaRequirementsRouter } from "@travel-suite/visa-requirements";
 import { createUsersRouter } from "@travel-suite/users";
@@ -164,6 +166,34 @@ const { router: openaiAdsRouter } = createOpenAIAdsRouter({
   },
 });
 router.use("/openai-ads", openaiAdsRouter);
+
+const { router: metaAdsRouter } = createMetaAdsRouter({
+  adsClient: createMetaAdsClient({
+    accessToken: config.meta.adsToken,
+    adAccountId: config.meta.adAccountId,
+    logger,
+  }),
+  auth,
+  pixelId: config.meta.pixelId,
+  pageId: config.meta.pageId,
+  maxDailyBudget: config.meta.adsMaxDailyBudget,
+  countryOptions: ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "Kuwait", "Bahrain"],
+  logger,
+  listOwnSales: async ({ from, to }) => {
+    const VisaLead = db.models["visa-lead"];
+    if (!VisaLead) return [];
+    const leads = await VisaLead.find(
+      {
+        status: "converted",
+        createdAt: { $gte: from, $lt: to },
+        "attribution.last.channel": "meta_ads",
+      },
+      { createdAt: 1, "attribution.last.campaign": 1 },
+    ).lean();
+    return leads.map((lead) => ({ createdAt: lead.createdAt, campaign: lead.attribution?.last?.campaign }));
+  },
+});
+router.use("/meta-ads", metaAdsRouter);
 
 const { router: visaRequirementsRouter } = createVisaRequirementsRouter({
   db,

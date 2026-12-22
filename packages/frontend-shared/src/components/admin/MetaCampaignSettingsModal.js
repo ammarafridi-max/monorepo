@@ -59,13 +59,19 @@ export default function MetaCampaignSettingsModal({ campaign, options, currency,
   return (
     <Sheet title={`${campaign.name} settings`} onClose={onClose}>
       <div className="space-y-4">
-        <Field label="Count a sale when">
-          <select className={inputCls} value={conversionGoal} onChange={(e) => setConversionGoal(e.target.value)}>
-            {options.conversionGoals.map((g) => (
-              <option key={g.value} value={g.value}>{g.label}</option>
-            ))}
-          </select>
-        </Field>
+        {options.goalLocked ? (
+          <Field label="Goal" hint="Meta does not let a running campaign change its goal.">
+            <p className="text-sm text-gray-900">{options.conversionGoals.find((g) => g.value === conversionGoal)?.label ?? '—'}</p>
+          </Field>
+        ) : (
+          <Field label="Count a sale when">
+            <select className={inputCls} value={conversionGoal} onChange={(e) => setConversionGoal(e.target.value)}>
+              {options.conversionGoals.map((g) => (
+                <option key={g.value} value={g.value}>{g.label}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Countries">
           <ToggleChips options={options.countries} value={countries} onChange={setCountries} />
         </Field>

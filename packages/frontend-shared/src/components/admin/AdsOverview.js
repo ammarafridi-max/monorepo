@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import AdminFab from './AdminFab';
 import AdsDateRangeMenu, { presetRange } from './AdsDateRangeMenu';
 import AdsStatsMenu, { AdsStatsModal } from './AdsStatsMenu';
@@ -35,6 +37,7 @@ export default function AdsOverview({
   icon: Icon,
   settingsModal: SettingsModal,
   loadOverview,
+  actions,
   basePath,
   ownSalesNote = 'Our sales come from our own records.',
 }) {
@@ -43,16 +46,40 @@ export default function AdsOverview({
   const [edits, setEdits] = useState({});
   const [settingsFor, setSettingsFor] = useState(null);
   const [statsFor, setStatsFor] = useState(null);
-  const overview = loadOverview({ from: range.from, to: range.to });
-  const { currency, settingsOptions } = overview;
-  const campaigns = overview.campaigns.map((c) => ({ ...c, ...edits[c.id] })).filter((c) => !c.deleted);
-  const daily = sumDaily(overview.daily, campaigns);
-  const goalLabel = (value) => settingsOptions.conversionGoals.find((g) => g.value === value)?.short ?? '—';
+  const queryClient = useQueryClient();
+  const queryKey = ['ads-overview', title, range.from, range.to];
+  const { data: overview, error, isFetching } = useQuery({
+    queryKey,
+    queryFn: () => loadOverview({ from: range.from, to: range.to }),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  const currency = overview?.currency;
+  const settingsOptions = overview?.settingsOptions;
+  const campaigns = (overview?.campaigns ?? []).map((c) => ({ ...c, ...edits[c.id] })).filter((c) => !c.deleted);
+  const daily = overview ? sumDaily(overview.daily, campaigns) : [];
+  const goalLabel = (value) => settingsOptions?.conversionGoals.find((g) => g.value === value)?.short ?? '—';
   const settingsCampaign = campaigns.find((c) => c.id === settingsFor);
   const statsCampaign = campaigns.find((c) => c.id === statsFor);
 
-  function updateCampaign(id, changes) {
+  const dropEdit = (id) =>
+    setEdits((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+
+  async function updateCampaign(id, changes, send) {
     setEdits((prev) => ({ ...prev, [id]: { ...prev[id], ...changes } }));
+    if (!send) return;
+    try {
+      await send();
+      await queryClient.invalidateQueries({ queryKey: ['ads-overview', title] });
+      dropEdit(id);
+    } catch (err) {
+      dropEdit(id);
+      toast.error(err.message || 'That did not save');
+    }
   }
   const totals = summariseAds(campaigns);
 
@@ -70,14 +97,16 @@ export default function AdsOverview({
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-        {campaigns.length === 0 ? (
+        {!overview || campaigns.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center gap-2">
             <Icon size={22} className="text-gray-300" />
-            <p className="text-sm text-gray-500">No campaigns in this period</p>
+            <p className="text-sm text-gray-500">
+              {error ? error.message : !overview ? 'Loading…' : 'No campaigns in this period'}
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[1000px]">
+            <table className={`w-full text-sm min-w-[1000px] transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50/60">
                   {columns.map((h) => (
@@ -92,7 +121,7 @@ export default function AdsOverview({
                       <CampaignNameCell
                         key={c.name}
                         name={c.name}
-                        onRename={(name) => updateCampaign(c.id, { name })}
+                        onRename={(name) => updateCampaign(c.id, { name }, actions && (() => actions.rename(c.id, name)))}
                         onSettings={() => setSettingsFor(c.id)}
                         onStats={() => setStatsFor(c.id)}
                       />
@@ -104,7 +133,7 @@ export default function AdsOverview({
                         dailyBudget={c.dailyBudget}
                         currency={currency}
                         placesName={placesName}
-                        onChange={(status) => updateCampaign(c.id, { status })}
+                        onChange={(status) => updateCampaign(c.id, { status }, actions && (() => actions.setStatus(c.id, status)))}
                       />
                     </td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{goalLabel(c.conversionGoal)}</td>
@@ -118,7 +147,7 @@ export default function AdsOverview({
                         name={c.name}
                         placesName={placesName}
                         reportsName={reportsName}
-                        onDelete={() => updateCampaign(c.id, { deleted: true })}
+                        onDelete={() => updateCampaign(c.id, { deleted: true }, actions && (() => actions.remove(c.id)))}
                       />
                     </td>
                   </tr>
@@ -141,7 +170,7 @@ export default function AdsOverview({
 
       <p className="text-xs text-gray-500">
         {platformName} says is what {platformName} credits to your ads. {ownSalesNote} Cost per sale uses our sales.
-        {overview.isSample && ' Sample numbers.'}
+        {overview?.isSample && ' Sample numbers.'}
       </p>
 
       <AdminFab href={`${basePath}/new`} label="Create a new ad campaign" />
@@ -162,7 +191,9 @@ export default function AdsOverview({
           campaign={settingsCampaign}
           options={settingsOptions}
           currency={currency}
-          onSave={(changes) => updateCampaign(settingsCampaign.id, changes)}
+          onSave={(changes) =>
+            updateCampaign(settingsCampaign.id, changes, actions && (() => actions.saveSettings(settingsCampaign.id, changes)))
+          }
           onClose={() => setSettingsFor(null)}
         />
       )}

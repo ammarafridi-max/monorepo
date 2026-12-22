@@ -1,24 +1,15 @@
-'use client';
+"use client";
 
-import { useId, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Check, Plus, Search, X } from 'lucide-react';
-import { inputFieldCls } from './formClasses';
-import AdsKeywordEditor from './AdsKeywordEditor';
-import AdsAdEditor, { adContentProblem, emptyAdContent } from './AdsAdEditor';
+import { useId, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Plus } from "lucide-react";
+import { inputFieldCls } from "./formClasses";
+import { SearchPicker, labelCls } from "./AdsFormParts";
 
 const MONTH_DAYS = 30.4;
 
 let nextKey = 1;
 const key = () => `n${nextKey++}`;
-
-function newAd(number, adDefaults) {
-  return { key: key(), name: `Ad ${number}`, ...emptyAdContent(adDefaults) };
-}
-
-function newGroup(number, adNumber, adDefaults) {
-  return { key: key(), name: `Ad group ${number}`, keywords: [], ads: [newAd(adNumber, adDefaults)] };
-}
 
 function TreeRow({ depth, label, selected, onSelect }) {
   return (
@@ -28,8 +19,8 @@ function TreeRow({ depth, label, selected, onSelect }) {
       style={{ paddingLeft: 12 + depth * 20 }}
       className={`w-full min-h-[38px] py-2 pr-2.5 rounded-lg text-left text-[13.5px] truncate transition-colors ${
         selected
-          ? 'bg-primary-50 text-primary-700 font-semibold'
-          : 'text-gray-700 hover:bg-gray-50'
+          ? "bg-primary-50 text-primary-700 font-semibold"
+          : "text-gray-700 hover:bg-gray-50"
       }`}
     >
       {label}
@@ -37,97 +28,10 @@ function TreeRow({ depth, label, selected, onSelect }) {
   );
 }
 
-function SearchPicker({ id, label, placeholder, options, value, onChange }) {
-  const [query, setQuery] = useState('');
-  const needle = query.trim().toLowerCase();
-  const results = needle ? options.filter((o) => o.toLowerCase().includes(needle)) : [];
-
-  const toggle = (option) => {
-    onChange(value.includes(option) ? value.filter((v) => v !== option) : [...value, option]);
-    setQuery('');
-  };
-
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-[13px] font-semibold text-gray-700">
-        {label}
-      </label>
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {value.map((v) => (
-            <span
-              key={v}
-              className="inline-flex items-center gap-1 h-[30px] pl-2.5 pr-1 rounded-full bg-primary-50 text-primary-700 text-[13px] font-semibold"
-            >
-              {v}
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((x) => x !== v))}
-                aria-label={`Remove ${v}`}
-                className="w-[22px] h-[22px] rounded-full flex items-center justify-center hover:bg-primary-100"
-              >
-                <X size={12} strokeWidth={2.5} />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-        <input
-          id={id}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setQuery('');
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              if (results[0]) toggle(results[0]);
-            }
-          }}
-          placeholder={placeholder}
-          autoComplete="off"
-          className={`${inputFieldCls} h-11 pl-9`}
-        />
-      </div>
-      {needle && (
-        <div className="max-h-52 overflow-y-auto p-1.5 rounded-xl border border-gray-200 bg-white shadow-lg shadow-gray-900/5">
-          {results.length === 0 ? (
-            <p className="px-3 py-2 text-[13px] text-gray-500">No match</p>
-          ) : (
-            results.map((option) => {
-              const on = value.includes(option);
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => toggle(option)}
-                  className={`w-full h-[38px] px-3 rounded-lg flex items-center gap-2.5 text-left text-[13.5px] hover:bg-gray-50 ${
-                    on ? 'font-semibold text-gray-900' : 'text-gray-800'
-                  }`}
-                >
-                  <span
-                    className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 ${
-                      on ? 'bg-primary-700 text-white' : 'border border-gray-300 bg-white'
-                    }`}
-                  >
-                    {on && <Check size={12} strokeWidth={3} />}
-                  </span>
-                  {option}
-                </button>
-              );
-            })
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function NameField({ id, label, value, onChange, note }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-semibold text-gray-700">
+      <label htmlFor={id} className={labelCls}>
         {label}
       </label>
       <input
@@ -142,6 +46,7 @@ function NameField({ id, label, value, onChange, note }) {
 }
 
 export default function AdsCampaignBuilder({
+  platform,
   backHref,
   backLabel,
   options,
@@ -151,54 +56,82 @@ export default function AdsCampaignBuilder({
   onGenerate,
 }) {
   const uid = useId();
-  const [name, setName] = useState('');
-  const [budget, setBudget] = useState('');
+  const [name, setName] = useState("");
+  const [budget, setBudget] = useState("");
   const [objective, setObjective] = useState(options.objectives[0]?.value);
   const [countries, setCountries] = useState(defaults.countries ?? []);
   const [languages, setLanguages] = useState(defaults.languages ?? []);
-  const [groups, setGroups] = useState(() => [newGroup(1, 1, defaults.ad)]);
-  const [selected, setSelected] = useState({ type: 'campaign' });
-  const [error, setError] = useState('');
+  const groupWord = platform.groupLabel.toLowerCase();
+  const newAd = (number) => ({
+    key: key(),
+    name: `Ad ${number}`,
+    ...platform.newAdContent(defaults.ad),
+  });
+  const newGroup = (number, ads) => ({
+    key: key(),
+    name: `${platform.groupLabel} ${number}`,
+    ...platform.newGroupContent(defaults.group),
+    ads,
+  });
+  const [groups, setGroups] = useState(() => [newGroup(1, [newAd(1)])]);
+  const [selected, setSelected] = useState({ type: "campaign" });
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const adCount = useMemo(() => groups.reduce((n, g) => n + g.ads.length, 0), [groups]);
+  const adCount = useMemo(
+    () => groups.reduce((n, g) => n + g.ads.length, 0),
+    [groups],
+  );
   const monthly = Math.round((Number(budget) || 0) * MONTH_DAYS);
 
   const selectedGroupIndex = () => {
-    if (selected.type === 'campaign') return groups.length - 1;
+    if (selected.type === "campaign") return groups.length - 1;
     const index = groups.findIndex((g) => g.key === selected.groupKey);
     return index === -1 ? groups.length - 1 : index;
   };
 
   const addGroup = () => {
-    const group = { key: key(), name: `Ad group ${groups.length + 1}`, keywords: [], ads: [] };
+    const group = newGroup(groups.length + 1, []);
     setGroups([...groups, group]);
-    setSelected({ type: 'group', groupKey: group.key });
+    setSelected({ type: "group", groupKey: group.key });
   };
 
   const addAd = () => {
     if (groups.length === 0) {
-      const group = newGroup(1, adCount + 1, defaults.ad);
+      const group = newGroup(1, [newAd(adCount + 1)]);
       setGroups([group]);
-      setSelected({ type: 'ad', groupKey: group.key, adKey: group.ads[0].key });
+      setSelected({ type: "ad", groupKey: group.key, adKey: group.ads[0].key });
       return;
     }
     const index = selectedGroupIndex();
-    const ad = newAd(adCount + 1, defaults.ad);
-    setGroups(groups.map((g, i) => (i === index ? { ...g, ads: [...g.ads, ad] } : g)));
-    setSelected({ type: 'ad', groupKey: groups[index].key, adKey: ad.key });
+    const ad = newAd(adCount + 1);
+    setGroups(
+      groups.map((g, i) => (i === index ? { ...g, ads: [...g.ads, ad] } : g)),
+    );
+    setSelected({ type: "ad", groupKey: groups[index].key, adKey: ad.key });
   };
 
   const updateGroup = (groupKey, changes) =>
-    setGroups(groups.map((g) => (g.key === groupKey ? { ...g, ...changes } : g)));
+    setGroups((current) =>
+      current.map((g) => (g.key === groupKey ? { ...g, ...changes } : g)),
+    );
 
   const updateAd = (groupKey, adKey, change) =>
     setGroups((current) =>
       current.map((g) =>
         g.key === groupKey
-          ? { ...g, ads: g.ads.map((a) => (a.key === adKey ? (typeof change === 'function' ? change(a) : { ...a, ...change }) : a)) }
-          : g
-      )
+          ? {
+              ...g,
+              ads: g.ads.map((a) =>
+                a.key === adKey
+                  ? typeof change === "function"
+                    ? change(a)
+                    : { ...a, ...change }
+                  : a,
+              ),
+            }
+          : g,
+      ),
     );
 
   const selectedGroup = groups.find((g) => g.key === selected.groupKey);
@@ -207,46 +140,53 @@ export default function AdsCampaignBuilder({
   const create = async () => {
     const problem =
       name.trim().length < 3
-        ? 'Give the campaign a name of at least 3 characters.'
+        ? "Give the campaign a name of at least 3 characters."
         : !(Number(budget) > 0)
-          ? 'Set a budget per day.'
-          : countries.length === 0
-            ? 'Pick at least one country.'
-            : languages.length === 0
-              ? 'Pick at least one language.'
-              : '';
+          ? "Set a budget per day."
+          : platform.campaignTargeting && countries.length === 0
+            ? "Pick at least one country."
+            : platform.campaignTargeting && languages.length === 0
+              ? "Pick at least one language."
+              : "";
     if (problem) {
       setError(problem);
-      setSelected({ type: 'campaign' });
+      setSelected({ type: "campaign" });
       return;
     }
     for (const g of groups) {
+      const groupProblem = platform.groupProblem(g);
+      if (groupProblem) {
+        setError(`${g.name || `An ${groupWord}`}: ${groupProblem}`);
+        setSelected({ type: "group", groupKey: g.key });
+        return;
+      }
       for (const a of g.ads) {
-        const adProblem = adContentProblem(a);
+        const adProblem = platform.adProblem(a);
         if (adProblem) {
-          setError(`${a.name || 'An ad'}: ${adProblem}`);
-          setSelected({ type: 'ad', groupKey: g.key, adKey: a.key });
+          setError(`${a.name || "An ad"}: ${adProblem}`);
+          setSelected({ type: "ad", groupKey: g.key, adKey: a.key });
           return;
         }
       }
     }
-    setError('');
+    setError("");
     setSaving(true);
     try {
       await onCreate?.({
         name: name.trim(),
         dailyBudget: Number(budget),
         objective,
-        countries,
-        languages,
-        adGroups: groups.map((g) => ({ name: g.name.trim(), keywords: g.keywords, ads: g.ads.map(({ key: _key, name: adName, ...content }) => ({
-            name: adName.trim(),
-            ...content,
-            headlines: content.headlines.map((h) => h.trim()).filter(Boolean),
-            descriptions: content.descriptions.map((d) => d.trim()).filter(Boolean),
-            sitelinks: content.sitelinks.filter((s) => s.text.trim()),
-          })),
-        })),
+        ...(platform.campaignTargeting ? { countries, languages } : {}),
+        [platform.groupsKey]: groups.map(
+          ({ key: _groupKey, name: groupName, ads, ...groupContent }) => ({
+            name: groupName.trim(),
+            ...groupContent,
+            ads: ads.map(({ key: _adKey, name: adName, ...content }) => ({
+              name: adName.trim(),
+              ...platform.serializeAd(content),
+            })),
+          }),
+        ),
       });
     } finally {
       setSaving(false);
@@ -268,25 +208,33 @@ export default function AdsCampaignBuilder({
           <div className="flex flex-col gap-0.5">
             <TreeRow
               depth={0}
-              label={name.trim() || 'New campaign'}
-              selected={selected.type === 'campaign'}
-              onSelect={() => setSelected({ type: 'campaign' })}
+              label={name.trim() || "New campaign"}
+              selected={selected.type === "campaign"}
+              onSelect={() => setSelected({ type: "campaign" })}
             />
             {groups.map((g) => (
               <div key={g.key} className="flex flex-col gap-0.5">
                 <TreeRow
                   depth={1}
-                  label={g.name || 'Untitled ad group'}
-                  selected={selected.type === 'group' && selected.groupKey === g.key}
-                  onSelect={() => setSelected({ type: 'group', groupKey: g.key })}
+                  label={g.name || `Untitled ${groupWord}`}
+                  selected={
+                    selected.type === "group" && selected.groupKey === g.key
+                  }
+                  onSelect={() =>
+                    setSelected({ type: "group", groupKey: g.key })
+                  }
                 />
                 {g.ads.map((a) => (
                   <TreeRow
                     key={a.key}
                     depth={2}
-                    label={a.name || 'Untitled ad'}
-                    selected={selected.type === 'ad' && selected.adKey === a.key}
-                    onSelect={() => setSelected({ type: 'ad', groupKey: g.key, adKey: a.key })}
+                    label={a.name || "Untitled ad"}
+                    selected={
+                      selected.type === "ad" && selected.adKey === a.key
+                    }
+                    onSelect={() =>
+                      setSelected({ type: "ad", groupKey: g.key, adKey: a.key })
+                    }
                   />
                 ))}
               </div>
@@ -294,8 +242,8 @@ export default function AdsCampaignBuilder({
           </div>
           <div className="flex gap-2">
             {[
-              ['Ad group', addGroup],
-              ['Ad', addAd],
+              [platform.groupLabel, addGroup],
+              ["Ad", addAd],
             ].map(([label, onClick]) => (
               <button
                 key={label}
@@ -311,7 +259,7 @@ export default function AdsCampaignBuilder({
         </aside>
 
         <div className="flex-1 min-w-0 p-5 md:p-8 flex flex-col gap-6">
-          {selected.type === 'campaign' && (
+          {selected.type === "campaign" && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <NameField
@@ -322,7 +270,7 @@ export default function AdsCampaignBuilder({
                   note="Only you see this."
                 />
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${uid}-budget`} className="text-[13px] font-semibold text-gray-700">
+                  <label htmlFor={`${uid}-budget`} className={labelCls}>
                     Budget per day
                   </label>
                   <div className="relative">
@@ -333,18 +281,24 @@ export default function AdsCampaignBuilder({
                       id={`${uid}-budget`}
                       inputMode="numeric"
                       value={budget}
-                      onChange={(e) => setBudget(e.target.value.replace(/[^0-9]/g, ''))}
+                      onChange={(e) =>
+                        setBudget(e.target.value.replace(/[^0-9]/g, ""))
+                      }
                       className={`${inputFieldCls} h-11 pl-14`}
                     />
                   </div>
                   <p className="text-xs text-gray-500">
-                    {monthly > 0 ? `About ${currency} ${monthly.toLocaleString('en-US')} a month` : 'What you are happy to spend on an average day.'}
+                    {monthly > 0
+                      ? `About ${currency} ${monthly.toLocaleString("en-US")} a month`
+                      : "What you are happy to spend on an average day."}
                   </p>
                 </div>
               </div>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-[13px] font-semibold text-gray-700">Objective</legend>
+                <legend className="mb-2 text-[13px] font-semibold text-gray-700">
+                  Objective
+                </legend>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {options.objectives.map((o) => {
                     const on = o.value === objective;
@@ -356,73 +310,86 @@ export default function AdsCampaignBuilder({
                         onClick={() => setObjective(o.value)}
                         className={`flex flex-col gap-1 p-3.5 rounded-xl text-left transition-colors ${
                           on
-                            ? 'border-[1.5px] border-primary-700 bg-primary-50'
-                            : 'border border-gray-200 bg-white hover:border-gray-300'
+                            ? "border-[1.5px] border-primary-700 bg-primary-50"
+                            : "border border-gray-200 bg-white hover:border-gray-300"
                         }`}
                       >
-                        <span className="text-sm font-semibold text-gray-900">{o.label}</span>
-                        <span className="text-xs leading-snug text-gray-500">{o.body}</span>
+                        <span className="text-sm font-semibold text-gray-900">
+                          {o.label}
+                        </span>
+                        <span className="text-xs leading-snug text-gray-500">
+                          {o.body}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </fieldset>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
-                <SearchPicker
-                  id={`${uid}-countries`}
-                  label="Countries"
-                  placeholder="Type a country"
-                  options={options.countries}
-                  value={countries}
-                  onChange={setCountries}
-                />
-                <SearchPicker
-                  id={`${uid}-languages`}
-                  label="Languages"
-                  placeholder="Type a language"
-                  options={options.languages}
-                  value={languages}
-                  onChange={setLanguages}
-                />
-              </div>
+              {platform.campaignTargeting && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+                  <SearchPicker
+                    id={`${uid}-countries`}
+                    label="Countries"
+                    placeholder="Type a country"
+                    options={options.countries}
+                    value={countries}
+                    onChange={setCountries}
+                  />
+                  <SearchPicker
+                    id={`${uid}-languages`}
+                    label="Languages"
+                    placeholder="Type a language"
+                    options={options.languages}
+                    value={languages}
+                    onChange={setLanguages}
+                  />
+                </div>
+              )}
             </>
           )}
 
-          {selected.type === 'group' && selectedGroup && (
+          {selected.type === "group" && selectedGroup && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <NameField
                   id={`${uid}-group`}
-                  label="Ad group name"
+                  label={`${platform.groupLabel} name`}
                   value={selectedGroup.name}
                   onChange={(v) => updateGroup(selectedGroup.key, { name: v })}
                 />
               </div>
-              <AdsKeywordEditor
-                id={`${uid}-keywords`}
-                keywords={selectedGroup.keywords}
-                onChange={(keywords) => updateGroup(selectedGroup.key, { keywords })}
+              <platform.GroupFields
+                key={selectedGroup.key}
+                idPrefix={`${uid}-${selectedGroup.key}`}
+                group={selectedGroup}
+                options={options}
+                onChange={(changes) => updateGroup(selectedGroup.key, changes)}
               />
             </>
           )}
 
-          {selected.type === 'ad' && selectedGroup && selectedAd && (
+          {selected.type === "ad" && selectedGroup && selectedAd && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <NameField
                   id={`${uid}-ad`}
                   label="Ad name"
                   value={selectedAd.name}
-                  onChange={(v) => updateAd(selectedGroup.key, selectedAd.key, { name: v })}
+                  onChange={(v) =>
+                    updateAd(selectedGroup.key, selectedAd.key, { name: v })
+                  }
                   note="Only you see this."
                 />
               </div>
-              <AdsAdEditor
+              <platform.AdFields
                 key={selectedAd.key}
                 idPrefix={`${uid}-${selectedAd.key}`}
                 ad={selectedAd}
-                onChange={(change) => updateAd(selectedGroup.key, selectedAd.key, change)}
+                onChange={(change) =>
+                  updateAd(selectedGroup.key, selectedAd.key, change)
+                }
+                options={options}
                 onGenerate={onGenerate}
               />
             </>
@@ -432,7 +399,9 @@ export default function AdsCampaignBuilder({
             {error ? (
               <p className="text-xs font-medium text-red-600">{error}</p>
             ) : (
-              <p className="text-xs text-gray-500">It starts paused, so you can check it first.</p>
+              <p className="text-xs text-gray-500">
+                It starts paused, so you can check it first.
+              </p>
             )}
             <button
               type="button"
@@ -440,7 +409,7 @@ export default function AdsCampaignBuilder({
               disabled={saving}
               className="h-11 px-5 rounded-full bg-primary-700 hover:bg-primary-800 text-white text-sm font-semibold transition-colors disabled:opacity-60"
             >
-              {saving ? 'Creating…' : 'Create campaign'}
+              {saving ? "Creating…" : "Create campaign"}
             </button>
           </div>
         </div>

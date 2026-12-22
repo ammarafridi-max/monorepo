@@ -1,8 +1,18 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { ImageIcon, Plus, Sparkles, X } from 'lucide-react';
+import { useRef } from 'react';
+import { ImageIcon } from 'lucide-react';
 import { inputFieldCls } from './formClasses';
+import {
+  AddRow,
+  Counter,
+  MediaPicker,
+  RemoveButton,
+  SectionHeader,
+  TextList,
+  labelCls,
+  useGenerate,
+} from './AdsFormParts';
 
 export const AD_LIMITS = {
   headlines: { min: 3, max: 15, chars: 30 },
@@ -35,109 +45,20 @@ export function adContentProblem(ad) {
   return '';
 }
 
+export function serializeAdContent(content) {
+  return {
+    ...content,
+    headlines: content.headlines.map((h) => h.trim()).filter(Boolean),
+    descriptions: content.descriptions.map((d) => d.trim()).filter(Boolean),
+    sitelinks: content.sitelinks.filter((s) => s.text.trim()),
+  };
+}
+
 function shapeOf(width, height) {
   const ratio = width / height;
   if (Math.abs(ratio - 1.91) < 0.1) return 'Landscape';
   if (Math.abs(ratio - 1) < 0.05) return 'Square';
   return 'Other shape';
-}
-
-function Counter({ length, max }) {
-  return (
-    <span
-      className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs tabular-nums pointer-events-none ${
-        length > max ? 'text-red-700 font-semibold' : 'text-gray-500'
-      }`}
-    >
-      {length}/{max}
-    </span>
-  );
-}
-
-function RemoveButton({ label, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="w-9 h-11 shrink-0 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-50 hover:text-gray-700"
-    >
-      <X size={15} />
-    </button>
-  );
-}
-
-function SectionHeader({ title, count, onGenerate, generating, full }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-[13px] font-semibold text-gray-700">{title}</span>
-      <span className="flex items-center gap-2.5">
-        {onGenerate && (
-          <button
-            type="button"
-            onClick={onGenerate}
-            disabled={generating || full}
-            title={full ? 'You have the most allowed' : 'Write one from the landing page'}
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-primary-50 text-primary-700 text-xs font-semibold hover:bg-primary-100 transition-colors disabled:opacity-50 disabled:hover:bg-primary-50"
-          >
-            <Sparkles size={13} />
-            {generating ? 'Generating…' : 'Generate'}
-          </button>
-        )}
-        <span className="text-xs text-gray-500">{count}</span>
-      </span>
-    </div>
-  );
-}
-
-function AddRow({ label, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="self-start inline-flex items-center gap-1.5 h-[34px] px-1 text-[13px] font-semibold text-primary-700 hover:text-primary-800"
-    >
-      <Plus size={14} />
-      {label}
-    </button>
-  );
-}
-
-function TextList({ title, field, placeholder, ad, onChange, generate, generating }) {
-  const limits = AD_LIMITS[field];
-  const items = ad[field];
-  const full = items.length >= limits.max && items.every((v) => v.trim());
-  const set = (next) => onChange((a) => ({ ...a, [field]: next }));
-
-  return (
-    <div className="flex flex-col gap-2">
-      <SectionHeader
-        title={title}
-        count={`${items.length} of ${limits.max}`}
-        onGenerate={generate && (() => generate(field))}
-        generating={generating === field}
-        full={full}
-      />
-      {items.map((value, i) => (
-        <div key={i} className="flex items-center gap-1">
-          <div className="relative flex-1">
-            <input
-              aria-label={`${placeholder} ${i + 1}`}
-              placeholder={placeholder}
-              value={value}
-              onChange={(e) => set(items.map((v, j) => (j === i ? e.target.value : v)))}
-              className={`${inputFieldCls} h-11 pr-16`}
-            />
-            <Counter length={value.length} max={limits.chars} />
-          </div>
-          {items.length > limits.min && (
-            <RemoveButton label={`Remove ${placeholder.toLowerCase()} ${i + 1}`} onClick={() => set(items.filter((_, j) => j !== i))} />
-          )}
-        </div>
-      ))}
-      {items.length < limits.max && <AddRow label={`Add ${placeholder.toLowerCase()}`} onClick={() => set([...items, ''])} />}
-    </div>
-  );
 }
 
 function Preview({ ad }) {
@@ -184,39 +105,8 @@ function Preview({ ad }) {
 }
 
 export default function AdsAdEditor({ idPrefix, ad, onChange, onGenerate }) {
-  const [generating, setGenerating] = useState(null);
   const logoInput = useRef(null);
-  const imageInput = useRef(null);
-  const generate = onGenerate
-    ? async (field) => {
-        setGenerating(field);
-        try {
-          const existing =
-            field === 'sitelinks' ? ad.sitelinks.map((s) => s.text) : ad[field].filter((v) => v.trim());
-          const result = await onGenerate({
-            field,
-            landingPage: ad.landingPage,
-            existing,
-            maxLength: AD_LIMITS[field].chars,
-          });
-          if (!result) return;
-          onChange((now) => {
-            if (field === 'sitelinks') {
-              const empty = now.sitelinks.findIndex((s) => !s.text.trim());
-              const sitelinks =
-                empty >= 0 ? now.sitelinks.map((s, i) => (i === empty ? result : s)) : [...now.sitelinks, result];
-              return { ...now, sitelinks };
-            }
-            const text = String(result).slice(0, AD_LIMITS[field].chars);
-            const empty = now[field].findIndex((v) => !v.trim());
-            const list = empty >= 0 ? now[field].map((v, i) => (i === empty ? text : v)) : [...now[field], text];
-            return { ...now, [field]: list };
-          });
-        } finally {
-          setGenerating(null);
-        }
-      }
-    : null;
+  const { generate, generating } = useGenerate(ad, onChange, onGenerate);
 
   const setSitelinks = (sitelinks) => onChange((a) => ({ ...a, sitelinks }));
 
@@ -226,35 +116,13 @@ export default function AdsAdEditor({ idPrefix, ad, onChange, onGenerate }) {
     onChange((a) => ({ ...a, logo: { url: URL.createObjectURL(file), file } }));
   };
 
-  const addImages = (files) => {
-    const room = AD_LIMITS.images.max - ad.images.length;
-    const picked = Array.from(files).slice(0, room);
-    if (!picked.length) return;
-    const added = picked.map((file) => ({ key: `${file.name}-${file.lastModified}-${Math.random()}`, url: URL.createObjectURL(file), file, shape: null }));
-    onChange((a) => ({ ...a, images: [...a.images, ...added] }));
-    added.forEach((image) => {
-      const probe = new window.Image();
-      probe.onload = () => {
-        const shape = shapeOf(probe.naturalWidth, probe.naturalHeight);
-        onChange((a) => ({ ...a, images: a.images.map((x) => (x.key === image.key ? { ...x, shape } : x)) }));
-      };
-      probe.src = image.url;
-    });
-  };
-
-  const removeImage = (key) => {
-    const image = ad.images.find((x) => x.key === key);
-    if (image) URL.revokeObjectURL(image.url);
-    onChange((a) => ({ ...a, images: a.images.filter((x) => x.key !== key) }));
-  };
-
   const sitelinksFull = ad.sitelinks.length >= AD_LIMITS.sitelinks.max && ad.sitelinks.every((s) => s.text.trim());
 
   return (
     <div className="flex flex-col xl:flex-row gap-8 items-start">
       <div className="flex-1 min-w-0 w-full flex flex-col gap-7">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${idPrefix}-landing`} className="text-[13px] font-semibold text-gray-700">
+          <label htmlFor={`${idPrefix}-landing`} className={labelCls}>
             Page people land on
           </label>
           <input
@@ -266,14 +134,32 @@ export default function AdsAdEditor({ idPrefix, ad, onChange, onGenerate }) {
           />
         </div>
 
-        <TextList title="Headlines" field="headlines" placeholder="Headline" ad={ad} onChange={onChange} generate={generate} generating={generating} />
-        <TextList title="Descriptions" field="descriptions" placeholder="Description" ad={ad} onChange={onChange} generate={generate} generating={generating} />
+        <TextList
+          title="Headlines"
+          field="headlines"
+          placeholder="Headline"
+          items={ad.headlines}
+          limits={AD_LIMITS.headlines}
+          onChange={onChange}
+          generate={generate}
+          generating={generating}
+        />
+        <TextList
+          title="Descriptions"
+          field="descriptions"
+          placeholder="Description"
+          items={ad.descriptions}
+          limits={AD_LIMITS.descriptions}
+          onChange={onChange}
+          generate={generate}
+          generating={generating}
+        />
 
         <div className="flex flex-col gap-2">
           <SectionHeader
             title="Sitelinks"
             count={`${ad.sitelinks.length} of ${AD_LIMITS.sitelinks.max}`}
-            onGenerate={generate && (() => generate('sitelinks'))}
+            onGenerate={generate && (() => generate('sitelinks', AD_LIMITS.sitelinks.chars))}
             generating={generating === 'sitelinks'}
             full={sitelinksFull}
           />
@@ -305,7 +191,7 @@ export default function AdsAdEditor({ idPrefix, ad, onChange, onGenerate }) {
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <span className="text-[13px] font-semibold text-gray-700">Logo</span>
+          <span className={labelCls}>Logo</span>
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
@@ -331,7 +217,7 @@ export default function AdsAdEditor({ idPrefix, ad, onChange, onGenerate }) {
             />
             <div className="flex-1 min-w-[220px] flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor={`${idPrefix}-business`} className="text-[13px] font-semibold text-gray-700">
+                <label htmlFor={`${idPrefix}-business`} className={labelCls}>
                   Business name
                 </label>
                 <span className="text-xs text-gray-500">
@@ -352,60 +238,15 @@ export default function AdsAdEditor({ idPrefix, ad, onChange, onGenerate }) {
 
         <div className="flex flex-col gap-2.5">
           <SectionHeader title="Images" count={`${ad.images.length} of ${AD_LIMITS.images.max}`} />
-          <div className="flex flex-wrap items-end gap-3">
-            {ad.images.map((image) => (
-              <div key={image.key} className="group relative">
-                <img
-                  src={image.url}
-                  alt=""
-                  className={`h-[110px] rounded-xl border border-gray-200 object-cover ${
-                    image.shape === 'Landscape' ? 'w-[210px]' : 'w-[110px]'
-                  }`}
-                />
-                {image.shape && (
-                  <span
-                    className={`absolute left-1.5 bottom-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-semibold ${
-                      image.shape === 'Other shape' ? 'bg-amber-50 text-amber-800' : 'bg-white/90 text-gray-700'
-                    }`}
-                  >
-                    {image.shape}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeImage(image.key)}
-                  aria-label="Remove image"
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 text-gray-700 flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            ))}
-            {ad.images.length < AD_LIMITS.images.max && (
-              <button
-                type="button"
-                onClick={() => imageInput.current?.click()}
-                className="w-[210px] h-[110px] rounded-xl border border-dashed border-primary-200 bg-gray-50 text-gray-500 flex flex-col items-center justify-center gap-1.5 text-xs hover:bg-primary-50 transition-colors"
-              >
-                <ImageIcon size={20} />
-                Add images
-              </button>
-            )}
-            <input
-              ref={imageInput}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                addImages(e.target.files ?? []);
-                e.target.value = '';
-              }}
-            />
-          </div>
-          <p className="text-xs text-gray-500">
-            Add at least one landscape (1.91 to 1) and one square image. Up to 20.
-          </p>
+          <MediaPicker
+            items={ad.images}
+            max={AD_LIMITS.images.max}
+            accept="image/png,image/jpeg,image/webp"
+            shapeOf={shapeOf}
+            wide={(shape) => shape === 'Landscape'}
+            note="Add at least one landscape (1.91 to 1) and one square image. Up to 20."
+            onChange={(fn) => onChange((a) => ({ ...a, images: fn(a.images) }))}
+          />
         </div>
       </div>
 
