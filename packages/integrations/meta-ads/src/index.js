@@ -92,6 +92,13 @@ export function createMetaAdsClient({ accessToken, adAccountId, logger } = {}) {
         fields: 'campaign_id,spend,actions,date_start',
         ...(since ? { time_range: { since, until } } : { date_preset: 'maximum' }),
       }),
+    getObjectInsights: (objectId, { level, since, until }) =>
+      listAll(`${objectId}/insights`, {
+        level,
+        time_increment: 1,
+        fields: 'adset_id,ad_id,spend,impressions,inline_link_clicks,actions,date_start',
+        ...(since ? { time_range: { since, until } } : { date_preset: 'maximum' }),
+      }),
     createCampaign: (params) => send('POST', `${account}/campaigns`, { params }),
     createAdSet: (params) => send('POST', `${account}/adsets`, { params }),
     createCreative: (params) => send('POST', `${account}/adcreatives`, { params }),
@@ -101,5 +108,13 @@ export function createMetaAdsClient({ accessToken, adAccountId, logger } = {}) {
     uploadImage: (file) => upload('adimages', 'filename', file),
     uploadVideo: (file) => upload('advideos', 'source', file),
     getVideo: (id) => send('GET', id, { query: { fields: 'status,picture' } }),
+    listCampaignAds: (campaignId) =>
+      listAll(`${campaignId}/ads`, {
+        fields: 'id,name,status,effective_status,adset_id,creative{id,asset_feed_spec,object_story_spec,url_tags}',
+      }),
+    getImages: (hashes) =>
+      hashes.length
+        ? send('GET', `${account}/adimages`, { query: { hashes, fields: 'hash,url' } }).then((res) => res?.data ?? [])
+        : Promise.resolve([]),
   };
 }

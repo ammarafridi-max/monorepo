@@ -16,6 +16,9 @@ export function createMetaAdsRouterFromParts({ controller, auth }) {
   router.get('/overview', controller.getOverview);
   router.post('/media', upload.single('file'), controller.uploadMedia);
   router.post('/campaigns', controller.createCampaign);
+  router.get('/campaigns/:id/structure', controller.getStructure);
+  router.get('/campaigns/:id/performance', controller.getPerformance);
+  router.post('/campaigns/:id/edit', controller.saveCampaign);
   router.post('/campaigns/:id/status', controller.setStatus);
   router.post('/campaigns/:id/rename', controller.rename);
   router.post('/campaigns/:id/settings', controller.updateSettings);

@@ -39,15 +39,27 @@ export function emptyMetaAdContent(defaults = {}) {
   };
 }
 
+export function limitsFor(ad) {
+  if (!ad.limits) return META_AD_LIMITS;
+  return Object.fromEntries(
+    Object.entries(META_AD_LIMITS).map(([field, limit]) => [field, ad.limits[field] ? { ...limit, max: ad.limits[field] } : limit]),
+  );
+}
+
 export function metaAdProblem(ad) {
+  const limits = limitsFor(ad);
   if (ad.destination === 'website' && !ad.landingPage.trim()) return 'Add the page people land on.';
   if (ad.media.length === 0) return 'Add at least one image or video.';
+  if (ad.media.length > limits.media.max) return `This ad can only have ${limits.media.max} image or video.`;
+  for (const field of ['primaryTexts', 'headlines', 'descriptions']) {
+    if (ad[field].filter((t) => t.trim()).length > limits[field].max) return 'This ad can only have one of each text. Make a new ad to use more.';
+  }
   if (!ad.primaryTexts.some((t) => t.trim())) return 'Write the primary text.';
   if (!ad.headlines.some((t) => t.trim())) return 'Write a headline.';
   return '';
 }
 
-export function serializeMetaAd({ logo: _logo, pageName: _pageName, ...content }) {
+export function serializeMetaAd({ logo: _logo, pageName: _pageName, limits: _limits, ...content }) {
   return {
     ...content,
     landingPage: content.destination === 'website' ? content.landingPage.trim() : '',
@@ -129,6 +141,7 @@ function Preview({ ad }) {
 export default function MetaAdEditor({ idPrefix, ad, onChange, onGenerate }) {
   const { generate, generating } = useGenerate(ad, onChange, onGenerate);
   const set = (patch) => onChange((a) => ({ ...a, ...patch }));
+  const limits = limitsFor(ad);
 
   return (
     <div className="flex flex-col xl:flex-row gap-8 items-start">
@@ -170,10 +183,10 @@ export default function MetaAdEditor({ idPrefix, ad, onChange, onGenerate }) {
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <SectionHeader title="Images and videos" count={`${ad.media.length} of ${META_AD_LIMITS.media.max}`} />
+          <SectionHeader title="Images and videos" count={`${ad.media.length} of ${limits.media.max}`} />
           <MediaPicker
             items={ad.media}
-            max={META_AD_LIMITS.media.max}
+            max={limits.media.max}
             accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"
             shapeOf={shapeOf}
             wide={(shape) => shape === 'Landscape'}
@@ -188,7 +201,7 @@ export default function MetaAdEditor({ idPrefix, ad, onChange, onGenerate }) {
           field="primaryTexts"
           placeholder="Primary text"
           items={ad.primaryTexts}
-          limits={META_AD_LIMITS.primaryTexts}
+          limits={limits.primaryTexts}
           soft
           multiline
           onChange={onChange}
@@ -200,7 +213,7 @@ export default function MetaAdEditor({ idPrefix, ad, onChange, onGenerate }) {
           field="headlines"
           placeholder="Headline"
           items={ad.headlines}
-          limits={META_AD_LIMITS.headlines}
+          limits={limits.headlines}
           soft
           onChange={onChange}
           generate={generate}
@@ -211,7 +224,7 @@ export default function MetaAdEditor({ idPrefix, ad, onChange, onGenerate }) {
           field="descriptions"
           placeholder="Description"
           items={ad.descriptions}
-          limits={META_AD_LIMITS.descriptions}
+          limits={limits.descriptions}
           soft
           onChange={onChange}
           generate={generate}

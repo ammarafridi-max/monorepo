@@ -42,6 +42,7 @@ import { createStaffInbox } from "../inbox/index.js";
 import { createInboxRouter } from "../inbox/router.js";
 import { createInboxOrganizations } from "../inbox/organizations.js";
 import { createRecordsRouter } from "../inbox/records.js";
+import { createStaffMail } from "@travel-suite/backend-app/staff-mail";
 
 const router = Router();
 
@@ -65,6 +66,17 @@ export const staffInbox = createStaffInbox({
   db, config: config.staffInbox, getAdminUser: () => AdminUser, roleOf: (user) => access.roleOf(user),
   organizationsOf: (user) => inboxOrganizationsOf(user), logger, storage: storage("whatsapp-inbox"), alerts: staffAlerts,
 });
+
+const findVisaLeadContact = async (email) => {
+  const lead = await db.model("visa-lead").findOne({ email }).sort({ createdAt: -1 }).select("firstName lastName visaCountryName").lean();
+  return lead
+    ? { id: String(lead._id), name: [lead.firstName, lead.lastName].filter(Boolean).join(" "), country: lead.visaCountryName ?? null }
+    : null;
+};
+
+export const staffMail = staffInbox ? createStaffMail({
+  db, config: config.staffMail, alerts: staffAlerts, logger, fromName: "VisaWadi", findContact: findVisaLeadContact,
+}) : null;
 
 const { router: authRouter, mobileRouter, middleware: auth, access, AdminUser } = createAuthRouter({
   db,
@@ -90,7 +102,9 @@ router.use("/auth", authRouter);
 
 router.use("/admin-badges", createAdminBadgesRouter({
   auth,
-  counters: staffInbox ? { unreadChats: () => staffInbox.service.pendingChats() } : {},
+  counters: staffInbox ? {
+    unreadChats: async () => (await staffInbox.service.pendingChats()) + (staffMail ? await staffMail.pendingThreads() : 0),
+  } : {},
 }));
 
 router.use("/admin-users", createAdminUsersRouter({
@@ -188,9 +202,13 @@ const { router: metaAdsRouter } = createMetaAdsRouter({
         createdAt: { $gte: from, $lt: to },
         "attribution.last.channel": "meta_ads",
       },
-      { createdAt: 1, "attribution.last.campaign": 1 },
+      { createdAt: 1, "attribution.last.campaign": 1, "attribution.last.content": 1 },
     ).lean();
-    return leads.map((lead) => ({ createdAt: lead.createdAt, campaign: lead.attribution?.last?.campaign }));
+    return leads.map((lead) => ({
+      createdAt: lead.createdAt,
+      campaign: lead.attribution?.last?.campaign,
+      content: lead.attribution?.last?.content,
+    }));
   },
 });
 router.use("/meta-ads", metaAdsRouter);
@@ -263,7 +281,7 @@ if (staffInbox) {
     models: { VisaLead: db.model("visa-lead"), Contact: staffInbox.models.Contact, Conversation: staffInbox.models.Conversation },
     scope: staffInbox.scope,
   });
-  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter, records, exchange: auth.protect }));
+  router.use("/staff-inbox", createInboxRouter({ ...staffInbox, mobileRouter, records, exchange: auth.protect, mail: staffMail?.router }));
 }
 
 if (config.anthropicApiKey) {

@@ -1,5 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
-import { testimonials } from '@/data/testimonials';
+import { EMAIL } from '@/config/contact';
 import QuickAnswer from '@/components/QuickAnswer';
 import { getUsdPrices, usdTiers } from '@/lib/tiers';
 import RelatedPages from '@/components/RelatedPages';
@@ -18,8 +17,8 @@ import Hero from '@travel-suite/frontend-shared/components/sections/v1/Hero';
 import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import {
@@ -30,6 +29,8 @@ import {
   HiOutlineCurrencyDollar,
   HiShieldCheck,
 } from 'react-icons/hi2';
+import { refundFaq } from '@/data/faqs';
+import { processSteps } from '@/data/services';
 
 const CANONICAL = `${SITE_URL}/multi-city-dummy-ticket`;
 
@@ -118,6 +119,7 @@ const faqs = [
     answer:
       'Yes. One PNR covers the itinerary, so retrieving it returns every leg. Most airlines only show ticketed bookings on their own websites, so verification is done on the GDS, where the full record lives.',
   },
+  refundFaq,
 ];
 
 
@@ -184,6 +186,7 @@ export default async function Page() {
       <Process
         title="How to Book a Multi City Dummy Ticket"
         subtitle="Give us the legs in the order you plan to fly them, choose a validity that covers your appointment window, and pay. The itinerary arrives by email."
+        steps={processSteps}
       />
       <Benefits
         title="Why a Single Multi City Reservation"
@@ -193,7 +196,6 @@ export default async function Page() {
       <Testimonials
         title="Testimonials"
         subtitle="What travellers say about our dummy ticket service"
-        testimonials={testimonials}
       />
       <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={faqs} />
       <BlogPosts title="Blog Posts" subtitle="Recently published blog posts" />
@@ -223,7 +225,7 @@ export default async function Page() {
           },
         ]}
       />
-      <Contact whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+      <Contact email={EMAIL} />
     </>
   );
 }

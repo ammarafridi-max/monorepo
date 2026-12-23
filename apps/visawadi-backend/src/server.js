@@ -7,7 +7,7 @@ import config from "./utils/config.js";
 // must stay above the ./app.js import: routes/index.js builds the domain factories at module load
 import "./utils/validateEnv.js";
 import app from "./app.js";
-import { runVisaReminderSweep, staffAlerts, staffInbox } from "./routes/index.js";
+import { runVisaReminderSweep, staffAlerts, staffInbox, staffMail } from "./routes/index.js";
 
 function nextDailyRun(hour, timeZone) {
   const now = new Date();
@@ -50,6 +50,20 @@ function scheduleReminderSweep() {
   });
 }
 
+function startStaffMail() {
+  if (!staffMail) return;
+  const refresh = ({ force }) => staffMail.sync.ensureWatch({ force })
+    .then(() => staffMail.sync.syncHistory())
+    .catch((err) => logger.error('[mail] watch or sync failed', { error: err.message }));
+  void refresh({ force: false });
+  cron.schedule('0 4 * * *', () => { void refresh({ force: true }); }, { timezone: 'Asia/Dubai' });
+  cron.schedule('*/3 * * * *', () => {
+    staffMail.sync.ensureWatch()
+      .then(() => staffMail.sync.syncIfStale(120_000))
+      .catch((err) => logger.error('[mail] periodic sync failed', { error: err.message }));
+  });
+}
+
 startServer({
   app,
   config,
@@ -57,10 +71,12 @@ startServer({
   connect: async () => {
     await connectDB();
     await staffInbox?.prepare();
+    await staffMail?.prepare();
     await staffAlerts.prepare();
   },
   onListening: (server) => {
     scheduleReminderSweep();
+    startStaffMail();
     staffAlerts.start(server);
   },
 });

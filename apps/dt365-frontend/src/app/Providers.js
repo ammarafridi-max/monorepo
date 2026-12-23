@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { usePathname } from 'next/navigation';
 import { localeCurrency } from '@/lib/locales';
-import { HelpCircle, Mail, Plane, Rss } from 'lucide-react';
+import { BedDouble, HelpCircle, Mail, Plane, Rss } from 'lucide-react';
 import { CurrencyProvider } from '@travel-suite/frontend-shared/contexts/CurrencyContext';
 import { TicketProvider } from '@travel-suite/frontend-shared/contexts/TicketContext';
 import { HotelProvider } from '@travel-suite/frontend-shared/contexts/HotelContext';
@@ -17,14 +17,14 @@ import AnalyticsInit from '@travel-suite/frontend-shared/components/shared/Analy
 const LIGHT_HEADER_ROUTES = [
   '/blog',
   '/booking',
-  '/hotel-booking',
+  '/hotel-booking/',
   '/insurance-booking',
   '/faq',
   '/privacy-policy',
   '/terms-and-conditions',
 ];
 
-const BOOKING_ROUTES = ['/booking', '/hotel-booking', '/insurance-booking'];
+const BOOKING_ROUTES = ['/booking', '/hotel-booking/', '/insurance-booking'];
 
 const LOGO_ALT = 'DT365 Logo';
 const LOGO_SRC = '/logo-icon.png';
@@ -59,7 +59,7 @@ const TICKET_COLUMNS = [
   {
     title: 'Ticket Options',
     links: [
-      { name: 'For any visa', link: '/dummy-ticket-for-visa' },
+      { name: 'Dummy ticket for visa', link: '/dummy-ticket-for-visa' },
       { name: 'Verifiable dummy ticket', link: '/verifiable-dummy-ticket' },
       { name: 'Multi city', link: '/multi-city-dummy-ticket' },
       { name: 'Valid for 14 days', link: '/dummy-ticket-14-days' },
@@ -72,7 +72,6 @@ const TICKET_COLUMNS = [
       { name: 'Lufthansa', link: '/lufthansa-dummy-ticket' },
       { name: 'Turkish Airlines', link: '/turkish-airlines-dummy-ticket' },
       { name: 'Air France', link: '/air-france-dummy-ticket' },
-      { name: 'Flight itinerary', link: '/flight-itinerary' },
     ],
   },
 ];
@@ -89,6 +88,16 @@ const defaultPages = [
     icon: <Plane size={18} />,
     columns: TICKET_COLUMNS,
   },
+  {
+    name: 'Hotel Reservations',
+    links: [
+      '/hotel-booking',
+      '/hotel-booking/select-hotel',
+      '/hotel-booking/review-details',
+      '/hotel-booking/payment',
+    ],
+    icon: <BedDouble size={18} />,
+  },
   { name: 'Blog', links: ['/blog'], icon: <Rss size={18} /> },
   { name: 'FAQ', links: ['/faq'], icon: <HelpCircle size={18} /> },
   { name: 'Email Us', links: [`mailto:${EMAIL}`], icon: <Mail size={18} /> },
@@ -98,16 +107,6 @@ const footerLinkGroups = TICKET_COLUMNS.map(({ title, links }) => ({
   title,
   links: links.map(({ name, short, link }) => ({ label: short ?? name, href: link })),
 }));
-
-const flightItineraryPages = [
-  {
-    name: 'Flight Itinerary',
-    links: ['/flight-itinerary', '/booking/select-flights', '/booking/review-details'],
-    icon: <Plane size={18} />,
-  },
-  { name: 'Blog', links: ['/blog'], icon: <Rss size={18} /> },
-  { name: 'Email Us', links: [`mailto:${EMAIL}`], icon: <Mail size={18} /> },
-];
 
 export default function Providers({ children }) {
   const pathname = usePathname();
@@ -132,28 +131,6 @@ export default function Providers({ children }) {
         <Toaster />
         <QueryClientProvider client={queryClient}>
           {children}
-        </QueryClientProvider>
-      </>
-    );
-  }
-
-  if (pathname?.startsWith('/flight-itinerary')) {
-    return (
-      <>
-        <AnalyticsInit />
-        <Toaster />
-        <QueryClientProvider client={queryClient}>
-          <CurrencyProvider defaultCode={defaultCurrency} detectCurrency>
-            <TicketProvider>
-            <HotelProvider>
-                <InsuranceProvider>
-                  <AppLayout logoSrc={LOGO_SRC} brandName={BRAND_NAME} pages={flightItineraryPages} footerLinkGroups={footerLinkGroups} logoAlt={LOGO_ALT} email={EMAIL} onDark={headerOnDark} headerSpacer={headerSpacer}>
-                    <main>{children}</main>
-                  </AppLayout>
-                </InsuranceProvider>
-            </HotelProvider>
-          </TicketProvider>
-          </CurrencyProvider>
         </QueryClientProvider>
       </>
     );

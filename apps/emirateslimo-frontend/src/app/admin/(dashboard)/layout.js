@@ -39,6 +39,25 @@ const nav = [
     ],
   },
   {
+    section: 'Marketing',
+    items: [
+      { label: 'All ads', href: '/admin/ads', icon: 'ChartColumn', roles: ['admin'] },
+      { label: 'ChatGPT Ads', href: '/admin/chatgpt-ads', icon: 'Megaphone', roles: ['admin'] },
+      {
+        label: 'Google Ads',
+        href: '/admin/google-ads',
+        icon: 'GoogleAds',
+        roles: ['admin'],
+        children: [
+          { label: 'Campaigns', href: '/admin/google-ads' },
+          { label: 'Negative keywords', href: '/admin/google-ads/negative-keywords' },
+          { label: 'Billing', href: '/admin/google-ads/billing' },
+        ],
+      },
+      { label: 'Meta Ads', href: '/admin/meta-ads', icon: 'Meta', roles: ['admin'] },
+    ],
+  },
+  {
     section: 'Settings',
     items: [
       { label: 'Assistant', href: '/admin/assistant', icon: 'Sparkles', roles: ['admin'] },

@@ -27,6 +27,7 @@ COPY packages/domains/admin-users/package.json     packages/domains/admin-users/
 COPY packages/domains/affiliates/package.json      packages/domains/affiliates/package.json
 COPY packages/domains/blog/package.json            packages/domains/blog/package.json
 COPY packages/integrations/brevo/package.json      packages/integrations/brevo/package.json
+COPY packages/integrations/gmail/package.json      packages/integrations/gmail/package.json
 COPY packages/integrations/cloudinary/package.json      packages/integrations/cloudinary/package.json
 COPY packages/domains/currencies/package.json      packages/domains/currencies/package.json
 COPY packages/domains/flights/package.json         packages/domains/flights/package.json
@@ -47,6 +48,8 @@ COPY packages/domains/visa-leads/package.json      packages/domains/visa-leads/p
 COPY packages/domains/visa-applications/package.json  packages/domains/visa-applications/package.json
 COPY packages/shared/backend-app/package.json   packages/shared/backend-app/package.json
 COPY packages/shared/config/package.json        packages/shared/config/package.json
+COPY packages/integrations/google-ads/package.json    packages/integrations/google-ads/package.json
+COPY packages/domains/google-ads/package.json         packages/domains/google-ads/package.json
 COPY packages/integrations/google-ads-conversions/package.json   packages/integrations/google-ads-conversions/package.json
 COPY packages/integrations/paypal/package.json   packages/integrations/paypal/package.json
 COPY apps/travl-backend/package.json       apps/travl-backend/package.json

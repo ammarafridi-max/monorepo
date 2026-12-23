@@ -2,7 +2,8 @@ import Container from '@travel-suite/frontend-shared/components/shared/layout/Co
 import FaqAccordion from '@travel-suite/frontend-shared/components/ui/v1/FaqAccordion';
 import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
 import PageHero from '@travel-suite/frontend-shared/components/sections/v1/PageHero';
-import { faqArray, formatFaqArray } from '@/data/faqs';
+import SectionTitle from '@travel-suite/frontend-shared/components/shared/layout/SectionTitle';
+import { faqGroups, formatFaqArray } from '@/data/faqs';
 import { buildMetadata } from '@/lib/schema';
 import {
   buildFAQPage,
@@ -35,7 +36,11 @@ export const faqPageData = {
 export const metadata = buildMetadata(faqPageData.meta);
 
 export default function Page() {
-  const faqs = formatFaqArray(faqArray, 'dummy ticket');
+  const groups = faqGroups.map((group) => ({
+    title: group.title,
+    faqs: formatFaqArray(group.faqs, 'dummy ticket'),
+  }));
+  const faqs = groups.flatMap((group) => group.faqs);
   const graph = buildGraph([
     buildOrganization(),
     buildWebsite(),
@@ -61,11 +66,16 @@ export default function Page() {
       />
       <PrimarySection className="py-10 lg:py-15 bg-white">
         <Container>
-          <div className="flex flex-col lg:items-center lg:justify-center lg:max-w-240 lg:mx-auto gap-5">
-            {faqs.map((faq, i) => (
-              <FaqAccordion key={i} question={faq?.question}>
-                {faq.answer}
-              </FaqAccordion>
+          <div className="flex flex-col lg:max-w-240 lg:mx-auto gap-12">
+            {groups.map((group) => (
+              <div key={group.title} className="flex flex-col gap-5">
+                <SectionTitle className="mb-1">{group.title}</SectionTitle>
+                {group.faqs.map((faq) => (
+                  <FaqAccordion key={faq.question} question={faq.question}>
+                    {faq.answer}
+                  </FaqAccordion>
+                ))}
+              </div>
             ))}
           </div>
         </Container>

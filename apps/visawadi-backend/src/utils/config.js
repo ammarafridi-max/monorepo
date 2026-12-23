@@ -5,6 +5,7 @@ import {
   openaiConfig,
   parseBool,
   parseNumber,
+  staffMailConfig,
 } from "@travel-suite/backend-app/config";
 
 export default createBackendConfig({
@@ -39,6 +40,8 @@ export default createBackendConfig({
       verifyToken: process.env.STAFF_INBOX_WHATSAPP_VERIFY_TOKEN,
       sessionDays: parseNumber(process.env.STAFF_INBOX_SESSION_DAYS, 7),
     },
+
+    staffMail: staffMailConfig(),
 
     enableReminderCron: parseBool(process.env.ENABLE_REMINDER_CRON),
   }),

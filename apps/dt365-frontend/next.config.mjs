@@ -18,6 +18,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/flight-itinerary',
+        destination: '/dummy-ticket-for-visa',
+        permanent: true,
+      },
+      {
         source: '/blog/tag/:slug',
         destination: 'https://www.dummyticket365.com/blog/tags/:slug',
         permanent: true,

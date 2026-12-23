@@ -25,6 +25,7 @@ cd automations && node src/cli.mjs blog-generate --target travl --dry-run
 | `affiliate-payouts` | mdt | 5th of the month 05:00 UTC | `affiliate-payouts-mdt.yml` |
 | `meta-audiences` | dt365 | 1st of the month 06:00 UTC | `meta-audiences-dt365.yml` |
 | `ads-profitability` | travl | manual (on demand) | — |
+| `monthly-accounting` | — | 1st of the month 09:00 Dubai, launchd on the Mac | — |
 
 Travl's cron was off between 2026-07-19 and 2026-09-09, covered by a backlog that
 ran out on 2026-08-28. It is back on against an insurance-only topic list running
@@ -71,6 +72,22 @@ node --env-file=.env.local src/cli.mjs ads-profitability --target travl \
 
 Pass `--campaign` with no value and the run prints every campaign in the account
 with its id, which is the quickest way to find the exact name.
+
+`monthly-accounting` writes one month's money picture per brand as JSON for the
+monthly ads review to read. It only reads. Revenue comes from each brand's Stripe
+balance transactions (gross, refunds, fees, net), insurance commission from PAID
+and ISSUED applications in Mongo, and PayPal ticket sales from the brand's own
+database. Costs come from the vendors' own APIs where they have one (SerpAPI,
+AirLabs, Brevo, Cloudinary, Anthropic with an admin key), from the `fly` CLI for
+running machines priced at list rates, and from `config.mjs` for everything with
+no API. A vendor account shared by several brands is split evenly between them.
+Anything it could not price lands in `gaps` rather than being guessed. It reads
+keys from `apps/<brand>-backend/.env.production`, so it runs on a machine that has
+those files and a signed-in `fly`, not in CI.
+
+```bash
+node src/cli.mjs monthly-accounting [--period 2026-11] [--out monthly-accounting-2026-11.json]
+```
 
 `meta-audiences` asks the backend to build the Meta advertising audience CSVs and
 email them to the business owner. The job only triggers the endpoint: the backend

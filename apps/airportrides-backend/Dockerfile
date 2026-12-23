@@ -20,6 +20,7 @@ COPY packages/domains/tickets/package.json         packages/domains/tickets/pack
 COPY packages/domains/users/package.json           packages/domains/users/package.json
 COPY packages/integrations/airlabs/package.json   packages/integrations/airlabs/package.json
 COPY packages/integrations/brevo/package.json      packages/integrations/brevo/package.json
+COPY packages/integrations/gmail/package.json      packages/integrations/gmail/package.json
 COPY packages/integrations/cloudinary/package.json packages/integrations/cloudinary/package.json
 COPY packages/shared/notifications/package.json   packages/shared/notifications/package.json
 COPY packages/shared/utils/package.json           packages/shared/utils/package.json

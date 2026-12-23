@@ -15,7 +15,7 @@ export const validId = (id) => typeof id === 'string' && /^[a-f\d]{24}$/i.test(i
 const objectId = (value) => new mongoose.Types.ObjectId(value);
 const escapeRegex = (text) => text.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
 
-function pagination(value, field) {
+export function pagination(value, field) {
   if (!value) return {};
   const [time, id, extra] = typeof value === 'string' ? value.split('.') : [];
   const at = new Date(Number(time));
@@ -25,7 +25,7 @@ function pagination(value, field) {
   return { $or: [{ [field]: { $lt: at } }, { [field]: at, _id: { $lt: objectId(id) } }] };
 }
 
-function page(items, limit, field) {
+export function page(items, limit, field) {
   const rows = items.slice(0, limit);
   const last = rows.at(-1);
   return { items: rows, nextCursor: items.length > limit ? `${+last[field]}.${last._id}` : null };

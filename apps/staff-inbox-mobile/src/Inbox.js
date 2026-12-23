@@ -53,7 +53,7 @@ function ConversationRow({ item, onPress, onLongPress, selecting, selected }) {
   );
 }
 
-export default function Inbox({ api, openThread, pushState, enablePush }) {
+export default function Inbox({ api, openThread, pushState, enablePush, switcher }) {
   const { colors } = useTheme();
   const styles = useUiStyles();
   const local = useStyles(makeLocal);
@@ -160,7 +160,7 @@ export default function Inbox({ api, openThread, pushState, enablePush }) {
           </View>
         ) : (
         <View style={local.heading}>
-          <Text accessibilityRole="header" style={styles.title}>Chats</Text>
+          {switcher ?? <Text accessibilityRole="header" style={styles.title}>Chats</Text>}
           {unreadCount > 0 && <View style={local.newPill}><Text style={local.newText}>{unreadCount} new</Text></View>}
           <View style={{ flex: 1 }} />
           <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search conversations'}

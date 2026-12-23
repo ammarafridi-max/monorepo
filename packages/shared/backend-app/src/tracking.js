@@ -74,3 +74,50 @@ export function createTicketConversionCounter(TicketModel) {
     };
   };
 }
+
+const lastTouch = (order) => order.attribution?.last ?? {};
+
+export function createOrderSalesLister(sources) {
+  return (channel) => async ({ from, to }) => {
+    const lists = await Promise.all(sources.map(async ({ model, paid, dateField = 'createdAt' }) => {
+      const Model = model();
+      if (!Model) return [];
+      const orders = await Model.find(
+        { ...paid, [dateField]: { $gte: from, $lt: to }, 'attribution.last.channel': channel },
+        { [dateField]: 1, attribution: 1 },
+      ).lean();
+      return orders.map((order) => ({
+        createdAt: dateField.split('.').reduce((value, key) => value?.[key], order),
+        campaign: lastTouch(order).campaign,
+        content: lastTouch(order).content,
+        gclid: lastTouch(order).gclid || order.attribution?.first?.gclid,
+        clickedAt: lastTouch(order).capturedAt,
+      }));
+    }));
+    return lists.flat();
+  };
+}
+
+export function createOrderConversionCounter({ model, paid, dateField = 'createdAt', amount, currency }) {
+  return async ({ from, to }) => {
+    const Model = model();
+    if (!Model) return { orders: 0, revenue: [] };
+    const rows = await Model.aggregate([
+      {
+        $match: {
+          ...paid,
+          [dateField]: { $gte: from, $lt: to },
+          $or: [
+            { 'attribution.last.channel': 'chatgpt_ads' },
+            { 'attribution.last.oppref': { $nin: [null, ''] } },
+          ],
+        },
+      },
+      { $group: { _id: `$${currency}`, orders: { $sum: 1 }, amount: { $sum: `$${amount}` } } },
+    ]);
+    return {
+      orders: rows.reduce((n, r) => n + r.orders, 0),
+      revenue: rows.map((r) => ({ currency: r._id, amount: Math.round(r.amount * 100) / 100 })),
+    };
+  };
+}

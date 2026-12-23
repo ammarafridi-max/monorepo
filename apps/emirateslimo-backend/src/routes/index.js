@@ -10,6 +10,8 @@ import {
   createGoogleAdsConversions,
   createMetaCapi,
   createGa4Measurement,
+  createOrderConversionCounter,
+  createOrderSalesLister,
 } from "@travel-suite/backend-app/tracking";
 import { createCurrenciesRouter } from "@travel-suite/currencies";
 import { createLocationsRouter } from "@travel-suite/locations";
@@ -30,6 +32,12 @@ import { createBookingsRouter, createBookingPaymentHandler } from "@travel-suite
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
 import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
 import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conversions";
+import { createGoogleAdsClient } from "@travel-suite/google-ads";
+import { createGoogleAdsRouter } from "@travel-suite/google-ads-admin";
+import { createMetaAdsClient } from "@travel-suite/meta-ads";
+import { createMetaAdsRouter } from "@travel-suite/meta-ads-admin";
+import { createOpenAIAdsClient } from "@travel-suite/openai-ads";
+import { createOpenAIAdsRouter } from "@travel-suite/openai-ads-admin";
 import { db, identityDb } from "../utils/db.js";
 import { sendEmail } from "../utils/email.js";
 import { createLimoNotifications, bookingNotifications } from "../notifications/booking.js";
@@ -136,6 +144,51 @@ router.use(
   "/bookings",
   createBookingsRouter({ db, auth, stripe, frontendUrl: config.frontendUrl }),
 );
+
+const adCountries = ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "Kuwait", "Bahrain"];
+const paidBooking = { "payment.status": "paid" };
+const listBookingSales = createOrderSalesLister([{ model: () => db.models.booking, paid: paidBooking }]);
+
+const { router: googleAdsRouter } = createGoogleAdsRouter({
+  adsClient: createGoogleAdsClient({ ...config.googleAds, logger }),
+  auth,
+  maxDailyBudget: config.googleAds.adsMaxDailyBudget,
+  countryOptions: adCountries,
+  languageOptions: ["English", "Arabic"],
+  logger,
+  listOwnSales: listBookingSales("google_ads"),
+});
+router.use("/google-ads", googleAdsRouter);
+
+const { router: metaAdsRouter } = createMetaAdsRouter({
+  adsClient: createMetaAdsClient({
+    accessToken: config.meta.adsToken,
+    adAccountId: config.meta.adAccountId,
+    logger,
+  }),
+  auth,
+  pixelId: config.meta.pixelId,
+  pageId: config.meta.pageId,
+  maxDailyBudget: config.meta.adsMaxDailyBudget,
+  countryOptions: adCountries,
+  logger,
+  listOwnSales: listBookingSales("meta_ads"),
+});
+router.use("/meta-ads", metaAdsRouter);
+
+const { router: openaiAdsRouter } = createOpenAIAdsRouter({
+  adsClient: createOpenAIAdsClient({ apiKey: config.openai.adsApiKey, logger }),
+  auth,
+  maxDailyBudget: config.openai.adsMaxDailyBudget,
+  logger,
+  countOwnConversions: createOrderConversionCounter({
+    model: () => db.models.booking,
+    paid: paidBooking,
+    amount: "payment.amount",
+    currency: "payment.currency",
+  }),
+});
+router.use("/openai-ads", openaiAdsRouter);
 
 const paymentService = createPaymentService({ stripe, db, PaymentLinkSchema, StripeProductSchema });
 const paymentsController = createPaymentsController({ service: paymentService });

@@ -333,3 +333,36 @@ a {
     padding-block: 72px;
   }
 }
+
+.dt365-cta {
+  margin: 36px 0;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--color-primary-200) 70%, white);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-primary-50) 60%, white);
+}
+
+.dt365-cta h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-primary-700);
+}
+
+.dt365-cta p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #334155;
+}
+
+.dt365-cta a {
+  font-weight: 500;
+  color: var(--color-primary-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dt365-cta a:hover {
+  color: var(--color-primary-800);
+}

@@ -1,16 +1,19 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import Hero from '@travel-suite/frontend-shared/components/sections/v1/Hero';
 import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import About from '@travel-suite/frontend-shared/components/sections/v1/About';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import QuickAnswer from '@/components/QuickAnswer';
 import RelatedPages from '@/components/RelatedPages';
-import { testimonials } from '@/data/testimonials';
+import Link from 'next/link';
+import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
+import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
+import SectionTitle from '@travel-suite/frontend-shared/components/shared/layout/SectionTitle';
 import { getLocalePrices, tiersFrom } from '@/lib/tiers';
 import {
   SITE_URL,
@@ -31,6 +34,8 @@ import {
   HiShieldCheck,
 } from 'react-icons/hi2';
 import { MdOutlineAirplaneTicket, MdOutlineHealthAndSafety } from 'react-icons/md';
+import { refundFaq } from '@/data/faqs';
+import { hotelService, processSteps } from '@/data/services';
 
 const CANONICAL = `${SITE_URL}/in`;
 
@@ -45,13 +50,13 @@ const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 export async function generateMetadata() {
   const p = await getInrPrices();
   return {
-    title: `Dummy Ticket India from ${inr(p['2 Days'])} | Verifiable PNR`,
-    description: `Book a dummy ticket from India with a verifiable PNR on Amadeus, Sabre and Travelport. Priced in rupees from ${inr(p['2 Days'])}, delivered by email in minutes.`,
+    title: `Dummy Ticket India From ${inr(p['2 Days'])} | Dummy Flight Ticket`,
+    description: `Book a dummy ticket in India from ${inr(p['2 Days'])}: a dummy flight ticket for your visa with a verifiable PNR, accepted at VFS and BLS and emailed in minutes.`,
     alternates: { canonical: CANONICAL },
     robots: { index: true, follow: true },
     openGraph: {
       url: CANONICAL,
-      title: `Dummy Ticket India from ${inr(p['2 Days'])} | Verifiable PNR`,
+      title: `Dummy Ticket India From ${inr(p['2 Days'])} | Dummy Flight Ticket`,
       description: `Verifiable flight reservations for Indian travellers, priced in rupees from ${inr(p['2 Days'])}.`,
       images: [`${SITE_URL}/og-image.png`],
     },
@@ -121,6 +126,7 @@ export default async function Page() {
       question: 'How long should the booking stay live?',
       answer: 'Long enough to cover the gap between submitting and someone opening the file. Two days suits a same-day appointment, seven covers a normal VFS turnaround, and fourteen is for a consulate that takes its time.',
     },
+    refundFaq,
   ];
 
   const schema = buildGraph([
@@ -159,7 +165,7 @@ export default async function Page() {
       />
 
       <Hero
-        title={`Dummy Tickets in India from ${from}`}
+        title={`Dummy Ticket Booking in India From ${from}`}
         subtitle={`A dummy ticket is a real flight reservation with a verifiable PNR, created on global GDS platforms (Amadeus, Sabre, Travelport). Indian travellers use it for Schengen, UK, US and Canadian visa files, airline check-in and proof of onward travel. Priced and charged in rupees from ${from}, delivered by email in minutes.`}
         form={<AllForms forms={['ticket', 'hotel']} />}
         pills={[
@@ -174,9 +180,53 @@ export default async function Page() {
         answer={`A dummy ticket costs ${inr(p['2 Days'])} for 2 days validity, ${inr(p['7 Days'])} for 7 days and ${inr(p['14 Days'])} for 14 days. Those are rupee prices charged in rupees, not dollar prices converted at your card rate. Every reservation carries a verifiable PNR on Amadeus, Sabre or Travelport and reaches you by email within minutes.`}
         tiers={tiersFrom(p, inr)}
       />
+      <PrimarySection className="py-12 md:py-16 bg-white">
+        <Container>
+          <div className="max-w-3xl mx-auto flex flex-col gap-12">
+            <div>
+              <SectionTitle className="mb-5">What is a dummy flight ticket for a visa from India?</SectionTitle>
+              <div className="flex flex-col gap-4 text-gray-600 leading-relaxed">
+                <p>
+                  {`A dummy flight ticket is a real flight reservation that has not been paid for or ticketed. It carries your name, your route out of India and back, your dates and a six-character PNR on Amadeus, Sabre or Travelport, so a consulate can confirm it exists. It shows your travel plan without you buying a fare before the visa decision, and ours costs ${from}.`}
+                </p>
+                <p>
+                  Indian agents usually call it a dummy flight ticket, consulates call it a flight reservation and some checklists say flight itinerary. All three mean the same document. If you are comparing what each visa type asks for, our page on a{' '}
+                  <Link href="/dummy-ticket-for-visa" className="text-primary-700 font-medium hover:underline">
+                    dummy ticket for visa
+                  </Link>{' '}
+                  applications breaks it down.
+                </p>
+              </div>
+            </div>
+            <div>
+              <SectionTitle className="mb-5">What VFS and BLS look at on your dummy ticket for visa</SectionTitle>
+              <div className="flex flex-col gap-4 text-gray-600 leading-relaxed">
+                <p>
+                  Visa centres in Delhi, Mumbai, Bengaluru, Chennai, Hyderabad and Kolkata accept your file and pass it to the consulate, which decides. Between them, this is what gets read on the flight reservation:
+                </p>
+                <ul className="list-disc pl-5 flex flex-col gap-2">
+                  <li>Your name spelled exactly as it is in your passport, including middle names.</li>
+                  <li>A return or onward route that matches the trip in your application form and cover letter.</li>
+                  <li>Dates that sit inside the stay you are applying for and agree with your hotel booking and travel insurance.</li>
+                  <li>Real airlines and flight numbers that actually operate the route out of your Indian city.</li>
+                  <li>A PNR that still resolves on the day someone checks it, which is why the validity you pick matters.</li>
+                </ul>
+                <p>
+                  Get those five right and the flight part of the file stops being a question. For a Schengen application, see our{' '}
+                  <Link href="/dummy-ticket-schengen-visa" className="text-primary-700 font-medium hover:underline">
+                    dummy ticket for Schengen visa
+                  </Link>{' '}
+                  page for what the 29 member states ask for.
+                </p>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </PrimarySection>
       <Process
         title="Get Your Dummy Ticket in 3 Simple Steps"
         subtitle="Enter your route and travel dates, pick a validity that covers your appointment window, and pay in rupees. The PDF arrives by email with the PNR ready to submit."
+        steps={processSteps}
       />
       <About
         title="About Us"
@@ -187,9 +237,10 @@ export default async function Page() {
             title: 'Dummy Tickets',
             description: `Verifiable flight reservations with a real PNR, accepted by consulates and visa centres across India. Priced in rupees from ${from}.`,
           },
+          hotelService,
           {
             icon: <MdOutlineHealthAndSafety />,
-            title: 'Travel Insurance',
+            title: 'Travel Insurance by Email',
             description: `Genuine AXA-backed travel insurance, Schengen-compliant and meeting the mandatory EUR 30,000 medical coverage requirement. Policies are arranged on request, so email your trip details to ${EMAIL} and we will prepare your cover.`,
           },
         ]}
@@ -202,7 +253,6 @@ export default async function Page() {
       <Testimonials
         title="Testimonials"
         subtitle="What travellers say about our dummy ticket service"
-        testimonials={testimonials}
       />
       <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={faqs} />
       <BlogPosts title="Blog Posts" subtitle="Recently published blog posts" />
@@ -232,7 +282,7 @@ export default async function Page() {
           },
         ]}
       />
-      <Contact whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+      <Contact email={EMAIL} />
     </>
   );
 }

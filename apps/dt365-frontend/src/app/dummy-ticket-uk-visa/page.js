@@ -1,4 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import { buildMetadata } from '@/lib/schema';
 import {
   buildBreadcrumbList,
@@ -26,9 +26,11 @@ import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import About from '@travel-suite/frontend-shared/components/sections/v1/About';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import FAQ from '@/components/FAQ';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import RelatedPages from '@/components/RelatedPages';
+import { refundFaq } from '@/data/faqs';
+import { hotelService, processSteps } from '@/data/services';
 
 const benefits = [
   {
@@ -89,6 +91,7 @@ const faqs = [
     answer:
       'No. Dummy tickets are for visa application purposes only. You must purchase a real airline ticket after your UK visa is approved.',
   },
+  refundFaq,
 ];
 
 const pageData = {
@@ -119,9 +122,10 @@ const pageData = {
           title: "Dummy Ticket for UK Visa",
           description: "Verifiable flight reservation with a real PNR, formatted to meet UK visa requirements. Accepted by UKVI and visa centres. Instant delivery from USD 13.",
         },
+        hotelService,
         {
           icon: <MdOutlineHealthAndSafety />,
-          title: "Travel Insurance",
+          title: "Travel Insurance by Email",
           description: `Genuine AXA-backed travel insurance for visa applicants and travellers. Schengen-compliant plans are available if your itinerary includes European destinations. Arranged on request, so email your trip details to ${EMAIL}.`,
         },
       ],
@@ -206,6 +210,7 @@ export default async function Page() {
       <Process
         title={pageData.sections.process.title}
         subtitle={pageData.sections.process.subtitle}
+        steps={processSteps}
       />
 
       <About
@@ -238,7 +243,6 @@ export default async function Page() {
       />
 
       <Contact
-        whatsappNumber={WHATSAPP_NUMBER}
         email={EMAIL}
         title={pageData.sections.contact.title}
         text={pageData.sections.contact.text}

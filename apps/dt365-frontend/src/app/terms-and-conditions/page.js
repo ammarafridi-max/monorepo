@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { EMAIL } from '@/config/contact';
 import Container from '@travel-suite/frontend-shared/components/shared/layout/Container';
 import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
 import SectionTitle from '@travel-suite/frontend-shared/components/shared/layout/SectionTitle';
@@ -103,8 +104,14 @@ export default function Page() {
               is not delivered as described.
             </li>
             <li className="pl-2">
-              If you experience any issue, you must contact us within 24 hours of purchase for
-              review.
+              If a visa application is refused and the refusal letter states that the flight
+              reservation we issued could not be verified, we will refund that order. You must
+              email the refusal letter to {EMAIL} as proof. Refusals for any other reason are not
+              eligible, because no flight reservation can guarantee a visa decision.
+            </li>
+            <li className="pl-2">
+              For any other issue with your order, you must contact us within 24 hours of purchase
+              for review.
             </li>
           </ul>
 

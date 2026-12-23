@@ -1,4 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import { faqArray, formatFaqArray } from '@/data/faqs';
 import { buildMetadata, SITE_URL } from '@/lib/schema';
 import {
@@ -19,7 +19,7 @@ import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import About from '@travel-suite/frontend-shared/components/sections/v1/About';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
+import Testimonials from '@/components/Testimonials';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import PrimarySection from '@travel-suite/frontend-shared/components/shared/layout/PrimarySection';
@@ -27,29 +27,10 @@ import Container from '@travel-suite/frontend-shared/components/shared/layout/Co
 import SectionTitle from '@travel-suite/frontend-shared/components/shared/layout/SectionTitle';
 import FaqAccordion from '@travel-suite/frontend-shared/components/ui/v1/FaqAccordion';
 import RelatedPages from '@/components/RelatedPages';
+import { hotelService, processSteps } from '@/data/services';
 
 const keyword = 'onward ticket';
 
-const testimonials = [
-  {
-    quote: 'DT365 made my visa process incredibly smooth and totally stress-free. The booking was fast, the ticket looked real, and I had no issues at the embassy. Great service for anyone needing quick and professional travel documents on short notice.',
-    name: 'David S.',
-    location: 'Traveler from the United States',
-    stars: 5,
-  },
-  {
-    quote: 'I was in a rush and DT365 delivered exactly what I needed. The process was simple, the service was reliable, and I had my ticket ready in minutes. It saved me a lot of stress when applying for my visa. Definitely using this again in the future.',
-    name: 'Maria K.',
-    location: 'Tourist from the United Kingdom',
-    stars: 5,
-  },
-  {
-    quote: 'The entire experience with DT365 was seamless from start to finish. I got my onward ticket within minutes, and it worked perfectly for my Schengen visa. Fast response, clear instructions, and great support. Highly recommend to travelers in need.',
-    name: 'Ahmed R.',
-    location: 'Frequent Flyer from India',
-    stars: 5,
-  },
-];
 
 const benefits = [
   {
@@ -71,15 +52,15 @@ const benefits = [
 
 const pageData = {
   meta: {
-    title: 'Onward Ticket From USD 13 | Instant, Genuine, & Affordable',
+    title: 'Onward Ticket From USD 13 | Verifiable PNR in Minutes',
     description:
-      'Onward ticket with a verifiable PNR for airline check-in and immigration. Tiers from USD 13 for 2 days to USD 21 for 14 days. Delivered in minutes.',
+      'Need proof of onward travel for check-in or immigration? Get a verifiable onward ticket with a live PNR from USD 13, emailed in minutes.',
     canonical: 'https://www.dummyticket365.com/onward-ticket',
     productName: 'Onward Ticket',
   },
   sections: {
     hero: {
-      title: 'Book Your Onward Ticket From USD 13',
+      title: 'Book a Verifiable Onward Ticket From USD 13',
       subtitle:
         'Proof of onward travel is a flight reservation showing you will leave the destination country within the permitted stay. Airlines and immigration officers accept a real reservation with a verifiable PNR and do not require a paid ticket. Ours is issued on Amadeus, Sabre, and Travelport in three validity tiers: 2 days USD 13, 7 days USD 19, 14 days USD 21.',
       form: <AllForms forms={['ticket', 'hotel']} />,
@@ -98,9 +79,10 @@ const pageData = {
           title: "Onward Tickets",
           description: "Verifiable flight reservations accepted by airlines and immigration officers worldwide. Includes a valid PNR, follows accepted airline formats, and is delivered instantly, without financial risk.",
         },
+        hotelService,
         {
           icon: <MdOutlineHealthAndSafety />,
-          title: "Travel Insurance",
+          title: "Travel Insurance by Email",
           description: `Genuine Schengen-compliant travel insurance issued by AXA. A practical addition to your travel documentation when applying for a European visa. Arranged on request, so email your trip details to ${EMAIL}.`,
         },
       ],
@@ -113,12 +95,18 @@ const pageData = {
     testimonials: {
       title: 'Testimonials',
       subtitle: 'What our customers say about us',
-      testimonials,
     },
     faqs: {
       title: 'Frequently Asked Questions',
       subtitle: 'Common questions answered',
-      faqs: formatFaqArray(faqArray, keyword),
+      faqs: [
+        {
+          question: 'Onward ticket vs dummy ticket: what is the difference?',
+          answer:
+            'They are the same document used for different checks. A dummy ticket usually means a flight reservation submitted with a visa application. An onward ticket is that same reservation shown at airline check-in or immigration to prove you will leave the country. Both carry a live PNR, both are unticketed, and both are priced the same here.',
+        },
+        ...formatFaqArray(faqArray, keyword),
+      ],
     },
     blogs: {
       title: 'Blog Posts',
@@ -199,6 +187,7 @@ export default async function Page() {
       <Process
         title={pageData.sections.process.title}
         subtitle={pageData.sections.process.subtitle}
+        steps={processSteps}
       />
       <About
         title={pageData.sections.about.title}
@@ -213,7 +202,6 @@ export default async function Page() {
       <Testimonials
         title={pageData.sections.testimonials.title}
         subtitle={pageData.sections.testimonials.subtitle}
-        testimonials={pageData.sections.testimonials.testimonials}
       />
       <PrimarySection id="faq" className="py-section bg-gray-50/70">
         <Container>
@@ -250,7 +238,7 @@ export default async function Page() {
         ]}
       />
       <Contact
-        whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+        email={EMAIL} />
     </>
   );
 }

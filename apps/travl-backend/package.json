@@ -21,6 +21,8 @@
     "@travel-suite/cloudinary": "workspace:*",
     "@travel-suite/flights": "workspace:*",
     "@travel-suite/ga4-measurement": "workspace:*",
+    "@travel-suite/google-ads": "workspace:*",
+    "@travel-suite/google-ads-admin": "workspace:*",
     "@travel-suite/google-ads-conversions": "workspace:*",
     "@travel-suite/insurance": "workspace:*",
     "@travel-suite/itineraries": "workspace:*",

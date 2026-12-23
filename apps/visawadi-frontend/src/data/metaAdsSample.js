@@ -1,5 +1,3 @@
-import { NEW_CAMPAIGN_OPTIONS } from "./googleAdsSample";
-
 export const NEW_META_CAMPAIGN_OPTIONS = {
   objectives: [
     {
@@ -9,8 +7,27 @@ export const NEW_META_CAMPAIGN_OPTIONS = {
     },
     { value: "sales", label: "Sales", body: "People pay on the website" },
     { value: "traffic", label: "Traffic", body: "People visit the page" },
+    {
+      value: "messages",
+      label: "Messages",
+      body: "People start a WhatsApp chat",
+    },
   ],
-  countries: NEW_CAMPAIGN_OPTIONS.countries,
+  countries: [
+    "United Arab Emirates",
+    "Saudi Arabia",
+    "Qatar",
+    "Oman",
+    "Kuwait",
+    "Bahrain",
+    "Pakistan",
+    "India",
+    "Egypt",
+    "Jordan",
+    "Lebanon",
+    "Philippines",
+    "United Kingdom",
+  ],
 };
 
 export const NEW_META_CAMPAIGN_DEFAULTS = {

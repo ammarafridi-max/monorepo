@@ -51,13 +51,15 @@ export default function GoogleCampaignSettingsModal({ campaign, options, currenc
   return (
     <Sheet title={`${campaign.name} settings`} onClose={onClose}>
       <div className="space-y-4">
-        <Field label="Count a sale when">
-          <select className={inputCls} value={conversionGoal} onChange={(e) => setConversionGoal(e.target.value)}>
-            {options.conversionGoals.map((g) => (
-              <option key={g.value} value={g.value}>{g.label}</option>
-            ))}
-          </select>
-        </Field>
+        {!options.goalLocked && (
+          <Field label="Count a sale when">
+            <select className={inputCls} value={conversionGoal} onChange={(e) => setConversionGoal(e.target.value)}>
+              {options.conversionGoals.map((g) => (
+                <option key={g.value} value={g.value}>{g.label}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Countries">
           <ToggleChips options={options.countries} value={countries} onChange={setCountries} />
         </Field>

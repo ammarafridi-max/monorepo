@@ -1,4 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import { buildMetadata } from '@/lib/schema';
 import {
   buildBreadcrumbList,
@@ -32,6 +32,8 @@ import Container from '@travel-suite/frontend-shared/components/shared/layout/Co
 import SectionTitle from '@travel-suite/frontend-shared/components/shared/layout/SectionTitle';
 import FaqAccordion from '@travel-suite/frontend-shared/components/ui/v1/FaqAccordion';
 import RelatedPages from '@/components/RelatedPages';
+import { refundFaq } from '@/data/faqs';
+import { hotelService, processSteps } from '@/data/services';
 
 const benefits = [
   {
@@ -61,7 +63,7 @@ const benefits = [
   },
   {
     title: 'Travel Insurance on Request',
-    text: 'A Schengen file needs a flight reservation, proof of accommodation and EUR 30,000 of medical cover. You can book the flight reservation here and ask us for the insurance by email. Accommodation you arrange yourself.',
+    text: 'A Schengen file needs a flight reservation, proof of accommodation and EUR 30,000 of medical cover. You can book the flight reservation and a hotel reservation here, and ask us for the insurance by email.',
     icon: HiOutlineClock,
   },
 ];
@@ -95,7 +97,7 @@ const faqs = [
   {
     question: 'Do I also need proof of accommodation for a Schengen visa?',
     answer:
-      'Yes. Consulates want proof of where you will stay, either a booking or a host invitation, covering the full duration of the trip. You arrange that yourself. We cover the flight reservation side of the file, with dates you can match to your accommodation.',
+      'Yes. Consulates want proof of where you will stay, either a booking or a host invitation, covering the full duration of the trip. We issue confirmed hotel reservations for visa files too, booked to match the dates on your flight reservation, so both documents tell the same story.',
   },
   {
     question: 'How long should the reservation stay valid for my appointment?',
@@ -107,6 +109,7 @@ const faqs = [
     answer:
       'Buy the real ticket for the dates you actually want to travel. The dummy ticket was for the application file, not the trip itself. Consulates expect the final purchased ticket to match approved visa dates, not the original reservation.',
   },
+  refundFaq,
 ];
 
 const pageData = {
@@ -138,9 +141,10 @@ const pageData = {
           title: "Dummy Ticket for Schengen Visa",
           description: "Verifiable flight reservation with a real PNR, issued in the format required by Schengen embassies. Accepted by VFS Global and BLS International. From USD 13.",
         },
+        hotelService,
         {
           icon: <MdOutlineHealthAndSafety />,
-          title: "Schengen Travel Insurance",
+          title: "Schengen Travel Insurance by Email",
           description: `Schengen visa applications require EUR 30,000 minimum medical coverage. We arrange genuine AXA-backed, embassy-compliant policies on request. Email your trip details to ${EMAIL} and we will prepare your cover.`,
         },
       ],
@@ -226,6 +230,7 @@ export default async function Page() {
       <Process
         title={pageData.sections.process.title}
         subtitle={pageData.sections.process.subtitle}
+        steps={processSteps}
       />
 
       <About
@@ -277,7 +282,6 @@ export default async function Page() {
       />
 
       <Contact
-        whatsappNumber={WHATSAPP_NUMBER}
         email={EMAIL}
         title={pageData.sections.contact.title}
         text={pageData.sections.contact.text}

@@ -28,6 +28,7 @@ import {
   createGoogleAdsConversions,
   createMetaCapi,
   createGa4Measurement,
+  createOrderSalesLister,
 } from "@travel-suite/backend-app/tracking";
 import {
   createStripeClient,
@@ -45,6 +46,8 @@ import { createBrevoClient } from "@travel-suite/brevo";
 import { createMetaCapiClient } from "@travel-suite/meta-capi";
 import { createGa4MeasurementClient } from "@travel-suite/ga4-measurement";
 import { createGoogleAdsConversionsClient } from "@travel-suite/google-ads-conversions";
+import { createGoogleAdsClient } from "@travel-suite/google-ads";
+import { createGoogleAdsRouter } from "@travel-suite/google-ads-admin";
 import { sendEmail } from "../utils/email.js";
 import { insurancePaymentCompletionEmail, policyIssuedEmail, insurancePaymentReminderEmail } from "../notifications/insurance.js";
 import { itineraryPaymentCustomerEmail } from "../notifications/itinerary.js";
@@ -214,6 +217,23 @@ const {
 });
 router.use("/tickets", ticketsRouter);
 router.use("/pricing", pricingRouter);
+
+const listOrderSales = createOrderSalesLister([
+  { model: () => db.models["insurance-application"], paid: { paymentStatus: "PAID" } },
+  { model: () => db.models["itinerary-order"], paid: { paymentStatus: "PAID" }, dateField: "paidAt" },
+  { model: () => TicketModel, paid: { paymentStatus: "PAID" }, dateField: "paidAt" },
+]);
+
+const { router: googleAdsRouter } = createGoogleAdsRouter({
+  adsClient: createGoogleAdsClient({ ...config.googleAds, logger }),
+  auth,
+  maxDailyBudget: config.googleAds.adsMaxDailyBudget,
+  countryOptions: ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "Kuwait", "Bahrain"],
+  languageOptions: ["English", "Arabic"],
+  logger,
+  listOwnSales: listOrderSales("google_ads"),
+});
+router.use("/google-ads", googleAdsRouter);
 
 router.use(
   "/admin-badges",

@@ -1,11 +1,10 @@
 import { getBrand } from '@travel-suite/config';
-import { WHATSAPP_NUMBER } from '@/config/contact';
 import PageHero from '@travel-suite/frontend-shared/components/sections/v1/PageHero';
 import QuickAnswer from '@travel-suite/frontend-shared/components/sections/v1/QuickAnswer';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
 import TermsSummary from '@travel-suite/frontend-shared/components/sections/v1/TermsSummary';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import FAQ from '@/components/FAQ';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import {
   HiOutlineBanknotes,
@@ -209,7 +208,6 @@ export default function Page() {
         title="Ready to apply?"
         text={`Email us with your site, your audience and how you would promote ${BRAND_NAME}, and we will come back to you with a rate and your tracking link. Questions about whether a promotion is allowed are welcome before you publish, not after.`}
         email={EMAIL}
-        whatsappNumber={WHATSAPP_NUMBER}
         faqHref="#faq"
       />
     </>

@@ -1,4 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import { buildMetadata } from '@/lib/schema';
 import {
   buildBreadcrumbList,
@@ -26,9 +26,11 @@ import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import About from '@travel-suite/frontend-shared/components/sections/v1/About';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import FAQ from '@/components/FAQ';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import RelatedPages from '@/components/RelatedPages';
+import { refundFaq } from '@/data/faqs';
+import { hotelService } from '@/data/services';
 
 const processSteps = [
   {
@@ -109,6 +111,7 @@ const faqs = [
     answer:
       'No. A dummy ticket is a temporary reservation for visa application purposes only. It does not include a paid e-ticket, so it cannot be used for check-in or boarding. Once your visa is approved, purchase your actual Turkish Airlines ticket directly on turkishairlines.com or through any travel agent.',
   },
+  refundFaq,
 ];
 
 const pageData = {
@@ -141,9 +144,10 @@ const pageData = {
           description:
             'A round-trip flight reservation on Turkish Airlines with a verifiable PNR. The reservation is created through recognized GDS platforms (Amadeus, Sabre, Travelport) so consulates and travel agents can confirm the booking during validity. Instant delivery from USD 13.',
         },
+        hotelService,
         {
           icon: <MdOutlineHealthAndSafety />,
-          title: 'Travel Insurance',
+          title: 'Travel Insurance by Email',
           description:
             `Genuine travel insurance for visa applicants. Schengen-compliant plans with the required EUR 30,000 minimum medical coverage are available if your Turkish Airlines itinerary includes European destinations. Arranged on request, so email your trip details to ${EMAIL}.`,
         },
@@ -263,7 +267,6 @@ export default async function Page() {
       />
 
       <Contact
-        whatsappNumber={WHATSAPP_NUMBER}
         email={EMAIL}
         title={pageData.sections.contact.title}
         text={pageData.sections.contact.text}

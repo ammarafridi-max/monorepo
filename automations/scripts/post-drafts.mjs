@@ -8,16 +8,18 @@ import { flagValue } from "../src/args.mjs";
 
 const arg = (name) => flagValue(process.argv.slice(2), name);
 const APPLY = process.argv.includes("--apply");
-const STEP_MS = 86400000;
+const DAY_MS = 86400000;
 
 const targetKey = arg("target");
 const dir = arg("dir");
 const coversDir = arg("covers");
 const startMs = Date.parse(arg("start") ?? "");
-if (!targetKey || !dir || Number.isNaN(startMs)) {
-  console.error("Usage: post-drafts.mjs --target <key> --dir <drafts/> --start <ISO> [--apply]");
+const everyDays = Number(arg("every-days") ?? 1);
+if (!targetKey || !dir || Number.isNaN(startMs) || !(everyDays > 0)) {
+  console.error("Usage: post-drafts.mjs --target <key> --dir <drafts/> --start <ISO> [--every-days <n>] [--apply]");
   process.exit(2);
 }
+const STEP_MS = everyDays * DAY_MS;
 
 const brand = await loadTarget(targetKey, { job: "blog-generate" });
 const api = createApiClient(brand);

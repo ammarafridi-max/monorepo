@@ -34,3 +34,11 @@ export const metaCampaignActions = {
   saveSettings: updateMetaCampaignSettingsApi,
   remove: deleteMetaCampaignApi,
 };
+
+export const getMetaCampaignStructureApi = (id) => apiFetch(`${URL}/campaigns/${encodeURIComponent(id)}/structure`);
+export const saveMetaCampaignApi = (id, body) => postJson(campaignPath(id, 'edit'), body);
+
+export function getMetaCampaignPerformanceApi(id, { from, to }) {
+  const qs = new URLSearchParams({ to, ...(from ? { from } : {}) });
+  return apiFetch(`${URL}/campaigns/${encodeURIComponent(id)}/performance?${qs}`);
+}

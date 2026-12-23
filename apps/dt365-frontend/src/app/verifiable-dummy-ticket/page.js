@@ -1,5 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
-import { testimonials } from '@/data/testimonials';
+import { EMAIL } from '@/config/contact';
 import QuickAnswer from '@/components/QuickAnswer';
 import { getUsdPrices, usdTiers } from '@/lib/tiers';
 import RelatedPages from '@/components/RelatedPages';
@@ -18,8 +17,8 @@ import Hero from '@travel-suite/frontend-shared/components/sections/v1/Hero';
 import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import {
@@ -30,6 +29,8 @@ import {
   HiShieldCheck,
   HiXCircle,
 } from 'react-icons/hi2';
+import { refundFaq } from '@/data/faqs';
+import { processSteps } from '@/data/services';
 
 const CANONICAL = `${SITE_URL}/verifiable-dummy-ticket`;
 
@@ -116,6 +117,7 @@ const faqs = [
     answer:
       'Yes. It is a genuine unticketed flight reservation, which is an ordinary product of the airline distribution system. What is not legitimate is a forged document presented as a booking, which is exactly what a live PNR distinguishes you from.',
   },
+  refundFaq,
 ];
 
 
@@ -182,6 +184,7 @@ export default async function Page() {
       <Process
         title="How to Get a Verifiable Dummy Ticket"
         subtitle="Enter your route and dates, choose how long the booking needs to stay live, and pay. The PDF arrives by email with the PNR ready to quote."
+        steps={processSteps}
       />
       <Benefits
         title="What Verifiable Actually Means"
@@ -191,7 +194,6 @@ export default async function Page() {
       <Testimonials
         title="Testimonials"
         subtitle="What travellers say about our dummy ticket service"
-        testimonials={testimonials}
       />
       <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={faqs} />
       <BlogPosts title="Blog Posts" subtitle="Recently published blog posts" />
@@ -221,7 +223,7 @@ export default async function Page() {
           },
         ]}
       />
-      <Contact whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+      <Contact email={EMAIL} />
     </>
   );
 }

@@ -121,6 +121,7 @@ export default function AdsOverview({
                       <CampaignNameCell
                         key={c.name}
                         name={c.name}
+                        href={`${basePath}/${c.id}`}
                         onRename={(name) => updateCampaign(c.id, { name }, actions && (() => actions.rename(c.id, name)))}
                         onSettings={() => setSettingsFor(c.id)}
                         onStats={() => setStatsFor(c.id)}

@@ -90,6 +90,7 @@ export const googleAdsConfig = (actions = {}) => ({
   refreshToken: process.env.GOOGLE_ADS_REFRESH_TOKEN,
   apiVersion: process.env.GOOGLE_ADS_API_VERSION ?? 'v26',
   timezoneOffset: process.env.GOOGLE_ADS_TIMEZONE_OFFSET ?? '+04:00',
+  adsMaxDailyBudget: parseNumber(process.env.GOOGLE_ADS_MAX_DAILY_BUDGET, 500),
   ...Object.fromEntries(
     Object.entries(actions).map(([name, suffix]) => [
       name,
@@ -99,6 +100,16 @@ export const googleAdsConfig = (actions = {}) => ({
       },
     ]),
   ),
+});
+
+export const staffMailConfig = () => ({
+  enabled: parseBool(process.env.STAFF_MAIL_ENABLED),
+  mailbox: process.env.GMAIL_MAILBOX,
+  topicName: process.env.GMAIL_TOPIC,
+  clientId: process.env.GMAIL_CLIENT_ID,
+  clientSecret: process.env.GMAIL_CLIENT_SECRET,
+  refreshToken: process.env.GMAIL_REFRESH_TOKEN,
+  pushToken: process.env.GMAIL_PUSH_TOKEN,
 });
 
 export const metaConfig = () => ({

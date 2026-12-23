@@ -1,5 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
-import { testimonials } from '@/data/testimonials';
+import { EMAIL } from '@/config/contact';
 import QuickAnswer from '@/components/QuickAnswer';
 import { getUsdPrices, usdTiers } from '@/lib/tiers';
 import RelatedPages from '@/components/RelatedPages';
@@ -18,8 +17,8 @@ import Hero from '@travel-suite/frontend-shared/components/sections/v1/Hero';
 import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import {
@@ -30,6 +29,8 @@ import {
   HiScale,
   HiShieldCheck,
 } from 'react-icons/hi2';
+import { refundFaq } from '@/data/faqs';
+import { processSteps } from '@/data/services';
 
 const CANONICAL = `${SITE_URL}/dummy-ticket-for-visa`;
 
@@ -38,14 +39,14 @@ const ANSWER =
   'Yes, for most visa types. Consulates ask for evidence of your travel plan, not proof of purchase, and a flight reservation with a verifiable PNR satisfies that. EU Visa Code Article 14 lists a flight reservation among the supporting documents for a Schengen short stay visa rather than a paid ticket. Buying a refundable fare before a decision ties up money you may wait weeks to see again.';
 
 export const metadata = {
-  title: 'Dummy Ticket for Visa Applications From USD 13 | By Type',
+  title: 'Dummy Ticket for Visa From USD 13 | Dummy Flight Ticket',
   description:
-    'Which visa applications accept a flight reservation instead of a paid ticket, and what the document has to show. Verifiable PNR from USD 13, emailed in minutes.',
+    'Need a dummy ticket for your visa? Get a dummy flight ticket with a verifiable PNR, accepted for most visa applications, from USD 13 and emailed in minutes.',
   alternates: { canonical: CANONICAL },
   robots: { index: true, follow: true },
   openGraph: {
     url: CANONICAL,
-    title: 'Dummy Ticket for Visa Applications From USD 13 | By Type',
+    title: 'Dummy Ticket for Visa From USD 13 | Dummy Flight Ticket',
     description:
       'What consulates ask for, by visa type, and the reservation that satisfies it. From USD 13.',
     images: [`${SITE_URL}/og-image.png`],
@@ -89,6 +90,11 @@ const benefits = [
 const faqs = [
   { question: QUESTION, answer: ANSWER },
   {
+    question: 'What is a dummy flight ticket for a visa?',
+    answer:
+      'A dummy flight ticket for a visa is a real flight reservation that has not been paid for or ticketed. It carries your name, route, dates and a six-character PNR on Amadeus, Sabre or Travelport, so a consulate can confirm it exists. It shows your travel plan without you buying a fare before the visa decision. People also call it a dummy air ticket or a flight itinerary.',
+  },
+  {
     question: 'Does it matter if the checklist says dummy flight ticket or flight itinerary?',
     answer:
       'No. Dummy ticket, dummy flight ticket, dummy air ticket and flight itinerary all point at the same thing: an unticketed reservation with a retrievable PNR. Match whatever wording the mission uses in your covering letter and submit the same document.',
@@ -123,6 +129,7 @@ const faqs = [
     answer:
       'Yes, in several. Prices are set per currency rather than converted at checkout, so the amount you see is the amount charged. There are rupee, dirham, pound, Canadian dollar and riyal price books alongside the US dollar one.',
   },
+  refundFaq,
 ];
 
 
@@ -174,7 +181,7 @@ export default async function Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
       <Hero
-        title="Dummy Tickets for Visa Applications From USD 13"
+        title="Dummy Ticket for Visa From USD 13"
         subtitle="Almost every visitor visa checklist asks for a flight reservation rather than a purchased ticket, and a reservation with a verifiable PNR is what satisfies it. Ours are issued on Amadeus, Sabre and Travelport in three validity tiers and delivered by email within minutes. Pick your visa type below for what that specific application expects."
         form={<AllForms forms={['ticket', 'hotel']} />}
         pills={[
@@ -189,6 +196,7 @@ export default async function Page() {
       <Process
         title="How to Get a Dummy Ticket for Your Visa"
         subtitle="Enter your route and the dates in your application, pick a validity that covers the appointment, and pay. The PDF arrives by email."
+        steps={processSteps}
       />
       <Benefits
         title="What Consulates Actually Require"
@@ -198,7 +206,6 @@ export default async function Page() {
       <Testimonials
         title="Testimonials"
         subtitle="What travellers say about our dummy ticket service"
-        testimonials={testimonials}
       />
       <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={faqs} />
       <BlogPosts title="Blog Posts" subtitle="Recently published blog posts" />
@@ -238,7 +245,7 @@ export default async function Page() {
           },
         ]}
       />
-      <Contact whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+      <Contact email={EMAIL} />
     </>
   );
 }

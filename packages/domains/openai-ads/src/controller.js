@@ -5,7 +5,7 @@ export function createOpenAIAdsController({ service }) {
   const ok = (res, data, code = 200) => res.status(code).json({ status: 'success', data });
 
   return {
-    getOverview: catchAsync(async (req, res) => ok(res, await service.getOverview({ days: req.query.days }))),
+    getOverview: catchAsync(async (req, res) => ok(res, await service.getOverview({ days: req.query.days, from: req.query.from, to: req.query.to }))),
     getSetup: catchAsync(async (req, res) => ok(res, await service.getSetup())),
     searchLocations: catchAsync(async (req, res) => ok(res, await service.searchLocations(req.query.q))),
     getCampaign: catchAsync(async (req, res) => ok(res, await service.getCampaignDetail(req.params.id, { days: req.query.days }))),

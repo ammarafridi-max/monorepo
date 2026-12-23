@@ -9,6 +9,8 @@ import { createStaffInbox } from '../../src/inbox/index.js';
 import { createInboxRouter } from '../../src/inbox/router.js';
 import { createInboxOrganizations } from '../../src/inbox/organizations.js';
 import { createRecordsRouter } from '../../src/inbox/records.js';
+import { createStaffMail } from '@travel-suite/backend-app/staff-mail';
+import { createFakeGmail } from './fake-gmail.js';
 import { createVisaLeadRouter } from '@travel-suite/visa-leads';
 import { createVisaApplicationsRouter } from '@travel-suite/visa-applications';
 import { createUsersRouter } from '@travel-suite/users';
@@ -16,7 +18,7 @@ import { createUsersRouter } from '@travel-suite/users';
 export const fixtureUser = { email: 'operator@example.test', password: 'local-fixture-only' };
 const quiet = { info() {}, warn() {}, error() {} };
 
-export async function createFixture({ uri, host = '127.0.0.1', port = 0, recordsRouter, staffTokenPublicKey }) {
+export async function createFixture({ uri, host = '127.0.0.1', port = 0, recordsRouter, staffTokenPublicKey, mail: withMail = false }) {
   if (!/^mongodb:\/\/(localhost|127\.0\.0\.1):\d+\//.test(uri ?? '')) {
     throw new Error('Use a dedicated local MongoDB replica set for inbox fixtures.');
   }
@@ -111,6 +113,18 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
       return Buffer.from(`OggS:${buffer.toString()}`);
     },
   });
+  const mailConfig = {
+    enabled: true, mailbox: 'info@visawadi.test', topicName: 'projects/fixture/topics/mail',
+    clientId: 'fixture-client', clientSecret: 'fixture-secret', refreshToken: 'fixture-refresh', pushToken: 'fixture-push-token-0123456789abcdef',
+  };
+  const fakeGmail = withMail ? createFakeGmail({ mailbox: mailConfig.mailbox }) : null;
+  const mail = withMail ? createStaffMail({
+    db, config: mailConfig, gmail: fakeGmail.gmail, alerts, logger: quiet, fromName: 'VisaWadi',
+    findContact: async (email) => {
+      const lead = await db.model('visa-lead').findOne({ email }).sort({ createdAt: -1 }).lean();
+      return lead ? { id: String(lead._id), name: [lead.firstName, lead.lastName].filter(Boolean).join(' '), country: lead.visaCountryName ?? null } : null;
+    },
+  }) : null;
   const { AdminUser, access, router: authRouter, mobileRouter, middleware: auth } = createAuthRouter({
     db, organization: 'visawadi', jwtSecret: 'fixture-jwt', nodeEnv: 'test', logger: quiet,
     sendEmail: async ({ textContent }) => { code = /code is (\d{6})/.exec(textContent)[1]; },
@@ -118,6 +132,7 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     staffTokens: { publicKey: staffTokenPublicKey },
   });
   await inbox.prepare();
+  await mail?.prepare();
   await alerts.prepare();
   await AdminUser.create([
     {
@@ -141,12 +156,16 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
     models: { VisaLead: db.model('visa-lead'), Contact: inbox.models.Contact, Conversation: inbox.models.Conversation },
     scope: inbox.scope,
   });
-  router.use('/staff-inbox', createInboxRouter({ ...inbox, mobileRouter, records, exchange: auth.protect }));
+  router.use('/staff-inbox', createInboxRouter({ ...inbox, mobileRouter, records, exchange: auth.protect, mail: mail?.router }));
   const app = createApp({
     brandKey: 'visawadi', config: { nodeEnv: 'test', corsOrigins: [] }, router,
     webhooks: [
       { method: 'get', path: '/api/whatsapp/webhook', raw: false, handler: inbox.webhook.verify },
       { path: '/api/whatsapp/webhook', handler: inbox.webhook.receive },
+      ...(mail ? [
+        { method: 'post', path: '/api/gmail/push/:token', raw: false, handler: mail.push },
+        { method: 'get', path: '/api/gmail/attachments/:ticket', raw: false, handler: mail.attachment },
+      ] : []),
     ],
   });
   const server = app.listen(port, host);
@@ -169,10 +188,14 @@ export async function createFixture({ uri, host = '127.0.0.1', port = 0, records
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': `sha256=${signature}` }, body,
     });
   };
+  const postGmailPush = (token = mailConfig.pushToken) => fetch(`${origin}/api/gmail/push/${token}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: { data: Buffer.from(JSON.stringify({ emailAddress: mailConfig.mailbox, historyId: '1' })).toString('base64'), messageId: '1' }, subscription: 'fixture' }),
+  });
   const close = async () => {
     await new Promise((resolve) => server.close(resolve));
     await db.dropDatabase();
     await db.close();
   };
-  return { inbox, alerts, graph, metaTemplates, sent, reactions, uploads, recordings, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
+  return { mail, fakeGmail, postGmailPush, inbox, alerts, graph, metaTemplates, sent, reactions, uploads, recordings, mediaFiles, stored, pushed, config, origin, server, AdminUser, User, visaApplications, VisaLead: db.model('visa-lead'), code: () => code, envelope, incoming, postWebhook, close };
 }

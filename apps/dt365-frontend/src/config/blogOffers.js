@@ -5,11 +5,11 @@ const TICKET_BY_SLUG_TOKEN = [
   { tokens: ['air-france'], href: '/air-france-dummy-ticket', eyebrow: 'Air France dummy ticket' },
   { tokens: ['schengen'], href: '/dummy-ticket-schengen-visa', eyebrow: 'Dummy ticket for Schengen visa' },
   { tokens: ['uk-visa', 'united-kingdom'], href: '/dummy-ticket-uk-visa', eyebrow: 'Dummy ticket for UK visa' },
-  { tokens: ['canada'], href: '/dummy-ticket-canada-visa', eyebrow: 'Dummy ticket for Canada visa' },
+  { tokens: ['canada', 'super-visa'], href: '/dummy-ticket-canada-visa', eyebrow: 'Dummy ticket for Canada visa' },
   { tokens: ['australia'], href: '/dummy-ticket-australia-visa', eyebrow: 'Dummy ticket for Australia visa' },
   { tokens: ['japan'], href: '/dummy-ticket-japan-visa', eyebrow: 'Dummy ticket for Japan visa' },
   { tokens: ['onward', 'return-ticket', 'proof-of-onward'], href: '/onward-ticket', eyebrow: 'Onward ticket' },
-  { tokens: ['itinerary'], href: '/flight-itinerary', eyebrow: 'Flight itinerary' },
+  { tokens: ['itinerary', 'reservation', 'for-visa'], href: '/dummy-ticket-for-visa', eyebrow: 'Dummy ticket for visa' },
 ];
 
 function resolveTicket(blog) {

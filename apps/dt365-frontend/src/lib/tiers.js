@@ -1,4 +1,5 @@
 import { getDummyTicketPricingServerApi } from '@travel-suite/frontend-shared/services/apiPricing';
+import { getHotelPricingServerApi } from '@travel-suite/frontend-shared/services/apiHotelBookings';
 
 const RETRY_DELAY_MS = 750;
 
@@ -18,6 +19,25 @@ export async function getLocalePrices(currency) {
         throw new Error(`No live ${currency} dummy ticket pricing is available`);
       }
       return Object.fromEntries(options.map((o) => [o.validity, o.price]));
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
+}
+
+export async function getHotelPricing(currency) {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt > 0) await wait(RETRY_DELAY_MS);
+    try {
+      const data = await getHotelPricingServerApi(currency);
+      const basePrice = Number(data?.basePrice);
+      const perExtraNight = Number(data?.perExtraNight ?? 0);
+      if (data?.currency !== currency || !Number.isFinite(basePrice) || basePrice <= 0) {
+        throw new Error(`No live ${currency} hotel reservation pricing is available`);
+      }
+      return { basePrice, perExtraNight: Number.isFinite(perExtraNight) ? perExtraNight : 0 };
     } catch (err) {
       lastError = err;
     }

@@ -31,6 +31,7 @@ const staticPages = [
   { url: '/turkish-airlines-dummy-ticket', changeFrequency: 'monthly', priority: 0.85 },
   { url: '/air-france-dummy-ticket', changeFrequency: 'monthly', priority: 0.85 },
   { url: '/onward-ticket', changeFrequency: 'monthly', priority: 0.9 },
+  { url: '/hotel-booking', changeFrequency: 'monthly', priority: 0.9 },
   { url: '/blog', changeFrequency: 'daily', priority: 0.8 },
   { url: '/blog/tags', changeFrequency: 'weekly', priority: 0.6 },
   { url: '/affiliate-program', changeFrequency: 'monthly', priority: 0.6 },

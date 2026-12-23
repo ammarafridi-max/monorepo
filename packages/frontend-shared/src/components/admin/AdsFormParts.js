@@ -321,10 +321,17 @@ export function SearchPicker({ id, label, placeholder, options, value, onChange 
   );
 }
 
-export function Segmented({ label, options, value, onChange }) {
+export function Segmented({ label, options, value, onChange, badge }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className={labelCls}>{label}</span>
+      {badge ? (
+        <span className="flex items-center gap-2">
+          <span className={labelCls}>{label}</span>
+          {badge}
+        </span>
+      ) : (
+        <span className={labelCls}>{label}</span>
+      )}
       <div className="inline-flex self-start p-[3px] gap-0.5 rounded-full bg-gray-100 flex-wrap">
         {options.map((o) => (
           <button

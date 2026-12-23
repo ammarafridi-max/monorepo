@@ -66,7 +66,18 @@ function MoreSheet({ nav, brand, badges, onClose, onOpenAssistant }) {
   const pathname = usePathname();
   const { adminUser } = useAdminAuth();
   const { logout, loggingOut } = useAdminLogout();
-  const sections = visibleNavFor(nav, adminUser?.role);
+  const sections = visibleNavFor(nav, adminUser?.role).map(({ section, items }) => ({
+    section,
+    items: items.flatMap((item) =>
+      item.children?.length
+        ? item.children.map((child, i) => ({
+            ...child,
+            icon: item.icon,
+            label: i === 0 ? item.label : `${item.label} ${child.label.toLowerCase()}`,
+          }))
+        : [item],
+    ),
+  }));
   const BrandIcon = brand?.icon ? ICON_MAP[brand.icon] : null;
 
   const initials = adminUser?.name

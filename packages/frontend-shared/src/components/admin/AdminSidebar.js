@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { LogOut, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useAdminAuth } from '../../contexts/AdminAuthContext.js';
 import { useAdminLogout } from '../../hooks/auth/useAdminLogout.js';
-import { isNavItemActive } from '../../utils/paths.js';
+import { isNavItemActive, isUnderPath } from '../../utils/paths.js';
 import { ICON_MAP, visibleNavFor } from './navIcons.js';
 import { useNavBadges } from '../../hooks/admin/useNavBadges.js';
 import AdminBrandMark from './AdminBrandMark.js';
@@ -76,6 +76,53 @@ function NavItem({ item, collapsed, count = 0 }) {
         </span>
       )}
     </Link>
+  );
+}
+
+function activeChildOf(pathname, children) {
+  return children
+    .filter((child) => isNavItemActive(pathname, child.href, child.exact))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+function NavGroup({ item }) {
+  const pathname = usePathname();
+  const inside = isUnderPath(pathname, item.href);
+  const [toggled, setToggled] = useState(null);
+  const open = toggled ?? inside;
+  const Icon = ICON_MAP[item.icon];
+  const activeChild = activeChildOf(pathname, item.children);
+
+  return (
+    <div className="flex flex-col gap-px">
+      <button
+        type="button"
+        onClick={() => setToggled(!open)}
+        aria-expanded={open}
+        className={`flex items-center gap-2.5 h-[34px] px-3 rounded-full text-[13.5px] transition-colors hover:bg-white/10 ${
+          inside ? 'text-white font-semibold' : 'text-white/75 font-medium hover:text-white'
+        }`}
+      >
+        <Icon size={17} className="shrink-0" />
+        <span className="flex-1 truncate text-left">{item.label}</span>
+        <ChevronRight size={15} className={`shrink-0 text-white/50 transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open &&
+        item.children.map((child) => {
+          const active = child === activeChild;
+          return (
+            <Link
+              key={child.href}
+              href={child.href}
+              className={`flex items-center h-[30px] pl-[38px] pr-3 rounded-full text-[13px] transition-colors ${
+                active ? `bg-white ${NAVY_TEXT} font-semibold` : 'text-white/65 font-medium hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <span className="truncate">{child.label}</span>
+            </Link>
+          );
+        })}
+    </div>
   );
 }
 
@@ -164,9 +211,13 @@ export default function AdminSidebar({ nav = [], brand }) {
               <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/35">
                 {section}
               </p>
-              {items.map((item) => (
-                <NavItem key={item.href} item={item} collapsed={false} count={badges[item.badge]} />
-              ))}
+              {items.map((item) =>
+                item.children?.length ? (
+                  <NavGroup key={item.href} item={item} />
+                ) : (
+                  <NavItem key={item.href} item={item} collapsed={false} count={badges[item.badge]} />
+                ),
+              )}
             </div>
           )
         )}

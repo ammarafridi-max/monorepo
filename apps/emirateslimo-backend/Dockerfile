@@ -13,6 +13,7 @@ COPY packages/domains/auth/package.json                  packages/domains/auth/p
 COPY packages/domains/admin-users/package.json           packages/domains/admin-users/package.json
 COPY packages/domains/blog/package.json                  packages/domains/blog/package.json
 COPY packages/integrations/brevo/package.json      packages/integrations/brevo/package.json
+COPY packages/integrations/gmail/package.json      packages/integrations/gmail/package.json
 COPY packages/shared/notifications/package.json          packages/shared/notifications/package.json
 COPY packages/integrations/cloudinary/package.json       packages/integrations/cloudinary/package.json
 COPY packages/domains/currencies/package.json            packages/domains/currencies/package.json
@@ -26,6 +27,12 @@ COPY packages/domains/limo-bookings/package.json         packages/domains/limo-b
 COPY packages/integrations/meta-capi/package.json        packages/integrations/meta-capi/package.json
 COPY packages/shared/backend-app/package.json   packages/shared/backend-app/package.json
 COPY packages/shared/config/package.json        packages/shared/config/package.json
+COPY packages/integrations/google-ads/package.json    packages/integrations/google-ads/package.json
+COPY packages/domains/google-ads/package.json         packages/domains/google-ads/package.json
+COPY packages/integrations/meta-ads/package.json      packages/integrations/meta-ads/package.json
+COPY packages/domains/meta-ads/package.json           packages/domains/meta-ads/package.json
+COPY packages/integrations/openai-ads/package.json    packages/integrations/openai-ads/package.json
+COPY packages/domains/openai-ads/package.json         packages/domains/openai-ads/package.json
 COPY packages/integrations/google-ads-conversions/package.json   packages/integrations/google-ads-conversions/package.json
 COPY apps/emirateslimo-backend/package.json              apps/emirateslimo-backend/package.json
 

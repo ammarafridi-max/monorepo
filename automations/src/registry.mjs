@@ -53,6 +53,14 @@ export const JOBS = {
     env: [],
     dryRunEnv: [],
   },
+  'monthly-accounting': {
+    describe: 'Write one month\'s revenue and vendor costs per brand as JSON (read-only)',
+    module: join(JOBS_DIR, 'monthly-accounting', 'index.mjs'),
+    needsTarget: false,
+    env: [],
+    optionalEnv: ['ANTHROPIC_ADMIN_API_KEY', 'PICTURESK_STRIPE_SECRET_KEY', 'FLY_API_TOKEN'],
+    dryRunEnv: [],
+  },
   'pricing-sync': {
     describe: 'Sync limo pricing rules from the Google Sheet',
     module: join(JOBS_DIR, 'pricing-sync', 'index.mjs'),

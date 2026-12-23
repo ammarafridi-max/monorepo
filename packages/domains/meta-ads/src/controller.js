@@ -8,6 +8,11 @@ export function createMetaAdsController({ service }) {
     getOverview: catchAsync(async (req, res) => ok(res, await service.getOverview({ from: req.query.from, to: req.query.to }))),
     uploadMedia: catchAsync(async (req, res) => ok(res, await service.uploadMedia(req.file), 201)),
     createCampaign: catchAsync(async (req, res) => ok(res, await service.createCampaign(req.body, performer(req)), 201)),
+    getStructure: catchAsync(async (req, res) => ok(res, await service.getStructure(req.params.id))),
+    getPerformance: catchAsync(async (req, res) =>
+      ok(res, await service.getPerformance(req.params.id, { from: req.query.from, to: req.query.to })),
+    ),
+    saveCampaign: catchAsync(async (req, res) => ok(res, await service.saveCampaign(req.params.id, req.body, performer(req)))),
     setStatus: catchAsync(async (req, res) => ok(res, await service.setStatus(req.params.id, req.body?.status, performer(req)))),
     rename: catchAsync(async (req, res) => ok(res, await service.rename(req.params.id, req.body?.name, performer(req)))),
     updateSettings: catchAsync(async (req, res) => ok(res, await service.updateSettings(req.params.id, req.body, performer(req)))),

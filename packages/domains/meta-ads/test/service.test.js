@@ -49,14 +49,14 @@ function stub({ adFails = false, removeFails = false } = {}) {
 }
 
 describe('createCampaign', () => {
-  it('creates every piece paused', async () => {
+  it('creates the campaign paused and its ad sets and ads ready to run', async () => {
     const { service, calls } = stub();
     assert.deepEqual(await service.createCampaign(BODY, 'me'), { id: '111111' });
     assert.deepEqual(calls, [
       ['campaign', 'PAUSED', 10000],
-      ['adset', 'PAUSED', '111111'],
+      ['adset', 'ACTIVE', '111111'],
       ['creative'],
-      ['ad', 'PAUSED'],
+      ['ad', 'ACTIVE'],
     ]);
   });
 

@@ -1,6 +1,7 @@
 import { AppError } from '@travel-suite/utils';
 
 const RANGE_DAYS = [7, 14, 30, 90];
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID_PATTERNS = { campaigns: /^cmpn_[a-z0-9]+$/i, ad_groups: /^adgrp_[a-z0-9]+$/i, ads: /^ad_[a-z0-9]+$/i };
 const GOALS = { sales: 'conversions', clicks: 'clicks' };
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -106,18 +107,23 @@ export function createOpenAIAdsService({ adsClient, countOwnConversions, maxDail
     }
   };
 
-  const rangeFor = (days, timeZone) => {
+  const rangeFor = (days, timeZone, { from, to } = {}) => {
+    const today = datePartsIn(timeZone, new Date());
+    if (DATE.test(from ?? '') && DATE.test(to ?? '') && from <= to) {
+      const until = to < today ? to : today;
+      const since = from < until ? from : until;
+      return { rangeDays: Math.round((Date.parse(until) - Date.parse(since)) / 86_400_000) + 1, since, until };
+    }
     const rangeDays = RANGE_DAYS.includes(Number(days)) ? Number(days) : 30;
-    const until = datePartsIn(timeZone, new Date());
-    return { rangeDays, since: addDays(until, -(rangeDays - 1)), until };
+    return { rangeDays, since: addDays(today, -(rangeDays - 1)), until: today };
   };
 
-  const getOverview = async ({ days } = {}) => {
+  const getOverview = async ({ days, from, to } = {}) => {
     ensureConfigured();
 
     const [account, campaigns] = await callApi(() => Promise.all([adsClient.getAccount(), adsClient.listCampaigns()]));
     const timeZone = account?.timezone || 'Asia/Dubai';
-    const { rangeDays, since, until } = rangeFor(days, timeZone);
+    const { rangeDays, since, until } = rangeFor(days, timeZone, { from, to });
     const campaignIds = campaigns.map((c) => c.id);
 
     const [delivery, conversions, own] = await Promise.all([

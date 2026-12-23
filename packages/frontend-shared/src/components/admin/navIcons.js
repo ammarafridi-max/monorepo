@@ -3,7 +3,7 @@ import {
   TrendingUp, Link2, Package, DollarSign, CircleDollarSign, Users, Handshake,
   UserCircle, Plane, ClipboardList, Shield, CalendarCheck, Car, MapPin,
   SlidersHorizontal, CalendarDays, FileText, MessageSquare, Camera, BedDouble,
-  Megaphone, Banknote, Sparkles,
+  Megaphone, Banknote, Sparkles, ChartColumn,
 } from 'lucide-react';
 import GoogleAdsIcon from './GoogleAdsIcon.js';
 import MetaIcon from './MetaIcon.js';
@@ -13,7 +13,7 @@ export const ICON_MAP = {
   TrendingUp, Link2, Package, DollarSign, CircleDollarSign, Users, Handshake,
   UserCircle, Plane, ClipboardList, Shield, CalendarCheck, Car, MapPin,
   SlidersHorizontal, CalendarDays, FileText, MessageSquare, Camera, BedDouble,
-  Megaphone, Banknote, Sparkles, GoogleAds: GoogleAdsIcon, Meta: MetaIcon,
+  Megaphone, Banknote, Sparkles, ChartColumn, GoogleAds: GoogleAdsIcon, Meta: MetaIcon,
 };
 
 export function visibleNavFor(nav = [], role) {

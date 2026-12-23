@@ -317,6 +317,12 @@ importers:
       '@travel-suite/ga4-measurement':
         specifier: workspace:*
         version: link:../../packages/integrations/ga4-measurement
+      '@travel-suite/google-ads':
+        specifier: workspace:*
+        version: link:../../packages/integrations/google-ads
+      '@travel-suite/google-ads-admin':
+        specifier: workspace:*
+        version: link:../../packages/domains/google-ads
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -326,12 +332,24 @@ importers:
       '@travel-suite/locations':
         specifier: workspace:*
         version: link:../../packages/domains/locations
+      '@travel-suite/meta-ads':
+        specifier: workspace:*
+        version: link:../../packages/integrations/meta-ads
+      '@travel-suite/meta-ads-admin':
+        specifier: workspace:*
+        version: link:../../packages/domains/meta-ads
       '@travel-suite/meta-capi':
         specifier: workspace:*
         version: link:../../packages/integrations/meta-capi
       '@travel-suite/notifications':
         specifier: workspace:*
         version: link:../../packages/shared/notifications
+      '@travel-suite/openai-ads':
+        specifier: workspace:*
+        version: link:../../packages/integrations/openai-ads
+      '@travel-suite/openai-ads-admin':
+        specifier: workspace:*
+        version: link:../../packages/domains/openai-ads
       '@travel-suite/payments':
         specifier: workspace:*
         version: link:../../packages/domains/payments
@@ -1215,6 +1233,12 @@ importers:
       '@travel-suite/ga4-measurement':
         specifier: workspace:*
         version: link:../../packages/integrations/ga4-measurement
+      '@travel-suite/google-ads':
+        specifier: workspace:*
+        version: link:../../packages/integrations/google-ads
+      '@travel-suite/google-ads-admin':
+        specifier: workspace:*
+        version: link:../../packages/domains/google-ads
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -1342,6 +1366,9 @@ importers:
       '@travel-suite/cloudinary':
         specifier: workspace:*
         version: link:../../packages/integrations/cloudinary
+      '@travel-suite/gmail':
+        specifier: workspace:*
+        version: link:../../packages/integrations/gmail
       '@travel-suite/google-ads-conversions':
         specifier: workspace:*
         version: link:../../packages/integrations/google-ads-conversions
@@ -1656,6 +1683,19 @@ importers:
       multer:
         specifier: ^1.4.5-lts.1
         version: 1.4.5-lts.2
+
+  packages/domains/google-ads:
+    dependencies:
+      '@travel-suite/utils':
+        specifier: workspace:*
+        version: link:../../shared/utils
+      multer:
+        specifier: ^1.4.5-lts.1
+        version: 1.4.5-lts.2
+    devDependencies:
+      express:
+        specifier: ^5.2.1
+        version: 5.2.1
 
   packages/domains/hotel-bookings:
     dependencies:
@@ -2096,6 +2136,10 @@ importers:
 
   packages/integrations/ga4-measurement: {}
 
+  packages/integrations/gmail: {}
+
+  packages/integrations/google-ads: {}
+
   packages/integrations/google-ads-conversions: {}
 
   packages/integrations/meta-ads: {}
@@ -2154,12 +2198,18 @@ importers:
       '@travel-suite/config':
         specifier: workspace:*
         version: link:../config
+      '@travel-suite/gmail':
+        specifier: workspace:*
+        version: link:../../integrations/gmail
       '@travel-suite/notifications':
         specifier: workspace:*
         version: link:../notifications
       '@travel-suite/utils':
         specifier: workspace:*
         version: link:../utils
+      multer:
+        specifier: ^1.4.5-lts.1
+        version: 1.4.5-lts.2
     devDependencies:
       compression:
         specifier: ^1.8.1

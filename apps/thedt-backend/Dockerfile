@@ -16,6 +16,7 @@ COPY packages/domains/assistant/package.json         packages/domains/assistant/
 COPY packages/domains/auth/package.json            packages/domains/auth/package.json
 COPY packages/domains/blog/package.json            packages/domains/blog/package.json
 COPY packages/integrations/brevo/package.json      packages/integrations/brevo/package.json
+COPY packages/integrations/gmail/package.json      packages/integrations/gmail/package.json
 COPY packages/integrations/cloudinary/package.json      packages/integrations/cloudinary/package.json
 COPY packages/domains/currencies/package.json      packages/domains/currencies/package.json
 COPY packages/domains/flights/package.json         packages/domains/flights/package.json

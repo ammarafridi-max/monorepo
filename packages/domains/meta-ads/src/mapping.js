@@ -4,6 +4,7 @@ export const GOALS = [
   { value: 'leads', objective: 'OUTCOME_LEADS', label: 'Leads', short: 'Leads' },
   { value: 'sales', objective: 'OUTCOME_SALES', label: 'Sales', short: 'Sales' },
   { value: 'traffic', objective: 'OUTCOME_TRAFFIC', label: 'Traffic', short: 'Traffic' },
+  { value: 'messages', objective: 'OUTCOME_ENGAGEMENT', label: 'Messages', short: 'Messages' },
 ];
 
 export const CALLS_TO_ACTION = {
@@ -22,6 +23,7 @@ const RESULT_ACTIONS = {
   OUTCOME_LEADS: [['lead', 'offsite_conversion.fb_pixel_lead'], ['onsite_conversion.messaging_conversation_started_7d']],
   OUTCOME_SALES: [['purchase', 'offsite_conversion.fb_pixel_purchase']],
   OUTCOME_TRAFFIC: [['landing_page_view', 'link_click']],
+  OUTCOME_ENGAGEMENT: [['onsite_conversion.messaging_conversation_started_7d']],
 };
 
 const FEED_PLACEMENTS = {
@@ -139,6 +141,9 @@ export function newTargeting({ countryCodes, ageMin, ageMax, placements }) {
 }
 
 export function adSetDelivery({ objective, destination, pixelId, pageId }) {
+  if (objective === 'OUTCOME_ENGAGEMENT' && destination !== 'whatsapp') {
+    return { problem: 'Messages campaigns can only send people to WhatsApp.' };
+  }
   if (destination === 'whatsapp') {
     if (objective === 'OUTCOME_SALES') return { problem: 'Sales campaigns cannot send people to WhatsApp. Use Leads or Traffic.' };
     return {

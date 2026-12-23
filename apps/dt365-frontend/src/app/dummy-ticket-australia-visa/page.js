@@ -1,4 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import { buildMetadata } from "@/lib/schema";
 import {
   buildBreadcrumbList,
@@ -29,9 +29,11 @@ import AllForms from "@travel-suite/frontend-shared/components/forms/v1/AllForms
 import Process from "@travel-suite/frontend-shared/components/sections/v1/Process";
 import About from "@travel-suite/frontend-shared/components/sections/v1/About";
 import Benefits from "@travel-suite/frontend-shared/components/sections/v1/Benefits";
-import FAQ from "@travel-suite/frontend-shared/components/sections/v1/FAQ";
+import FAQ from '@/components/FAQ';
 import Contact from "@travel-suite/frontend-shared/components/sections/v1/Contact";
 import RelatedPages from "@/components/RelatedPages";
+import { refundFaq } from '@/data/faqs';
+import { hotelService, processSteps } from '@/data/services';
 
 const benefits = [
   {
@@ -101,6 +103,7 @@ const faqs = [
     answer:
       "No. A dummy ticket is a temporary reservation for visa application purposes only. It does not include a paid e-ticket, so it cannot be used for airline check-in or boarding. Once your Australian visa is granted, purchase your actual flight ticket for travel.",
   },
+  refundFaq,
 ];
 
 const pageData = {
@@ -133,9 +136,10 @@ const pageData = {
           description:
             "Round-trip flight reservation with a verifiable PNR, formatted to support Subclass 600 Visitor Visa applications. Includes IATA codes for major Australian airports. From USD 13.",
         },
+        hotelService,
         {
           icon: <MdOutlineHealthAndSafety />,
-          title: "Travel Insurance",
+          title: "Travel Insurance by Email",
           description:
             `Genuine travel insurance for your Australia trip. Medicare does not cover non-residents, so a real medical policy matters once you arrive, and a clean certificate strengthens the visa file too. Arranged on request, so email your trip details to ${EMAIL}.`,
         },
@@ -222,6 +226,7 @@ export default async function Page() {
       <Process
         title={pageData.sections.process.title}
         subtitle={pageData.sections.process.subtitle}
+        steps={processSteps}
       />
 
       <About
@@ -254,7 +259,6 @@ export default async function Page() {
       />
 
       <Contact
-        whatsappNumber={WHATSAPP_NUMBER}
         email={EMAIL}
         title={pageData.sections.contact.title}
         text={pageData.sections.contact.text}

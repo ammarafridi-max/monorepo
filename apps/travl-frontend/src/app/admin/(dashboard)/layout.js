@@ -47,6 +47,22 @@ const nav = [
     ],
   },
   {
+    section: 'Marketing',
+    items: [
+      {
+        label: 'Google Ads',
+        href: '/admin/google-ads',
+        icon: 'GoogleAds',
+        roles: ['admin'],
+        children: [
+          { label: 'Campaigns', href: '/admin/google-ads' },
+          { label: 'Negative keywords', href: '/admin/google-ads/negative-keywords' },
+          { label: 'Billing', href: '/admin/google-ads/billing' },
+        ],
+      },
+    ],
+  },
+  {
     section: 'People',
     items: [
       { label: 'Admin Users', href: '/admin/users', icon: 'Users', roles: ['admin'] },

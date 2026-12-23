@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { BarChart3, Check, Pencil, Settings2, Trash2, X } from 'lucide-react';
 import { Sheet } from './ModalShell';
@@ -12,7 +13,7 @@ const STATUS_CFG = {
   paused: { label: 'Paused', cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
 };
 
-function ConfirmSheet({ title, children, button, buttonCls, onConfirm, onClose }) {
+export function ConfirmSheet({ title, children, button, buttonCls, onConfirm, onClose }) {
   return (
     <Sheet title={title} onClose={onClose}>
       {children}
@@ -99,7 +100,7 @@ export function DeleteCampaignButton({ name, placesName, reportsName, onDelete }
   );
 }
 
-export function CampaignNameCell({ name, onRename, onSettings, onStats }) {
+export function CampaignNameCell({ name, href, onRename, onSettings, onStats }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const inputRef = useRef(null);
@@ -147,7 +148,13 @@ export function CampaignNameCell({ name, onRename, onSettings, onStats }) {
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="font-medium text-gray-900">{name}</span>
+      {href ? (
+        <Link href={href} className="font-medium text-gray-900 hover:text-primary-700 hover:underline underline-offset-2">
+          {name}
+        </Link>
+      ) : (
+        <span className="font-medium text-gray-900">{name}</span>
+      )}
       <button
         type="button"
         onClick={() => setEditing(true)}

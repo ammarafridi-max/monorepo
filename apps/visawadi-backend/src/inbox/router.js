@@ -17,7 +17,7 @@ function singleFile(req, res, next) {
   });
 }
 
-export function createInboxRouter({ sessions, service, models, scope, whatsapp, logger, mobileRouter, records, exchange }) {
+export function createInboxRouter({ sessions, service, models, scope, whatsapp, logger, mobileRouter, records, exchange, mail }) {
   const router = Router();
   const send = (res, data) => res.json({ status: 'success', data });
 
@@ -99,5 +99,6 @@ export function createInboxRouter({ sessions, service, models, scope, whatsapp, 
   router.use(createTagsRouter({ Tag: models.Tag, Contact: models.Contact, scope }));
   router.use(createTemplatesRouter({ Template: models.Template, Message: models.Message, scope, whatsapp, logger }));
   if (records) router.use(records);
+  if (mail) router.use(mail);
   return router;
 }

@@ -9,7 +9,10 @@ const postJson = (path, body) =>
     body: JSON.stringify(body ?? {}),
   });
 
-export const getOpenAIAdsOverviewApi = ({ days = 30 } = {}) => apiFetch(`${URL}/overview?days=${encodeURIComponent(days)}`);
+export function getOpenAIAdsOverviewApi({ days = 30, from, to } = {}) {
+  const qs = new URLSearchParams(from && to ? { from, to } : { days: String(days) });
+  return apiFetch(`${URL}/overview?${qs}`);
+}
 export const getOpenAIAdsSetupApi = () => apiFetch(`${URL}/setup`);
 export const searchOpenAIAdsLocationsApi = (q) => apiFetch(`${URL}/locations?q=${encodeURIComponent(q)}`);
 export const getOpenAIAdsCampaignApi = (id, days = 30) =>

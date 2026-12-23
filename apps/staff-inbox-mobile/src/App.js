@@ -6,6 +6,8 @@ import { createApi, createOrganizationApi, notificationTarget } from './api.js';
 import { notificationsModule, registerPush } from './push.js';
 import Inbox from './Inbox.js';
 import Conversation from './Conversation.js';
+import MailInbox, { ChatSwitch } from './MailInbox.js';
+import MailThread from './MailThread.js';
 import SignIn from './SignIn.js';
 import TabBar from './TabBar.js';
 import OrganizationSheet from './OrganizationSheet.js';
@@ -45,7 +47,7 @@ const secure = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY 
 const anonymousApi = createApi({ origin: hubOrigin, prefix: '/api/staff-app' });
 const inboxOrigin = originOf(inboxOrganization);
 const expiredNotice = 'Your session expired. Sign in again.';
-const openableRecords = { visawadi: ['lead'], travl: ['ticket'], emirateslimo: ['limoOrder'], dt365: ['ticket', 'hotelBooking'], mdt: ['ticket'] };
+const openableRecords = { visawadi: ['lead', 'mailThread'], travl: ['ticket'], emirateslimo: ['limoOrder'], dt365: ['ticket', 'hotelBooking'], mdt: ['ticket'] };
 
 export default function App() {
   return (
@@ -63,6 +65,7 @@ function StaffApp() {
   const [bootError, setBootError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [thread, openThread] = useState(null);
+  const [chatMode, setChatMode] = useState('whatsapp');
   const [record, openRecord] = useState(null);
   const [pushState, setPushState] = useState(null);
   const [tab, setTab] = useState(null);
@@ -290,7 +293,13 @@ function StaffApp() {
   } else if (kind === 'inbox') {
     screen = (
       <>
-        {activeTab === 'chats' && <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={enablePush} />}
+        {activeTab === 'chats' && chatMode === 'whatsapp' && (
+          <Inbox api={api} openThread={openThread} pushState={pushState} enablePush={enablePush}
+            switcher={<ChatSwitch value={chatMode} onChange={setChatMode} />} />
+        )}
+        {activeTab === 'chats' && chatMode === 'email' && (
+          <MailInbox api={api} openRecord={openRecord} switcher={<ChatSwitch value={chatMode} onChange={setChatMode} />} />
+        )}
         {activeTab === 'leads' && <Leads api={api} openRecord={openRecord} />}
         {activeTab === 'applications' && <Applications api={api} openRecord={openRecord} />}
         {activeTab === 'templates' && <Templates api={api} openRecord={openRecord} />}
@@ -316,6 +325,7 @@ function StaffApp() {
 
   const detail = !record ? null
     : record.type === 'lead' ? <LeadDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />
+      : record.type === 'mailThread' ? <MailThread key={record.id} id={record.id} api={api} origin={inboxOrigin} goBack={closeRecord} openRecord={openRecord} />
       : record.type === 'template' ? <TemplateDetail key={record.id} id={record.id} api={api} goBack={closeRecord} />
       : record.type === 'newTemplate' ? <NewTemplate key="new" api={api} goBack={closeRecord} openRecord={openRecord} />
       : record.type === 'application' ? <ApplicationDetail key={record.id} id={record.id} api={api} goBack={closeRecord} openThread={openThread} />

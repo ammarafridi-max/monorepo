@@ -1,4 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import QuickAnswer from '@/components/QuickAnswer';
 import { getUsdPrices, usdTiers } from '@/lib/tiers';
 import Hero from "@travel-suite/frontend-shared/components/sections/v1/Hero";
@@ -6,8 +6,8 @@ import AllForms from "@travel-suite/frontend-shared/components/forms/v1/AllForms
 import Process from "@travel-suite/frontend-shared/components/sections/v1/Process";
 import About from "@travel-suite/frontend-shared/components/sections/v1/About";
 import Benefits from "@travel-suite/frontend-shared/components/sections/v1/Benefits";
-import Testimonials from "@travel-suite/frontend-shared/components/sections/v1/Testimonials";
-import FAQ from "@travel-suite/frontend-shared/components/sections/v1/FAQ";
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import Contact from "@travel-suite/frontend-shared/components/sections/v1/Contact";
 import BlogPosts from "@travel-suite/frontend-shared/components/sections/v1/BlogPosts";
 import RelatedPages from "@/components/RelatedPages";
@@ -32,6 +32,8 @@ import {
   MdOutlineAirplaneTicket,
   MdOutlineHealthAndSafety,
 } from "react-icons/md";
+import { refundFaq } from '@/data/faqs';
+import { hotelService, processSteps } from '@/data/services';
 
 const keyword = "dummy ticket";
 
@@ -68,30 +70,6 @@ const benefits = [
   },
 ];
 
-const testimonials = [
-  {
-    quote:
-      "The process was quick and straightforward. I received my dummy ticket within minutes, and the PNR was fully verifiable. It worked exactly as expected for my onward travel requirement.",
-    name: "David S.",
-    location: "Traveler – Used dummy ticket for onward travel verification",
-    stars: 5,
-  },
-  {
-    quote:
-      "I needed proof of onward travel on short notice and this service delivered instantly. The flight itinerary looked professional, the details were accurate, and everything checked out with the airline.",
-    name: "Maria K.",
-    location: "Tourist – Used dummy flight itinerary for airline check-in",
-    stars: 5,
-  },
-  {
-    quote:
-      "Booking was simple and the dummy ticket arrived by email almost immediately. The PNR was valid and easy to verify, which made my travel process stress-free.",
-    name: "Ahmed R.",
-    location:
-      "International Traveler – Used dummy ticket for immigration check",
-    stars: 5,
-  },
-];
 
 const faqs = [
   {
@@ -130,6 +108,7 @@ const faqs = [
     answer:
       "A dummy ticket is commonly used when immigration officers request proof of onward travel. However, final acceptance is always at the discretion of immigration authorities.",
   },
+  refundFaq,
 ];
 
 const pageData = {
@@ -163,9 +142,10 @@ const pageData = {
           description:
             "Verifiable flight reservations with a real PNR code, accepted by embassies and visa centres worldwide. Used by thousands of travellers each year for Schengen, UK, US, Canadian, and other visa applications.",
         },
+        hotelService,
         {
           icon: <MdOutlineHealthAndSafety />,
-          title: "Travel Insurance",
+          title: "Travel Insurance by Email",
           description:
             `Genuine AXA-backed travel insurance, Schengen-compliant and meeting the mandatory EUR 30,000 medical coverage requirement. Policies are arranged on request, so email your trip details to ${EMAIL} and we will prepare your cover.`,
         },
@@ -181,7 +161,6 @@ const pageData = {
       title: "Testimonials",
       subtitle:
         "What travelers around the world say about our dummy ticket service",
-      testimonials,
     },
     faqs: {
       title: "Frequently Asked Questions",
@@ -221,6 +200,13 @@ export const metadata = {
 
 export default async function HomePage() {
   const usdPrices = await getUsdPrices();
+  const faqs = [
+    {
+      question: 'How much is a dummy ticket?',
+      answer: `A dummy ticket costs USD ${usdPrices['2 Days']} for 2 days, USD ${usdPrices['7 Days']} for 7 days and USD ${usdPrices['14 Days']} for 14 days. All three are the same verifiable reservation with a live PNR, and you only pay for how long it stays live. If you would rather pay in your own currency, there are rupee, dirham and pound prices too.`,
+    },
+    ...pageData.sections.faqs.faqs,
+  ];
   const schema = buildGraph([
     buildOrganization(),
     buildWebsite(),
@@ -238,7 +224,7 @@ export default async function HomePage() {
       canonical: pageData.meta.canonical,
       title: "Frequently Asked Questions",
       description: pageData.meta.description,
-      faqs: pageData.sections.faqs.faqs,
+      faqs,
     }),
   ]);
 
@@ -268,6 +254,7 @@ export default async function HomePage() {
       <Process
         title={pageData.sections.process.title}
         subtitle={pageData.sections.process.subtitle}
+        steps={processSteps}
       />
       <About
         title={pageData.sections.about.title}
@@ -282,12 +269,11 @@ export default async function HomePage() {
       <Testimonials
         title={pageData.sections.testimonials.title}
         subtitle={pageData.sections.testimonials.subtitle}
-        testimonials={pageData.sections.testimonials.testimonials}
       />
       <FAQ
         title={pageData.sections.faqs.title}
         subtitle={pageData.sections.faqs.subtitle}
-        faqs={pageData.sections.faqs.faqs}
+        faqs={faqs}
       />
       <BlogPosts
         title={pageData.sections.blogs.title}
@@ -322,7 +308,7 @@ export default async function HomePage() {
         ]}
       />
       <Contact
-        whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+        email={EMAIL} />
     </>
   );
 }

@@ -54,6 +54,33 @@ function LegendDot({ color, label }) {
   );
 }
 
+export function AdsDailyCharts({ daily, currency, platformLabel, salesTitle = 'Sales per day', ownLabel = 'Our records' }) {
+  const showOwn = daily.some((d) => d.ownSales != null);
+  return (
+    <>
+      <DailyChart title="Spend per day" daily={daily}>
+        <Tooltip cursor={{ fill: '#f9fafb' }} contentStyle={tooltipStyle} labelFormatter={dayLabel} formatter={(v) => [fmtMoney(v, currency), 'Spent']} />
+        <Bar dataKey="spend" fill={OWN_COLOR} radius={[3, 3, 0, 0]} maxBarSize={24} />
+      </DailyChart>
+
+      <DailyChart
+        title={salesTitle}
+        daily={daily}
+        legend={
+          <div className="flex items-center gap-3">
+            {showOwn && <LegendDot color={OWN_COLOR} label={ownLabel} />}
+            <LegendDot color={PLATFORM_COLOR} label={platformLabel} />
+          </div>
+        }
+      >
+        <Tooltip cursor={{ fill: '#f9fafb' }} contentStyle={tooltipStyle} labelFormatter={dayLabel} />
+        {showOwn && <Bar dataKey="ownSales" name={ownLabel} fill={OWN_COLOR} radius={[3, 3, 0, 0]} maxBarSize={12} />}
+        <Bar dataKey="platformSales" name={platformLabel} fill={PLATFORM_COLOR} radius={[3, 3, 0, 0]} maxBarSize={12} />
+      </DailyChart>
+    </>
+  );
+}
+
 export function AdsStatsModal({ title = 'Stats', daily, currency, rangeLabel, platformName, onClose }) {
   const totals = summariseAds(daily);
   const cps = costPerSale(totals.spend, totals.ownSales);
@@ -68,25 +95,7 @@ export function AdsStatsModal({ title = 'Stats', daily, currency, rangeLabel, pl
         <Card label="Cost per sale" value={cps != null ? fmtMoney(cps, currency) : '—'} />
       </div>
 
-      <DailyChart title="Spend per day" daily={daily}>
-        <Tooltip cursor={{ fill: '#f9fafb' }} contentStyle={tooltipStyle} labelFormatter={dayLabel} formatter={(v) => [fmtMoney(v, currency), 'Spent']} />
-        <Bar dataKey="spend" fill={OWN_COLOR} radius={[3, 3, 0, 0]} maxBarSize={24} />
-      </DailyChart>
-
-      <DailyChart
-        title="Sales per day"
-        daily={daily}
-        legend={
-          <div className="flex items-center gap-3">
-            <LegendDot color={OWN_COLOR} label="Our records" />
-            <LegendDot color={PLATFORM_COLOR} label={platformLabel} />
-          </div>
-        }
-      >
-        <Tooltip cursor={{ fill: '#f9fafb' }} contentStyle={tooltipStyle} labelFormatter={dayLabel} />
-        <Bar dataKey="ownSales" name="Our records" fill={OWN_COLOR} radius={[3, 3, 0, 0]} maxBarSize={12} />
-        <Bar dataKey="platformSales" name={platformLabel} fill={PLATFORM_COLOR} radius={[3, 3, 0, 0]} maxBarSize={12} />
-      </DailyChart>
+      <AdsDailyCharts daily={daily} currency={currency} platformLabel={platformLabel} />
     </Sheet>
   );
 }

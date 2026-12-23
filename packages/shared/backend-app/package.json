@@ -18,15 +18,22 @@
     "./insurance-emails": "./src/insurance-emails.js",
     "./tracking": "./src/tracking.js",
     "./payment-link": "./src/payment-link.js",
-    "./staff-alerts": "./src/staff-alerts.js"
+    "./staff-alerts": "./src/staff-alerts.js",
+    "./staff-mail": "./src/staff-mail/index.js",
+    "./staff-mail/models": "./src/staff-mail/models.js",
+    "./staff-mail/sync": "./src/staff-mail/sync.js"
   },
-  "scripts": {},
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
     "@travel-suite/brevo": "workspace:*",
     "@travel-suite/cloudinary": "workspace:*",
     "@travel-suite/config": "workspace:*",
+    "@travel-suite/gmail": "workspace:*",
     "@travel-suite/notifications": "workspace:*",
-    "@travel-suite/utils": "workspace:*"
+    "@travel-suite/utils": "workspace:*",
+    "multer": "^1.4.5-lts.1"
   },
   "peerDependencies": {
     "compression": "^1.8.1",

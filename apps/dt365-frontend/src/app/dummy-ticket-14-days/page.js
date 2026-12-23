@@ -1,5 +1,4 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
-import { testimonials } from '@/data/testimonials';
+import { EMAIL } from '@/config/contact';
 import QuickAnswer from '@/components/QuickAnswer';
 import { getUsdPrices, usdTiers } from '@/lib/tiers';
 import RelatedPages from '@/components/RelatedPages';
@@ -18,8 +17,8 @@ import Hero from '@travel-suite/frontend-shared/components/sections/v1/Hero';
 import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import {
@@ -30,6 +29,8 @@ import {
   HiShieldCheck,
   HiArrowPath,
 } from 'react-icons/hi2';
+import { refundFaq } from '@/data/faqs';
+import { processSteps } from '@/data/services';
 
 const CANONICAL = `${SITE_URL}/dummy-ticket-14-days`;
 
@@ -117,11 +118,20 @@ const faqs = [
     answer:
       'Yes, in several. Prices are set per currency rather than converted at checkout, so the figure you see is the figure you are charged. There are rupee, dirham, pound, Canadian dollar and riyal price books alongside the US dollar one.',
   },
+  refundFaq,
 ];
 
 
 export default async function Page() {
   const usdPrices = await getUsdPrices();
+  const pageFaqs = [
+    faqs[0],
+    {
+      question: 'Is a dummy ticket valid for 14 days?',
+      answer: `Yes, if you choose the 14 day tier. Our dummy tickets come with 2, 7 or 14 days of validity, and the 14 day one keeps the PNR live for a full fortnight from delivery for USD ${usdPrices['14 Days']}. A shorter tier will not stretch to 14 days, so pick the length that covers the day someone actually checks your file.`,
+    },
+    ...faqs.slice(1),
+  ];
   const schema = buildGraph([
     buildOrganization(),
     buildWebsite(),
@@ -147,7 +157,7 @@ export default async function Page() {
       canonical: CANONICAL,
       title: 'Frequently Asked Questions',
       description: 'How 14 day dummy ticket validity works.',
-      faqs,
+      faqs: pageFaqs,
     }),
     buildBreadcrumbList({
       paths: [
@@ -183,6 +193,7 @@ export default async function Page() {
       <Process
         title="How to Book a 14 Day Dummy Ticket"
         subtitle="Enter your route and dates, pick the 14 day validity, and choose whether to receive it now or closer to your appointment."
+        steps={processSteps}
       />
       <Benefits
         title="Why Choose the 14 Day Tier"
@@ -192,9 +203,8 @@ export default async function Page() {
       <Testimonials
         title="Testimonials"
         subtitle="What travellers say about our dummy ticket service"
-        testimonials={testimonials}
       />
-      <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={faqs} />
+      <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={pageFaqs} />
       <BlogPosts title="Blog Posts" subtitle="Recently published blog posts" />
       <RelatedPages
         title="Related Dummy Ticket Pages"
@@ -222,7 +232,7 @@ export default async function Page() {
           },
         ]}
       />
-      <Contact whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+      <Contact email={EMAIL} />
     </>
   );
 }

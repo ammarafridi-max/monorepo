@@ -17,6 +17,7 @@
     "@travel-suite/blog": "workspace:*",
     "@travel-suite/brevo": "workspace:*",
     "@travel-suite/cloudinary": "workspace:*",
+    "@travel-suite/gmail": "workspace:*",
     "@travel-suite/google-ads-conversions": "workspace:*",
     "@travel-suite/meta-ads": "workspace:*",
     "@travel-suite/meta-ads-admin": "workspace:*",

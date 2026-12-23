@@ -1,16 +1,15 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/config/contact';
+import { EMAIL } from '@/config/contact';
 import Hero from '@travel-suite/frontend-shared/components/sections/v1/Hero';
 import AllForms from '@travel-suite/frontend-shared/components/forms/v1/AllForms';
 import Process from '@travel-suite/frontend-shared/components/sections/v1/Process';
 import About from '@travel-suite/frontend-shared/components/sections/v1/About';
 import Benefits from '@travel-suite/frontend-shared/components/sections/v1/Benefits';
-import Testimonials from '@travel-suite/frontend-shared/components/sections/v1/Testimonials';
-import FAQ from '@travel-suite/frontend-shared/components/sections/v1/FAQ';
+import Testimonials from '@/components/Testimonials';
+import FAQ from '@/components/FAQ';
 import Contact from '@travel-suite/frontend-shared/components/sections/v1/Contact';
 import BlogPosts from '@travel-suite/frontend-shared/components/sections/v1/BlogPosts';
 import QuickAnswer from '@/components/QuickAnswer';
 import RelatedPages from '@/components/RelatedPages';
-import { testimonials } from '@/data/testimonials';
 import { getLocalePrices, tiersFrom } from '@/lib/tiers';
 import {
   SITE_URL,
@@ -31,6 +30,8 @@ import {
   HiShieldCheck,
 } from 'react-icons/hi2';
 import { MdOutlineAirplaneTicket, MdOutlineHealthAndSafety } from 'react-icons/md';
+import { refundFaq } from '@/data/faqs';
+import { hotelService, processSteps } from '@/data/services';
 
 const CANONICAL = `${SITE_URL}/sa`;
 
@@ -121,6 +122,7 @@ export default async function Page() {
       question: 'How long should I make the booking valid?',
       answer: 'Match it to the wait at the mission, not the trip. Two days covers a counter check, seven a normal centre turnaround, and fourteen the busier periods when files sit for over a week.',
     },
+    refundFaq,
   ];
 
   const schema = buildGraph([
@@ -177,6 +179,7 @@ export default async function Page() {
       <Process
         title="Get Your Dummy Ticket in 3 Simple Steps"
         subtitle="Enter your route and travel dates, pick a validity that covers your appointment window, and pay in riyals. The PDF arrives by email with the PNR ready to submit."
+        steps={processSteps}
       />
       <About
         title="About Us"
@@ -187,9 +190,10 @@ export default async function Page() {
             title: 'Dummy Tickets',
             description: `Verifiable flight reservations with a real PNR, accepted by consulates and visa application centres across the Kingdom. Priced in riyals from ${from}.`,
           },
+          hotelService,
           {
             icon: <MdOutlineHealthAndSafety />,
-            title: 'Travel Insurance',
+            title: 'Travel Insurance by Email',
             description: `Genuine AXA-backed travel insurance, Schengen-compliant and meeting the mandatory EUR 30,000 medical coverage requirement. Policies are arranged on request, so email your trip details to ${EMAIL} and we will prepare your cover.`,
           },
         ]}
@@ -202,7 +206,6 @@ export default async function Page() {
       <Testimonials
         title="Testimonials"
         subtitle="What travellers say about our dummy ticket service"
-        testimonials={testimonials}
       />
       <FAQ title="Frequently Asked Questions" subtitle="Common questions answered" faqs={faqs} />
       <BlogPosts title="Blog Posts" subtitle="Recently published blog posts" />
@@ -232,7 +235,7 @@ export default async function Page() {
           },
         ]}
       />
-      <Contact whatsappNumber={WHATSAPP_NUMBER} email={EMAIL} />
+      <Contact email={EMAIL} />
     </>
   );
 }
