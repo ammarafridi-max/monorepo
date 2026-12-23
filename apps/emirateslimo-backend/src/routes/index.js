@@ -149,7 +149,7 @@ const adCountries = ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "K
 const paidBooking = { "payment.status": "paid" };
 const listBookingSales = createOrderSalesLister([{ model: () => db.models.booking, paid: paidBooking }]);
 
-const { router: googleAdsRouter } = createGoogleAdsRouter({
+const { router: googleAdsRouter, service: googleAdsService, account: googleAdsAccount } = createGoogleAdsRouter({
   adsClient: createGoogleAdsClient({ ...config.googleAds, logger }),
   auth,
   maxDailyBudget: config.googleAds.adsMaxDailyBudget,
@@ -160,7 +160,7 @@ const { router: googleAdsRouter } = createGoogleAdsRouter({
 });
 router.use("/google-ads", googleAdsRouter);
 
-const { router: metaAdsRouter } = createMetaAdsRouter({
+const { router: metaAdsRouter, service: metaAdsService } = createMetaAdsRouter({
   adsClient: createMetaAdsClient({
     accessToken: config.meta.adsToken,
     adAccountId: config.meta.adAccountId,
@@ -176,7 +176,7 @@ const { router: metaAdsRouter } = createMetaAdsRouter({
 });
 router.use("/meta-ads", metaAdsRouter);
 
-const { router: openaiAdsRouter } = createOpenAIAdsRouter({
+const { router: openaiAdsRouter, service: openaiAdsService } = createOpenAIAdsRouter({
   adsClient: createOpenAIAdsClient({ apiKey: config.openai.adsApiKey, logger }),
   auth,
   maxDailyBudget: config.openai.adsMaxDailyBudget,
@@ -218,6 +218,12 @@ if (config.anthropicApiKey) {
     auth,
     anthropicApiKey: config.anthropicApiKey,
     stripe,
+    ads: config.openai.adsApiKey ? openaiAdsService : null,
+    metaAds: config.meta.adsToken && config.meta.adAccountId ? { service: metaAdsService } : null,
+    googleAds:
+      config.googleAds.developerToken && config.googleAds.refreshToken
+        ? { service: googleAdsService, account: googleAdsAccount }
+        : null,
     brand: { name: config.brand.name },
     logger,
     datasets: [

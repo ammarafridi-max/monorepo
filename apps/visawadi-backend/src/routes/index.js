@@ -163,7 +163,7 @@ router.use(
   createOpenAIEventsRouter({ capi: openaiWhatsappCapi, frontendUrl: config.frontendUrl, logger }),
 );
 
-const { router: openaiAdsRouter } = createOpenAIAdsRouter({
+const { router: openaiAdsRouter, service: openaiAdsService } = createOpenAIAdsRouter({
   adsClient: createOpenAIAdsClient({ apiKey: config.openai.adsApiKey, logger }),
   auth,
   maxDailyBudget: config.openai.adsMaxDailyBudget,
@@ -172,7 +172,7 @@ const { router: openaiAdsRouter } = createOpenAIAdsRouter({
 });
 router.use("/openai-ads", openaiAdsRouter);
 
-const { router: metaAdsRouter } = createMetaAdsRouter({
+const { router: metaAdsRouter, service: metaAdsService } = createMetaAdsRouter({
   adsClient: createMetaAdsClient({
     accessToken: config.meta.adsToken,
     adAccountId: config.meta.adAccountId,
@@ -267,6 +267,8 @@ if (config.anthropicApiKey) {
     auth,
     anthropicApiKey: config.anthropicApiKey,
     stripe,
+    ads: config.openai.adsApiKey ? openaiAdsService : null,
+    metaAds: config.meta.adsToken && config.meta.adAccountId ? { service: metaAdsService } : null,
     brand: { name: config.brand.name },
     logger,
     datasets: [

@@ -30,6 +30,16 @@ const TOOL_LABELS = {
   stripe_payouts: 'Stripe payouts',
   stripe_disputes: 'Stripe disputes',
   stripe_find_payments: 'Stripe charges',
+  meta_overview: 'Meta campaigns',
+  meta_campaign: 'Meta campaign',
+  meta_review_issues: 'Meta ad reviews',
+  google_overview: 'Google campaigns',
+  google_campaign: 'Google campaign',
+  google_review_issues: 'Google ad reviews',
+  google_search_terms: 'Google search terms',
+  google_keywords: 'Google keywords',
+  google_negatives: 'Google negative keywords',
+  google_billing: 'Google billing',
 };
 
 const number = (value) => (value ?? 0).toLocaleString();

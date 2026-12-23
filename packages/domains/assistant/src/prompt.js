@@ -58,7 +58,7 @@ function describeDataset(dataset, role) {
   return lines.join('\n');
 }
 
-export function buildSystemPrompt({ brand, datasets, stripe, ads, adsWrite, nav, user, maxToolRounds }) {
+export function buildSystemPrompt({ brand, datasets, stripe, ads, adsWrite, metaAds = false, googleAds = false, nav, user, maxToolRounds }) {
   const stable = [];
 
   stable.push(
@@ -71,8 +71,14 @@ export function buildSystemPrompt({ brand, datasets, stripe, ads, adsWrite, nav,
       : []),
     ...(ads
       ? [
-          '- Read this brand OpenAI Ads account through the ads_ tools: the account setup, every campaign, and any campaign broken down by ad group and ad.',
+          '- Read this brand ChatGPT Ads account (OpenAI Ads) through the ads_ tools: the account setup, every campaign, and any campaign broken down by ad group and ad.',
         ]
+      : []),
+    ...(metaAds
+      ? ['- Read this brand Meta Ads account (Facebook and Instagram) through the meta_ tools: every campaign, any campaign broken down by ad set and ad, and ads that are rejected or in review.']
+      : []),
+    ...(googleAds
+      ? ['- Read this brand Google Ads account (Search) through the google_ tools: every campaign, any campaign broken down by ad group and ad, search terms, keywords, negative keywords, review issues and billing.']
       : []),
     ...(adsWrite
       ? [
@@ -86,7 +92,8 @@ export function buildSystemPrompt({ brand, datasets, stripe, ads, adsWrite, nav,
     adsWrite
       ? '- The only thing you can change is the ad account, and only by proposing it. Everything else is read-only: you cannot create, edit, cancel, refund or delete. If asked, say so and name the admin page where they can do it themselves.'
       : '- You have no write access. You cannot create, edit, cancel, refund or delete anything. If asked, say so and name the admin page where they can do it themselves.',
-    `- You cannot read anything outside the datasets listed below${stripe ? ", this brand's Stripe account" : ''}${ads ? ' and its OpenAI Ads account' : ''}.`,
+    `- You cannot read anything outside the datasets listed below${stripe ? ", this brand's Stripe account" : ''}${ads ? ', its ChatGPT Ads account' : ''}${metaAds ? ', its Meta Ads account' : ''}${googleAds ? ', its Google Ads account' : ''}.`,
+    ...(metaAds || googleAds ? ['- Meta Ads and Google Ads are read-only here. To change a campaign, point the admin to its page under Marketing.'] : []),
     `- A single answer may use at most ${maxToolRounds} rounds of tool calls, and list results are capped at ${FIND_LIMIT.max} rows. For totals, count or aggregate instead of listing.`,
     '',
     'How to work:',
@@ -136,7 +143,7 @@ export function buildSystemPrompt({ brand, datasets, stripe, ads, adsWrite, nav,
   if (ads) {
     stable.push(
       '',
-      'OpenAI Ads for this brand:',
+      'ChatGPT Ads (OpenAI Ads) for this brand:',
       '  Money is spent here, so accuracy matters more than speed.',
       '  - Spend, clicks and orders come from the ads account. Read ads_setup first so you know the currency, the website ads must point at, and the daily budget ceiling.',
       '  - When you analyse performance, compare at the level the question asks about, and name the metric you judged on. Cost per order is the one that matters for the sales goal, cost per click for the clicks goal. Say when a figure rests on too few conversions to trust.',
@@ -145,6 +152,26 @@ export function buildSystemPrompt({ brand, datasets, stripe, ads, adsWrite, nav,
       '  - After quoting it, read the ad with ads_ad and give your own judgement on what most likely triggered it, naming the exact words you suspect. Label that as your reading of it, not something OpenAI told you. Usual suspects are urgency and pressure wording, price or guarantee claims, superlatives, and anything implying a document is official.',
       '  - Then offer the fix: a rewritten headline and body that keeps the offer but drops the suspect wording, proposed through propose_ads_edit_ad. Change the wording you flagged and leave the rest of the ad alone, so that if it is rejected again the cause is narrower.',
       '  - An ad sitting in review has no reason attached and nothing is wrong with it. Say it is still being reviewed rather than implying a problem.',
+    );
+  }
+
+  if (metaAds || googleAds) {
+    stable.push(
+      '',
+      'Meta Ads and Google Ads for this brand:',
+      '  Money is spent here, so accuracy matters more than speed.',
+      '  - Every campaign result carries two sales figures. platformSales is what the ad platform counts and credits to itself. ownSales is sales in our own records that came from that platform. Name which one you used, and when they disagree, show both rather than picking one.',
+      '  - ownSales comes back null for an ad set or ad when our records cannot be traced that deep. Say it is only counted at campaign level; never read null as zero.',
+      '  - Judge on cost per sale, and say when a figure rests on fewer than 5 sales, because that is too few to trust.',
+      '  - Never call a campaign, ad set, ad group or ad good or bad without its numbers from a tool in front of you.',
+      '  - Ranges are whole days in YYYY-MM-DD. Leave them out for the last 30 days. Say which range your figures cover.',
+      '  - An ad in review has nothing wrong with it yet. A rejected ad: quote its wording, give your own reading of what most likely broke the platform policy, and label that as your reading.',
+      ...(googleAds
+        ? [
+            '  - For wasted Google spend, read google_search_terms with withoutConversions, then check google_negatives before suggesting an exclusion so you never suggest one that already exists.',
+            '  - A search term marked "added" is already a keyword and "excluded" is already blocked.',
+          ]
+        : []),
     );
   }
 

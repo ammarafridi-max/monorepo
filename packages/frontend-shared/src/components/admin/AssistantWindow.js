@@ -26,14 +26,24 @@ import { useAssistantAction } from '../../hooks/assistant/useAssistantAction.js'
 import { useAssistantAdImage } from '../../hooks/assistant/useAssistantAdImage.js';
 
 const TOOL_LABELS = {
-  ads_setup: 'Ads account',
-  ads_overview: 'Ads campaigns',
-  ads_campaign: 'Ads campaign',
-  ads_find_locations: 'Ads locations',
+  ads_setup: 'ChatGPT Ads account',
+  ads_overview: 'ChatGPT Ads campaigns',
+  ads_campaign: 'ChatGPT Ads campaign',
+  ads_find_locations: 'ChatGPT Ads locations',
   propose_ads_campaign: 'Drafting a campaign',
   propose_ads_duplicate: 'Drafting a duplicate',
   propose_ads_budget: 'Drafting a budget change',
   propose_ads_status: 'Drafting a status change',
+  meta_overview: 'Meta campaigns',
+  meta_campaign: 'Meta campaign',
+  meta_review_issues: 'Meta ad reviews',
+  google_overview: 'Google campaigns',
+  google_campaign: 'Google campaign',
+  google_review_issues: 'Google ad reviews',
+  google_search_terms: 'Google search terms',
+  google_keywords: 'Google keywords',
+  google_negatives: 'Google negative keywords',
+  google_billing: 'Google billing',
   count_records: 'Counting',
   aggregate_records: 'Totalling',
   find_records: 'Listing',
@@ -54,6 +64,12 @@ function suggestionsFor(meta) {
 
   if (meta?.stripe) {
     suggestions.unshift('Stripe revenue by week this month, net of fees');
+  }
+
+  if (meta?.googleAds) {
+    suggestions.unshift('Which Google search terms spent money without a sale this month?');
+  } else if (meta?.metaAds) {
+    suggestions.unshift('Which Meta campaign has the lowest cost per sale this month?');
   }
 
   if (primary) {

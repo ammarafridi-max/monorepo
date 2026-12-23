@@ -1,5 +1,6 @@
 import { AppError } from '@travel-suite/utils';
 import { executeAdsAction } from './ads-tools.js';
+import { campaignAdsSource } from './campaign-ads-tools.js';
 import { datasetsForRole } from './datasets.js';
 import { buildSystemPrompt, sanitiseNav } from './prompt.js';
 import { buildToolDefinitions, executeTool } from './tools.js';
@@ -35,6 +36,8 @@ export function createAssistantService({
   stripe,
   stripeRoles,
   ads,
+  metaAds,
+  googleAds,
   adsRoles,
   adsWriteRoles,
   actionTtlMinutes,
@@ -238,12 +241,17 @@ export function createAssistantService({
     const stripeClient = stripe && stripeRoles.includes(user.role) ? stripe : null;
     const adsService = ads && adsRoles.includes(user.role) ? ads : null;
     const adsWrite = Boolean(adsService) && adsWriteRoles.includes(user.role);
+    const canReadAds = adsRoles.includes(user.role);
+    const metaService = canReadAds ? metaAds : null;
+    const googleService = canReadAds ? googleAds : null;
 
     const tools = buildToolDefinitions({
       datasets: allowed,
       stripe: stripeClient,
       ads: adsService,
       adsWrite,
+      metaAds: metaService,
+      googleAds: googleService,
     });
 
     const system = buildSystemPrompt({
@@ -252,6 +260,8 @@ export function createAssistantService({
       stripe: Boolean(stripeClient),
       ads: Boolean(adsService),
       adsWrite,
+      metaAds: Boolean(metaService),
+      googleAds: Boolean(googleService),
       nav: sanitiseNav(nav),
       user,
       maxToolRounds,
@@ -340,6 +350,8 @@ export function createAssistantService({
               datasets: allowed,
               stripe: stripeClient,
               ads: adsService,
+              metaAds: metaService,
+              googleAds: googleService,
               propose: adsWrite ? propose : null,
               role: user.role,
             });
@@ -373,7 +385,7 @@ export function createAssistantService({
             onEvent({
               type: 'tool_result',
               name: call.name,
-              dataset: call.input?.dataset ?? (call.name.startsWith('stripe_') ? 'stripe' : null),
+              dataset: call.input?.dataset ?? campaignAdsSource(call.name) ?? (call.name.startsWith('stripe_') ? 'stripe' : null),
               rowCount: 0,
               error: err.message,
             });

@@ -14,6 +14,8 @@ export function createAssistantController({
   stripe,
   stripeRoles,
   ads,
+  metaAds,
+  googleAds,
   adsRoles,
   adsWriteRoles,
   logger,
@@ -29,6 +31,8 @@ export function createAssistantController({
         stripe: Boolean(stripe) && stripeRoles.includes(role),
         ads: Boolean(ads) && adsRoles.includes(role),
         adsWrite: Boolean(ads) && adsWriteRoles.includes(role),
+        metaAds: Boolean(metaAds) && adsRoles.includes(role),
+        googleAds: Boolean(googleAds) && adsRoles.includes(role),
         datasets: datasets
           .filter((dataset) => dataset.roles.includes(role))
           .map((dataset) => ({ key: dataset.key, label: dataset.label, description: dataset.description })),

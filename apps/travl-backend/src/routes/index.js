@@ -224,7 +224,7 @@ const listOrderSales = createOrderSalesLister([
   { model: () => TicketModel, paid: { paymentStatus: "PAID" }, dateField: "paidAt" },
 ]);
 
-const { router: googleAdsRouter } = createGoogleAdsRouter({
+const { router: googleAdsRouter, service: googleAdsService, account: googleAdsAccount } = createGoogleAdsRouter({
   adsClient: createGoogleAdsClient({ ...config.googleAds, logger }),
   auth,
   maxDailyBudget: config.googleAds.adsMaxDailyBudget,
@@ -273,6 +273,10 @@ if (config.anthropicApiKey) {
     auth,
     anthropicApiKey: config.anthropicApiKey,
     stripe,
+    googleAds:
+      config.googleAds.developerToken && config.googleAds.refreshToken
+        ? { service: googleAdsService, account: googleAdsAccount }
+        : null,
     brand: { name: config.brand.name },
     logger,
     datasets: [

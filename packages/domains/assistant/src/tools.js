@@ -6,6 +6,7 @@ import {
   describeAdsProposal,
   executeAdsRead,
 } from './ads-tools.js';
+import { buildCampaignAdsToolDefinitions, executeCampaignAdsRead, isCampaignAdsTool } from './campaign-ads-tools.js';
 import { STRIPE_TOOL_NAMES, buildStripeToolDefinitions, executeStripeTool } from './stripe-tools.js';
 import {
   FIND_LIMIT,
@@ -40,15 +41,16 @@ const rangeSchema = {
   to: { type: 'string', description: 'Exclusive end of the date range, ISO 8601' },
 };
 
-function extras({ stripe, ads, adsWrite }) {
+function extras({ stripe, ads, adsWrite, metaAds, googleAds }) {
   return [
     ...(stripe ? buildStripeToolDefinitions() : []),
     ...(ads ? buildAdsToolDefinitions({ canWrite: adsWrite }) : []),
+    ...buildCampaignAdsToolDefinitions({ meta: metaAds, google: googleAds }),
   ];
 }
 
-export function buildToolDefinitions({ datasets, stripe, ads, adsWrite }) {
-  if (!datasets.length) return extras({ stripe, ads, adsWrite });
+export function buildToolDefinitions({ datasets, stripe, ads, adsWrite, metaAds, googleAds }) {
+  if (!datasets.length) return extras({ stripe, ads, adsWrite, metaAds, googleAds });
 
   const keys = datasets.map((d) => d.key);
   const dataset = { type: 'string', enum: keys, description: 'Which dataset to read' };
@@ -120,10 +122,15 @@ export function buildToolDefinitions({ datasets, stripe, ads, adsWrite }) {
     },
   ];
 
-  return [...definitions, ...extras({ stripe, ads, adsWrite })];
+  return [...definitions, ...extras({ stripe, ads, adsWrite, metaAds, googleAds })];
 }
 
-export async function executeTool({ name, input, datasets, stripe, ads, propose, role }) {
+export async function executeTool({ name, input, datasets, stripe, ads, metaAds, googleAds, propose, role }) {
+  if (isCampaignAdsTool(name)) {
+    const { result, rowCount } = await executeCampaignAdsRead({ name, input, meta: metaAds, google: googleAds });
+    return { result, rowCount, dataset: result.source, unmasked: false };
+  }
+
   if (ADS_READ_TOOLS.includes(name)) {
     if (!ads) throw new AppError('OpenAI Ads is not configured on this brand', 400);
     const { result, rowCount } = await executeAdsRead({ name, input, ads });
