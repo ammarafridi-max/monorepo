@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { buildStructure, contentKey, readAdContent, replacementCreative } from '../src/structure.js';
+import { buildStructure, contentKey, readAdContent, replacementCreative, reviewOf } from '../src/structure.js';
 import { createMetaAdsService } from '../src/service.js';
 
 const FEED_CREATIVE = {
@@ -241,7 +241,6 @@ describe('saveCampaign', () => {
 
 describe('reviewOf', () => {
   it('reads rejected and in review from the effective status', async () => {
-    const { reviewOf } = await import('../src/structure.js');
     assert.deepEqual(['DISAPPROVED', 'PENDING_REVIEW', 'IN_PROCESS', 'ACTIVE', 'PAUSED'].map(reviewOf), ['rejected', 'in_review', 'in_review', 'approved', 'approved']);
   });
 });

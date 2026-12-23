@@ -5,9 +5,6 @@ const RETRY_DELAY_MS = 750;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Throws rather than falling back to a hardcoded figure: a locale page that advertises a price we would
-// not charge is worse than one that fails and lets the last good render stay up. One retry keeps a blip
-// from failing a build.
 export async function getLocalePrices(currency) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {

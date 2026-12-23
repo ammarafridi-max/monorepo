@@ -37,12 +37,6 @@
   --flight-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.08);
 }
 
-/* Type scale — named tokens. Each one encodes the complete typographic
-   role (size + responsive shifts + line-height where it's part of the
-   role). Components should use these instead of arbitrary text-[XYpx]
-   and matching leading-* classes. Mirrors must stay in sync with
-   apps/mdt-frontend/src/app/globals.css.
-   See apps/dt365-frontend/BRANDING.md §2 for the full mapping. */
 @utility text-h1-landing {
   font-size: 30px;
   line-height: 1.3;

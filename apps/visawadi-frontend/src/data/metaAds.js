@@ -1,4 +1,6 @@
-export const NEW_META_CAMPAIGN_OPTIONS = {
+import { sampleCopyPicker } from '@travel-suite/frontend-shared/components/admin/adsSampleCopy';
+
+export const META_CAMPAIGN_OPTIONS = {
   objectives: [
     {
       value: "leads",
@@ -30,7 +32,7 @@ export const NEW_META_CAMPAIGN_OPTIONS = {
   ],
 };
 
-export const NEW_META_CAMPAIGN_DEFAULTS = {
+export const META_CAMPAIGN_DEFAULTS = {
   group: { countries: ["United Arab Emirates"], ageMin: 21, ageMax: 55 },
   ad: {
     landingPage: "https://www.visawadi.com/uae/visa/",
@@ -61,11 +63,4 @@ const SAMPLE_META_COPY = {
   ],
 };
 
-export function generateSampleMetaCopy({ field, existing, maxLength }) {
-  const taken = new Set(existing.map((x) => x.toLowerCase()));
-  return (
-    SAMPLE_META_COPY[field]?.find(
-      (text) => !taken.has(text.toLowerCase()) && text.length <= maxLength,
-    ) ?? null
-  );
-}
+export const generateMetaCopy = sampleCopyPicker(SAMPLE_META_COPY);

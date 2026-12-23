@@ -19,6 +19,7 @@
     "./tracking": "./src/tracking.js",
     "./payment-link": "./src/payment-link.js",
     "./staff-alerts": "./src/staff-alerts.js",
+    "./paging": "./src/paging.js",
     "./staff-mail": "./src/staff-mail/index.js",
     "./staff-mail/models": "./src/staff-mail/models.js",
     "./staff-mail/sync": "./src/staff-mail/sync.js"

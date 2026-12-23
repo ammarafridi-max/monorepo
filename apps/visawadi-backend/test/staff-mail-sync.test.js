@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import mongoose from 'mongoose';
-import { createMailModels } from '@travel-suite/backend-app/staff-mail/models';
-import { createMailSync } from '@travel-suite/backend-app/staff-mail/sync';
+import { createStaffMailModels } from '@travel-suite/backend-app/staff-mail/models';
+import { createStaffMailSync } from '@travel-suite/backend-app/staff-mail/sync';
 import { createFakeGmail } from './fixtures/fake-gmail.js';
 
 const uri = process.env.VISAWADI_INBOX_TEST_MONGO_URI;
@@ -15,14 +15,14 @@ async function setup(t) {
   if (!/^mongodb:\/\/(localhost|127\.0\.0\.1):\d+\//.test(uri ?? '')) throw new Error('Use a dedicated local MongoDB replica set.');
   const db = await mongoose.createConnection(uri, { dbName: `mail_sync_${randomUUID().replaceAll('-', '')}`, serverSelectionTimeoutMS: 5000 }).asPromise();
   t.after(async () => { await db.dropDatabase(); await db.close(); });
-  const models = createMailModels(db);
+  const models = createStaffMailModels(db);
   await Promise.all(Object.values(models).map(async (model) => { await model.createCollection(); await model.createIndexes(); }));
   const alertRows = db.collection('test_alerts');
   const alerts = {
     async enqueue(alert, { session } = {}) { await alertRows.insertOne({ ...alert }, { session }); },
   };
   const fake = createFakeGmail({ mailbox });
-  const make = (overrides = {}) => createMailSync({ models, gmail: fake.gmail, mailbox, topicName: 'projects/p/topics/mail', alerts, logger: quiet, ...overrides });
+  const make = (overrides = {}) => createStaffMailSync({ models, gmail: fake.gmail, mailbox, topicName: 'projects/p/topics/mail', alerts, logger: quiet, ...overrides });
   const inboxThreads = () => models.MailThread.find({ mailbox, inInbox: true }).sort({ lastMessageAt: -1 }).lean();
   return { db, models, fake, make, alertRows, inboxThreads };
 }

@@ -1,17 +1,10 @@
-import { AppError } from '@travel-suite/utils';
-import { MATCH_TYPES, addDays, datePartsIn, fromMicros } from './mapping.js';
+import { addDays, AppError, datePartsIn } from '@travel-suite/utils';
+import { assertId, DATE, fromMicros, LIVE, MATCH_KEYS, MATCH_TYPES } from './mapping.js';
+import { keywordKey } from './structure.js';
 
-const ID = /^\d{1,20}$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const LIVE = "campaign.status IN ('ENABLED', 'PAUSED')";
-const MATCH_KEYS = Object.fromEntries(Object.entries(MATCH_TYPES).map(([key, type]) => [type, key]));
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 const TERM_STATUS = { ADDED: 'added', EXCLUDED: 'excluded', ADDED_EXCLUDED: 'excluded' };
 
-const assertId = (id) => {
-  if (!ID.test(String(id ?? ''))) throw new AppError('Invalid ID', 400);
-};
-const keyOf = (k) => `${k.match}:${k.text}`;
 const readKeyword = (keyword) => ({ text: String(keyword?.text ?? '').toLowerCase(), match: MATCH_KEYS[keyword?.matchType] ?? 'broad' });
 
 export function cleanNegatives(list, max = 5000) {
@@ -23,7 +16,7 @@ export function cleanNegatives(list, max = 5000) {
     if (!MATCH_TYPES[k.match]) throw new AppError(`Pick a match type for "${k.text}"`, 400);
     if (k.text.length > 80 || k.text.split(/\s+/).length > 10) throw new AppError(`"${k.text}" is too long for a keyword`, 400);
   }
-  return [...new Map(keywords.map((k) => [keyOf(k), k])).values()];
+  return [...new Map(keywords.map((k) => [keywordKey(k), k])).values()];
 }
 
 function cleanListName(value) {
@@ -34,11 +27,11 @@ function cleanListName(value) {
 }
 
 export function keywordDiff({ wanted, existing }) {
-  const wantedKeys = new Set(wanted.map(keyOf));
-  const existingByKey = new Map(existing.map((e) => [keyOf(e), e]));
+  const wantedKeys = new Set(wanted.map(keywordKey));
+  const existingByKey = new Map(existing.map((e) => [keywordKey(e), e]));
   return {
-    create: wanted.filter((k) => !existingByKey.has(keyOf(k))),
-    remove: existing.filter((e) => !wantedKeys.has(keyOf(e))).map((e) => e.resourceName),
+    create: wanted.filter((k) => !existingByKey.has(keywordKey(k))),
+    remove: existing.filter((e) => !wantedKeys.has(keywordKey(e))).map((e) => e.resourceName),
   };
 }
 
@@ -214,7 +207,7 @@ export function createGoogleAccountService({ adsClient, logger }) {
     if (!keyword) throw new AppError('Say which search to exclude', 400);
     return withLock(`campaign-negatives:${campaignId}`, async () => {
       const rows = await loadCampaignNegatives(campaignId);
-      if (rows.some((r) => keyOf(readKeyword(r.campaignCriterion.keyword)) === keyOf(keyword))) return { id: campaignId, changes: 0 };
+      if (rows.some((r) => keywordKey(readKeyword(r.campaignCriterion.keyword)) === keywordKey(keyword))) return { id: campaignId, changes: 0 };
       await callApi(() => adsClient.mutate([negativeCreate(campaignId, keyword)]));
       logger?.info('[google-ads] search excluded', { campaignId, performer, keyword: keyword.text });
       return { id: campaignId, changes: 1 };
@@ -314,19 +307,21 @@ export function createGoogleAccountService({ adsClient, logger }) {
     const invoices = [];
     let invoicesNote = null;
     if (approved) {
-      const today = datePartsIn(timeZone, new Date());
-      const [year, month] = today.split('-').map(Number);
-      for (let back = 0; back < 3; back += 1) {
-        const index = (month - 1 - back + 12) % 12;
-        const y = month - 1 - back < 0 ? year - 1 : year;
-        try {
-          const list = await adsClient.listInvoices({ billingSetup: approved.billingSetup.resourceName, year: y, month: MONTHS[index] });
-          invoices.push(...list);
-        } catch (err) {
-          invoicesNote = 'Google only lists invoices for accounts on monthly invoicing.';
-          logger?.warn('[google-ads] invoices failed', { error: err.message });
-          break;
-        }
+      const [year, month] = datePartsIn(timeZone, new Date()).split('-').map(Number);
+      const months = [0, 1, 2].map((back) => ({
+        year: month - 1 - back < 0 ? year - 1 : year,
+        month: MONTHS[(month - 1 - back + 12) % 12],
+      }));
+      const results = await Promise.allSettled(
+        months.map((m) => adsClient.listInvoices({ billingSetup: approved.billingSetup.resourceName, ...m })),
+      );
+      for (const result of results) {
+        if (result.status === 'fulfilled') invoices.push(...result.value);
+      }
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed) {
+        invoicesNote = 'Google only lists invoices for accounts on monthly invoicing.';
+        logger?.warn('[google-ads] invoices failed', { error: failed.reason?.message });
       }
     }
 

@@ -1,11 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createOrderConversionCounter, createOrderSalesLister } from '../src/tracking.js';
+import { createOrderConversionCounter, createOrderSalesLister, createTicketConversionCounter } from '../src/tracking.js';
 
 const fakeModel = (rows) => {
   const calls = [];
   return {
     calls,
+    async countDocuments(filter) {
+      calls.push({ filter });
+      return rows.length;
+    },
     find(filter, projection) {
       calls.push({ filter, projection });
       return { lean: async () => rows };
@@ -79,4 +83,21 @@ test('counts ChatGPT orders and revenue per currency', async () => {
 test('returns nothing when the model is not registered', async () => {
   const count = createOrderConversionCounter({ model: () => undefined, paid: {}, amount: 'a', currency: 'c' });
   assert.deepEqual(await count(range), { orders: 0, revenue: [] });
+});
+
+test('counts leads without revenue when no amount field is given', async () => {
+  const leads = fakeModel([{}, {}]);
+  const result = await createOrderConversionCounter({ model: () => leads })(range);
+  assert.deepEqual(result, { orders: 2, revenue: [] });
+  assert.equal(leads.calls[0].filter.$or.length, 2);
+});
+
+test('counts paid tickets, including the legacy ChatGPT attribution field', async () => {
+  const tickets = fakeModel([{ _id: 'USD', orders: 1, amount: 49 }]);
+  const result = await createTicketConversionCounter(tickets)(range);
+  const { $match } = tickets.calls[0].pipeline[0];
+  assert.equal($match.paymentStatus, 'PAID');
+  assert.deepEqual($match.paidAt, { $gte: range.from, $lt: range.to });
+  assert.deepEqual($match.$or.at(-1), { 'openaiAttribution.oppref': { $nin: [null, ''] } });
+  assert.deepEqual(result, { orders: 1, revenue: [{ currency: 'USD', amount: 49 }] });
 });

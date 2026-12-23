@@ -52,30 +52,12 @@ export function createOpenAICapi({
   return warnUnconfigured(create({ pixelId, apiKey, logger }), logger, message);
 }
 
-export function createTicketConversionCounter(TicketModel) {
-  return async ({ from, to }) => {
-    const rows = await TicketModel.aggregate([
-      {
-        $match: {
-          paymentStatus: 'PAID',
-          paidAt: { $gte: from, $lt: to },
-          $or: [
-            { 'attribution.last.channel': 'chatgpt_ads' },
-            { 'attribution.last.oppref': { $nin: [null, ''] } },
-            { 'openaiAttribution.oppref': { $nin: [null, ''] } },
-          ],
-        },
-      },
-      { $group: { _id: '$amountPaid.currency', orders: { $sum: 1 }, amount: { $sum: '$amountPaid.amount' } } },
-    ]);
-    return {
-      orders: rows.reduce((n, r) => n + r.orders, 0),
-      revenue: rows.map((r) => ({ currency: r._id, amount: Math.round(r.amount * 100) / 100 })),
-    };
-  };
-}
-
 const lastTouch = (order) => order.attribution?.last ?? {};
+const SALE_FIELDS = ['attribution.last.campaign', 'attribution.last.content', 'attribution.last.gclid', 'attribution.last.capturedAt', 'attribution.first.gclid'];
+const CHATGPT_MATCH = [
+  { 'attribution.last.channel': 'chatgpt_ads' },
+  { 'attribution.last.oppref': { $nin: [null, ''] } },
+];
 
 export function createOrderSalesLister(sources) {
   return (channel) => async ({ from, to }) => {
@@ -84,7 +66,7 @@ export function createOrderSalesLister(sources) {
       if (!Model) return [];
       const orders = await Model.find(
         { ...paid, [dateField]: { $gte: from, $lt: to }, 'attribution.last.channel': channel },
-        { [dateField]: 1, attribution: 1 },
+        Object.fromEntries([dateField, ...SALE_FIELDS].map((field) => [field, 1])),
       ).lean();
       return orders.map((order) => ({
         createdAt: dateField.split('.').reduce((value, key) => value?.[key], order),
@@ -98,21 +80,14 @@ export function createOrderSalesLister(sources) {
   };
 }
 
-export function createOrderConversionCounter({ model, paid, dateField = 'createdAt', amount, currency }) {
+export function createOrderConversionCounter({ model, paid = {}, dateField = 'createdAt', amount, currency, alsoMatch = [] }) {
   return async ({ from, to }) => {
     const Model = model();
     if (!Model) return { orders: 0, revenue: [] };
+    const match = { ...paid, [dateField]: { $gte: from, $lt: to }, $or: [...CHATGPT_MATCH, ...alsoMatch] };
+    if (!amount) return { orders: await Model.countDocuments(match), revenue: [] };
     const rows = await Model.aggregate([
-      {
-        $match: {
-          ...paid,
-          [dateField]: { $gte: from, $lt: to },
-          $or: [
-            { 'attribution.last.channel': 'chatgpt_ads' },
-            { 'attribution.last.oppref': { $nin: [null, ''] } },
-          ],
-        },
-      },
+      { $match: match },
       { $group: { _id: `$${currency}`, orders: { $sum: 1 }, amount: { $sum: `$${amount}` } } },
     ]);
     return {
@@ -120,4 +95,15 @@ export function createOrderConversionCounter({ model, paid, dateField = 'created
       revenue: rows.map((r) => ({ currency: r._id, amount: Math.round(r.amount * 100) / 100 })),
     };
   };
+}
+
+export function createTicketConversionCounter(TicketModel) {
+  return createOrderConversionCounter({
+    model: () => TicketModel,
+    paid: { paymentStatus: 'PAID' },
+    dateField: 'paidAt',
+    amount: 'amountPaid.amount',
+    currency: 'amountPaid.currency',
+    alsoMatch: [{ 'openaiAttribution.oppref': { $nin: [null, ''] } }],
+  });
 }

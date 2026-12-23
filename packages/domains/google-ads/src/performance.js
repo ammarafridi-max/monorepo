@@ -1,4 +1,5 @@
-import { datePartsIn, daysBetween, fromMicros, readBidding } from './mapping.js';
+import { datePartsIn, daysBetween } from '@travel-suite/utils';
+import { fromMicros, readBidding } from './mapping.js';
 
 const tracker = (ownSales = 0) => ({ spent: 0, results: 0, clicks: 0, impressions: 0, ownSales, days: new Map() });
 const dayOf = (item, date) => {

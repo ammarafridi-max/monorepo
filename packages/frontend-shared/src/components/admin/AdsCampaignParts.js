@@ -208,3 +208,13 @@ export function ToggleChips({ options, value, onChange }) {
     </div>
   );
 }
+
+export function AdsStat({ label, value, sub }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-4 min-w-0">
+      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">{label}</p>
+      <p className="text-2xl font-extrabold text-gray-900 mt-1 truncate">{value}</p>
+      {sub && <p className="text-xs text-gray-500 mt-0.5 truncate">{sub}</p>}
+    </div>
+  );
+}

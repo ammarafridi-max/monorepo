@@ -145,7 +145,7 @@ router.use(
   createBookingsRouter({ db, auth, stripe, frontendUrl: config.frontendUrl }),
 );
 
-const adCountries = ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "Kuwait", "Bahrain"];
+const adCountries = ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "Kuwait", "Bahrain", "United Kingdom"];
 const paidBooking = { "payment.status": "paid" };
 const listBookingSales = createOrderSalesLister([{ model: () => db.models.booking, paid: paidBooking }]);
 

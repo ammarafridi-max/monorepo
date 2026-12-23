@@ -23,6 +23,8 @@ import {
   createGoogleAdsConversions,
   createMetaCapi,
   createOpenAICapi,
+  createOrderConversionCounter,
+  createOrderSalesLister,
 } from "@travel-suite/backend-app/tracking";
 import {
   createStripeClient,
@@ -166,18 +168,7 @@ const { router: openaiAdsRouter } = createOpenAIAdsRouter({
   auth,
   maxDailyBudget: config.openai.adsMaxDailyBudget,
   logger,
-  countOwnConversions: async ({ from, to }) => {
-    const VisaLead = db.models["visa-lead"];
-    if (!VisaLead) return { orders: 0, revenue: [] };
-    const leads = await VisaLead.countDocuments({
-      createdAt: { $gte: from, $lt: to },
-      $or: [
-        { "attribution.last.channel": "chatgpt_ads" },
-        { "attribution.last.oppref": { $nin: [null, ""] } },
-      ],
-    });
-    return { orders: leads, revenue: [] };
-  },
+  countOwnConversions: createOrderConversionCounter({ model: () => db.models["visa-lead"] }),
 });
 router.use("/openai-ads", openaiAdsRouter);
 
@@ -193,23 +184,9 @@ const { router: metaAdsRouter } = createMetaAdsRouter({
   maxDailyBudget: config.meta.adsMaxDailyBudget,
   countryOptions: ["United Arab Emirates", "Saudi Arabia", "Qatar", "Oman", "Kuwait", "Bahrain"],
   logger,
-  listOwnSales: async ({ from, to }) => {
-    const VisaLead = db.models["visa-lead"];
-    if (!VisaLead) return [];
-    const leads = await VisaLead.find(
-      {
-        status: "converted",
-        createdAt: { $gte: from, $lt: to },
-        "attribution.last.channel": "meta_ads",
-      },
-      { createdAt: 1, "attribution.last.campaign": 1, "attribution.last.content": 1 },
-    ).lean();
-    return leads.map((lead) => ({
-      createdAt: lead.createdAt,
-      campaign: lead.attribution?.last?.campaign,
-      content: lead.attribution?.last?.content,
-    }));
-  },
+  listOwnSales: createOrderSalesLister([
+    { model: () => db.models["visa-lead"], paid: { status: "converted" } },
+  ])("meta_ads"),
 });
 router.use("/meta-ads", metaAdsRouter);
 

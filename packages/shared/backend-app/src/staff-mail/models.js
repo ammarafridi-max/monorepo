@@ -4,7 +4,7 @@ import { getOrRegisterModel } from '@travel-suite/utils/model';
 const objectId = mongoose.Schema.Types.ObjectId;
 const address = new mongoose.Schema({ name: String, email: String }, { _id: false });
 
-export function createMailModels(db) {
+export function createStaffMailModels(db) {
   const thread = new mongoose.Schema({
     mailbox: { type: String, required: true },
     gmailThreadId: String, subject: String, customerEmail: String, customerName: String,

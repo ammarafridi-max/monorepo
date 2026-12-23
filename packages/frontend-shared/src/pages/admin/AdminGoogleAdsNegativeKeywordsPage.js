@@ -8,6 +8,7 @@ import AdsKeywordEditor from '../../components/admin/AdsKeywordEditor';
 import { ConfirmSheet } from '../../components/admin/AdsCampaignParts';
 import { labelCls } from '../../components/admin/AdsFormParts';
 import { inputFieldCls } from '../../components/admin/formClasses';
+import { getGoogleNegativesApi, googleNegativeActions } from '../../services/apiGoogleAds';
 
 const QUERY_KEY = ['google-negatives'];
 const sectionLabel = 'px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400';
@@ -172,15 +173,15 @@ function Editor({ data, selected, actions, onDeleted }) {
   );
 }
 
-export default function AdminGoogleAdsNegativeKeywordsPage({ loadNegatives, actions }) {
+export default function AdminGoogleAdsNegativeKeywordsPage() {
   const queryClient = useQueryClient();
-  const { data, error, dataUpdatedAt } = useQuery({ queryKey: QUERY_KEY, queryFn: loadNegatives, retry: false, refetchOnWindowFocus: false });
+  const { data, error, dataUpdatedAt } = useQuery({ queryKey: QUERY_KEY, queryFn: getGoogleNegativesApi, retry: false, refetchOnWindowFocus: false });
   const [selected, setSelected] = useState(null);
   const current = selected ?? (data?.lists[0] ? { kind: 'list', id: data.lists[0].id } : data?.campaigns[0] ? { kind: 'campaign', id: data.campaigns[0].id } : null);
 
   async function newList() {
     try {
-      const list = await actions.createList(`New list ${(data?.lists.length ?? 0) + 1}`);
+      const list = await googleNegativeActions.createList(`New list ${(data?.lists.length ?? 0) + 1}`);
       await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
       setSelected({ kind: 'list', id: list.id });
     } catch (err) {
@@ -238,7 +239,7 @@ export default function AdminGoogleAdsNegativeKeywordsPage({ loadNegatives, acti
               key={`${current?.kind}:${current?.id}:${dataUpdatedAt}`}
               data={data}
               selected={current}
-              actions={actions}
+              actions={googleNegativeActions}
               onDeleted={() => setSelected(null)}
             />
           </div>

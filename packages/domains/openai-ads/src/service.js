@@ -1,4 +1,4 @@
-import { AppError } from '@travel-suite/utils';
+import { AppError, addDays, datePartsIn, zonedMidnightUtc } from '@travel-suite/utils';
 
 const RANGE_DAYS = [7, 14, 30, 90];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -63,26 +63,6 @@ function amount(value, { field, max }) {
 
 function assertId(kind, id) {
   if (!ID_PATTERNS[kind]?.test(id || '')) throw new AppError('Invalid ID', 400);
-}
-
-function datePartsIn(timeZone, date) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
-  const get = (type) => parts.find((p) => p.type === type).value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-
-function zonedMidnightUtc(dateStr, timeZone) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const guess = Date.UTC(y, m - 1, d);
-  const shown = new Date(new Date(guess).toLocaleString('en-US', { timeZone }));
-  const asUtc = new Date(new Date(guess).toLocaleString('en-US', { timeZone: 'UTC' }));
-  return new Date(guess - (shown - asUtc));
-}
-
-function addDays(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;

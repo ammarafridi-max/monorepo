@@ -1,9 +1,19 @@
+import { addDays, AppError, datePartsIn, daysBetween } from '@travel-suite/utils';
+
 export const GOALS = [
   { value: 'conversions', label: 'Sales and leads', short: 'Sales and leads' },
   { value: 'clicks', label: 'Website visits', short: 'Visits' },
 ];
 
 export const MATCH_TYPES = { broad: 'BROAD', phrase: 'PHRASE', exact: 'EXACT' };
+export const MATCH_KEYS = Object.fromEntries(Object.entries(MATCH_TYPES).map(([key, type]) => [type, key]));
+export const ID = /^\d{1,20}$/;
+export const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const LIVE = "campaign.status IN ('ENABLED', 'PAUSED')";
+
+export const assertId = (id) => {
+  if (!ID.test(String(id ?? ''))) throw new AppError('Invalid ID', 400);
+};
 export const FINAL_URL_SUFFIX = 'utm_source=google&utm_medium=cpc&utm_campaign={campaignid}';
 export const NO_END_DATE = '2037-12-30 23:59:59';
 export const CLICK_VIEW_DAYS = 89;
@@ -11,31 +21,6 @@ export const CLICK_VIEW_DAYS = 89;
 export const toMicros = (amount) => Math.round(Number(amount) * 1_000_000);
 export const fromMicros = (micros) => (micros == null || micros === '' ? null : Math.round(Number(micros) / 10_000) / 100);
 
-export function datePartsIn(timeZone, date) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
-  const get = (type) => parts.find((p) => p.type === type).value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-
-export function zonedMidnightUtc(dateStr, timeZone) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const guess = Date.UTC(y, m - 1, d);
-  const shown = new Date(new Date(guess).toLocaleString('en-US', { timeZone }));
-  const asUtc = new Date(new Date(guess).toLocaleString('en-US', { timeZone: 'UTC' }));
-  return new Date(guess - (shown - asUtc));
-}
-
-export function addDays(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function daysBetween(from, to) {
-  const days = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  return days;
-}
 
 export function readBidding(campaign) {
   const type = campaign.biddingStrategyType;

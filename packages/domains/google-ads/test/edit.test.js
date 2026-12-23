@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { createGoogleAdsService } from '../src/service.js';
-import { buildStructure } from '../src/structure.js';
+import { buildStructure, reviewOf } from '../src/structure.js';
 
 const CUSTOMER = 'customers/1234567890';
 const UAE = 'geoTargetConstants/2784';
@@ -159,7 +159,6 @@ describe('saveCampaign', () => {
 
 describe('reviewOf', () => {
   it('reads rejected and in review from the policy summary', async () => {
-    const { reviewOf } = await import('../src/structure.js');
     assert.equal(reviewOf({ approvalStatus: 'DISAPPROVED', reviewStatus: 'REVIEWED' }), 'rejected');
     assert.equal(reviewOf({ approvalStatus: 'UNKNOWN', reviewStatus: 'REVIEW_IN_PROGRESS' }), 'in_review');
     assert.equal(reviewOf({ approvalStatus: 'APPROVED', reviewStatus: 'REVIEWED' }), 'approved');

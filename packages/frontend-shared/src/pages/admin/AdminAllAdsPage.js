@@ -5,24 +5,9 @@ import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
 import AdsDateRangeMenu, { presetRange } from '../../components/admin/AdsDateRangeMenu';
-import { costPerSale } from '../../components/admin/adsMetrics';
+import { fmtCostPerSale } from '../../components/admin/adsMetrics';
 import { fmtInt, fmtMoneyCompact as fmtMoney } from '../../components/admin/format';
-
-const statLabel = 'text-[11px] font-bold text-gray-400 uppercase tracking-wide';
-
-function Stat({ label, value }) {
-  return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-4">
-      <p className={statLabel}>{label}</p>
-      <p className="text-2xl font-extrabold text-gray-900 mt-1">{value}</p>
-    </div>
-  );
-}
-
-function fmtCostPerSale(spend, sales, currency) {
-  const value = costPerSale(spend, sales);
-  return value != null ? fmtMoney(value, currency) : '—';
-}
+import { AdsStat } from '../../components/admin/AdsCampaignParts';
 
 export default function AdminAllAdsPage({ sources, ownSalesNote = 'Our sales come from our own records.' }) {
   const [range, setRange] = useState(() => presetRange('30'));
@@ -54,9 +39,9 @@ export default function AdminAllAdsPage({ sources, ownSalesNote = 'Our sales com
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Stat label="Spent" value={mixed ? '—' : fmtMoney(totals.spend, currency ?? undefined)} />
-        <Stat label="Our sales" value={fmtInt(totals.ownSales)} />
-        <Stat label="Cost per sale" value={mixed ? '—' : fmtCostPerSale(totals.spend, totals.ownSales, currency ?? undefined)} />
+        <AdsStat label="Spent" value={mixed ? '—' : fmtMoney(totals.spend, currency ?? undefined)} />
+        <AdsStat label="Our sales" value={fmtInt(totals.ownSales)} />
+        <AdsStat label="Cost per sale" value={mixed ? '—' : fmtCostPerSale(totals.spend, totals.ownSales, currency ?? undefined)} />
       </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">

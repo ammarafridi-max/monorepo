@@ -46,3 +46,23 @@ export function instantRange(from, to) {
   if (!start && !end) return null;
   return { ...(start && { $gte: start }), ...(end && { $lte: end }) };
 }
+
+export function datePartsIn(timeZone, date) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+export function zonedMidnightUtc(dateStr, timeZone) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const guess = Date.UTC(y, m - 1, d);
+  const shown = new Date(new Date(guess).toLocaleString('en-US', { timeZone }));
+  const asUtc = new Date(new Date(guess).toLocaleString('en-US', { timeZone: 'UTC' }));
+  return new Date(guess - (shown - asUtc));
+}
+
+export function daysBetween(from, to) {
+  const days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  return days;
+}

@@ -1,4 +1,5 @@
-import { datePartsIn, daysBetween, platformResults } from './mapping.js';
+import { datePartsIn, daysBetween } from '@travel-suite/utils';
+import { platformResults } from './mapping.js';
 import { destinationOfAdSet } from './structure.js';
 
 const RESULT_LABELS = {

@@ -3,19 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
 import { fmtDate, fmtMoneyCompact as fmtMoney } from '../../components/admin/format';
+import { getGoogleBillingApi } from '../../services/apiGoogleAds';
+import { AdsStat } from '../../components/admin/AdsCampaignParts';
 
-const statLabel = 'text-[11px] font-bold text-gray-400 uppercase tracking-wide';
 const BILLING_URL = 'https://ads.google.com/aw/billing/summary';
-
-function Stat({ label, value, sub }) {
-  return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-4 min-w-0">
-      <p className={statLabel}>{label}</p>
-      <p className="text-2xl font-extrabold text-gray-900 mt-1 truncate">{value}</p>
-      {sub && <p className="text-xs text-gray-500 mt-0.5 truncate">{sub}</p>}
-    </div>
-  );
-}
 
 function Panel({ title, children }) {
   return (
@@ -37,8 +28,8 @@ function Detail({ label, value }) {
 
 const capitalise = (s) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '—');
 
-export default function AdminGoogleAdsBillingPage({ loadBilling }) {
-  const { data, error } = useQuery({ queryKey: ['google-billing'], queryFn: loadBilling, retry: false, refetchOnWindowFocus: false });
+export default function AdminGoogleAdsBillingPage() {
+  const { data, error } = useQuery({ queryKey: ['google-billing'], queryFn: getGoogleBillingApi, retry: false, refetchOnWindowFocus: false });
   const currency = data?.currency;
   const limit = data?.budgets.find((b) => b.status === 'approved');
 
@@ -65,9 +56,9 @@ export default function AdminGoogleAdsBillingPage({ loadBilling }) {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Stat label="Spent this month" value={fmtMoney(data.spentThisMonth, currency)} />
-            <Stat label="Spent last month" value={fmtMoney(data.spentLastMonth, currency)} />
-            <Stat
+            <AdsStat label="Spent this month" value={fmtMoney(data.spentThisMonth, currency)} />
+            <AdsStat label="Spent last month" value={fmtMoney(data.spentLastMonth, currency)} />
+            <AdsStat
               label="Account limit"
               value={limit ? (limit.limit == null ? 'No limit' : fmtMoney(limit.limit, currency)) : 'No limit'}
               sub={limit?.limit != null ? `${fmtMoney(Math.max(limit.limit - limit.served, 0), currency)} left` : null}

@@ -31,7 +31,7 @@ function threadFields(parsed, mailbox) {
   };
 }
 
-export function createMailSync({ models, gmail, mailbox, topicName, alerts, logger, now = () => new Date() }) {
+export function createStaffMailSync({ models, gmail, mailbox, topicName, alerts, logger, now = () => new Date() }) {
   const { MailThread, MailMessage, MailState } = models;
   const db = MailThread.db;
   const scope = { mailbox };

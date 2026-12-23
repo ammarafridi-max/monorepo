@@ -25,7 +25,6 @@ function nextDailyRun(hour, timeZone) {
 }
 
 function scheduleReminderSweep() {
-  // The sweep is idempotent, but running it from a single machine avoids waste.
   if (!config.enableReminderCron) return;
 
   cron.schedule(

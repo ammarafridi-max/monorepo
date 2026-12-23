@@ -1,21 +1,23 @@
-import { AppError } from '@travel-suite/utils';
+import { addDays, AppError, datePartsIn, zonedMidnightUtc } from '@travel-suite/utils';
 import {
+  DATE,
+  ID,
+  LIVE,
+  MATCH_KEYS,
   MATCH_TYPES,
   NO_END_DATE,
-  addDays,
+  assertId,
   assetOperations,
   biddingFields,
   bucketOwnSales,
   buildOverview,
   campaignOperations,
-  datePartsIn,
   gclidLookups,
   readBidding,
   readEndDate,
   readTargeting,
   resolveUrl,
   toMicros,
-  zonedMidnightUtc,
 } from './mapping.js';
 import { buildPerformance } from './performance.js';
 import {
@@ -29,17 +31,10 @@ import {
   sitelinkKey,
 } from './structure.js';
 
-const ID = /^\d{1,20}$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ASSET = /^customers\/\d+\/assets\/\d+$/;
 const GCLID = /^[A-Za-z0-9_-]{10,200}$/;
 const OBJECTIVES = ['leads', 'sales', 'traffic'];
-const LIVE = "campaign.status IN ('ENABLED', 'PAUSED')";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-const assertId = (id) => {
-  if (!ID.test(String(id ?? ''))) throw new AppError('Invalid ID', 400);
-};
 
 function cleanName(value, what, max = 255) {
   const name = typeof value === 'string' ? value.trim() : '';
@@ -213,8 +208,6 @@ export function validateEdit(body, lookups, { maxDailyBudget }) {
   };
 }
 
-const MATCH_KEYS = Object.fromEntries(Object.entries(MATCH_TYPES).map(([key, type]) => [type, key]));
-
 export function assetChangeOperations({ customer, campaign, loaded, groups }) {
   let nextId = -1;
   const temp = () => `${customer}/assets/${nextId--}`;
@@ -286,8 +279,7 @@ export function createGoogleAdsService({
     }
   };
 
-  const getLookups = async () => {
-    if (lookups) return lookups;
+  const loadLookups = async () => {
     const [countries, languages] = await callApi(() =>
       Promise.all([
         adsClient.search(
@@ -304,12 +296,19 @@ export function createGoogleAdsService({
     const invert = (map) => new Map([...map].map(([resource, name]) => [name.toLowerCase(), resource]));
     const countryByName = invert(countryByResource);
     const languageByName = invert(languageByResource);
-    lookups = {
+    return {
       countryByResource,
       languageByResource,
       countryResource: (name) => countryByName.get(String(name).trim().toLowerCase()) ?? null,
       languageResource: (name) => languageByName.get(String(name).trim().toLowerCase()) ?? null,
     };
+  };
+
+  const getLookups = () => {
+    lookups ??= loadLookups().catch((err) => {
+      lookups = null;
+      throw err;
+    });
     return lookups;
   };
 
@@ -775,30 +774,32 @@ export function createGoogleAdsService({
     const since = DATE.test(from ?? '') && from <= until ? from : null;
     const during = `segments.date BETWEEN '${[since ?? addDays(until, -1095), addDays(until, -1095)].sort().at(-1)}' AND '${until}'`;
     const metrics = 'metrics.cost_micros, metrics.conversions, metrics.clicks, metrics.impressions';
-    const [[campaignRow], groupRows, adRows] = await callApi(() =>
-      Promise.all([
-        adsClient.search(
-          `SELECT campaign.id, campaign.name, campaign.bidding_strategy_type, campaign.maximize_conversions.target_cpa_micros, campaign.target_cpa.target_cpa_micros FROM campaign WHERE campaign.id = ${id}`,
-        ),
-        adsClient.search(`SELECT campaign.id, ad_group.id, segments.date, ${metrics} FROM ad_group WHERE campaign.id = ${id} AND ${during}`),
-        adsClient.search(`SELECT campaign.id, ad_group.id, ad_group_ad.ad.id, segments.date, ${metrics} FROM ad_group_ad WHERE campaign.id = ${id} AND ${during}`),
-      ]),
-    );
-    if (!campaignRow) throw new AppError('Campaign not found', 404);
-
-    let leads = [];
-    let clicks = new Map();
-    if (listOwnSales) {
+    const ownSales = async () => {
+      if (!listOwnSales) return { leads: [], clicks: new Map() };
       try {
-        leads = await listOwnSales({
+        const leads = await listOwnSales({
           from: since ? zonedMidnightUtc(since, timeZone) : new Date(0),
           to: zonedMidnightUtc(addDays(until, 1), timeZone),
         });
-        clicks = await matchClicks(gclidLookups(leads, { timeZone, campaigns: [], today }));
+        return { leads, clicks: await matchClicks(gclidLookups(leads, { timeZone, campaigns: [], today })) };
       } catch (err) {
         logger?.warn('[google-ads] own sales lookup failed', { error: err.message });
+        return { leads: [], clicks: new Map() };
       }
-    }
+    };
+    const [[[campaignRow], groupRows, adRows], { leads, clicks }] = await Promise.all([
+      callApi(() =>
+        Promise.all([
+          adsClient.search(
+            `SELECT campaign.id, campaign.name, campaign.bidding_strategy_type, campaign.maximize_conversions.target_cpa_micros, campaign.target_cpa.target_cpa_micros FROM campaign WHERE campaign.id = ${id}`,
+          ),
+          adsClient.search(`SELECT campaign.id, ad_group.id, segments.date, ${metrics} FROM ad_group WHERE campaign.id = ${id} AND ${during}`),
+          adsClient.search(`SELECT campaign.id, ad_group.id, ad_group_ad.ad.id, segments.date, ${metrics} FROM ad_group_ad WHERE campaign.id = ${id} AND ${during}`),
+        ]),
+      ),
+      ownSales(),
+    ]);
+    if (!campaignRow) throw new AppError('Campaign not found', 404);
 
     return buildPerformance({ customer, campaignRow, groupRows, adRows, leads, clicks, from: since, to: until });
   };

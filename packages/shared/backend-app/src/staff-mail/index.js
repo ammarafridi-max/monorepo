@@ -3,10 +3,10 @@ import { Router } from 'express';
 import multer from 'multer';
 import { AppError } from '@travel-suite/utils';
 import { createGmailClient } from '@travel-suite/gmail';
-import { createMailModels } from './models.js';
-import { createMailSync } from './sync.js';
+import { createStaffMailModels } from './models.js';
+import { createStaffMailSync } from './sync.js';
 import { buildReply, replyRecipients, signOffFor } from './format.js';
-import { page, pagination, validId } from './paging.js';
+import { page, pagination, validId } from '../paging.js';
 
 const ticketTtlMs = 5 * 60_000;
 const fileLimit = 16 * 1024 * 1024;
@@ -52,10 +52,10 @@ export function createStaffMail({ db, config, gmail, alerts, logger, fromName, f
     throw new Error('Staff mail requires a mailbox, Pub/Sub topic, OAuth client, refresh token and a push token of 24+ characters.');
   }
   const client = gmail ?? createGmailClient({ clientId, clientSecret, refreshToken, mailbox, logger, timeoutMs: 20_000 });
-  const models = createMailModels(db);
+  const models = createStaffMailModels(db);
   const { MailThread, MailMessage } = models;
   const scope = { mailbox };
-  const sync = createMailSync({ models, gmail: client, mailbox, topicName, alerts, logger });
+  const sync = createStaffMailSync({ models, gmail: client, mailbox, topicName, alerts, logger });
   const ticketKey = createHash('sha256').update(`attachments:${pushToken}`).digest();
   const pushSecret = Buffer.from(pushToken);
 

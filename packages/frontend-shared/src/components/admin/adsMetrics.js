@@ -1,3 +1,5 @@
+import { fmtMoneyCompact } from './format';
+
 export function summariseAds(rows) {
   return rows.reduce(
     (sum, row) => ({
@@ -11,4 +13,9 @@ export function summariseAds(rows) {
 
 export function costPerSale(spend, sales) {
   return sales ? Math.round(spend / sales) : null;
+}
+
+export function fmtCostPerSale(spend, sales, currency) {
+  const value = costPerSale(spend, sales);
+  return value == null ? '—' : fmtMoneyCompact(value, currency);
 }

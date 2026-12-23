@@ -101,3 +101,5 @@ export async function apiUpload(path, formData, method = 'POST') {
   await checkError(res);
   return await returnData(res);
 }
+
+export const rangeQuery = ({ from, to }) => new URLSearchParams({ to, ...(from ? { from } : {}) });

@@ -1,4 +1,4 @@
-import { currencyDecimals } from '@travel-suite/utils';
+import { currencyDecimals, datePartsIn, daysBetween } from '@travel-suite/utils';
 
 export const GOALS = [
   { value: 'leads', objective: 'OUTCOME_LEADS', label: 'Leads', short: 'Leads' },
@@ -72,31 +72,6 @@ export function platformResults(objective, actions = []) {
   }, 0);
 }
 
-export function datePartsIn(timeZone, date) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
-  const get = (type) => parts.find((p) => p.type === type).value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-
-export function zonedMidnightUtc(dateStr, timeZone) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const guess = Date.UTC(y, m - 1, d);
-  const shown = new Date(new Date(guess).toLocaleString('en-US', { timeZone }));
-  const asUtc = new Date(new Date(guess).toLocaleString('en-US', { timeZone: 'UTC' }));
-  return new Date(guess - (shown - asUtc));
-}
-
-export function addDays(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function daysBetween(from, to) {
-  const days = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  return days;
-}
 
 export function readPlacements(targeting = {}) {
   const set = (key) => [...(targeting[key] ?? [])].sort().join(',');

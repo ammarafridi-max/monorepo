@@ -1,4 +1,4 @@
-import { apiFetch } from './apiClient.js';
+import { apiFetch, rangeQuery } from './apiClient.js';
 
 const URL = '/api/meta-ads';
 
@@ -11,16 +11,9 @@ const postJson = (path, body) =>
 
 const campaignPath = (id, action) => `/campaigns/${encodeURIComponent(id)}/${action}`;
 
-export function getMetaAdsOverviewApi({ from, to }) {
-  const qs = new URLSearchParams({ to, ...(from ? { from } : {}) });
-  return apiFetch(`${URL}/overview?${qs}`);
-}
+export const getMetaAdsOverviewApi = (range) => apiFetch(`${URL}/overview?${rangeQuery(range)}`);
 
 export const createMetaCampaignApi = (body) => postJson('/campaigns', body);
-export const setMetaCampaignStatusApi = (id, status) => postJson(campaignPath(id, 'status'), { status });
-export const renameMetaCampaignApi = (id, name) => postJson(campaignPath(id, 'rename'), { name });
-export const updateMetaCampaignSettingsApi = (id, changes) => postJson(campaignPath(id, 'settings'), changes);
-export const deleteMetaCampaignApi = (id) => postJson(campaignPath(id, 'delete'));
 
 export function uploadMetaMediaApi(file) {
   const form = new FormData();
@@ -29,16 +22,13 @@ export function uploadMetaMediaApi(file) {
 }
 
 export const metaCampaignActions = {
-  rename: renameMetaCampaignApi,
-  setStatus: setMetaCampaignStatusApi,
-  saveSettings: updateMetaCampaignSettingsApi,
-  remove: deleteMetaCampaignApi,
+  rename: (id, name) => postJson(campaignPath(id, 'rename'), { name }),
+  setStatus: (id, status) => postJson(campaignPath(id, 'status'), { status }),
+  saveSettings: (id, changes) => postJson(campaignPath(id, 'settings'), changes),
+  remove: (id) => postJson(campaignPath(id, 'delete')),
 };
 
-export const getMetaCampaignStructureApi = (id) => apiFetch(`${URL}/campaigns/${encodeURIComponent(id)}/structure`);
+export const getMetaCampaignStructureApi = (id) => apiFetch(`${URL}${campaignPath(id, 'structure')}`);
 export const saveMetaCampaignApi = (id, body) => postJson(campaignPath(id, 'edit'), body);
 
-export function getMetaCampaignPerformanceApi(id, { from, to }) {
-  const qs = new URLSearchParams({ to, ...(from ? { from } : {}) });
-  return apiFetch(`${URL}/campaigns/${encodeURIComponent(id)}/performance?${qs}`);
-}
+export const getMetaCampaignPerformanceApi = (id, range) => apiFetch(`${URL}${campaignPath(id, 'performance')}?${rangeQuery(range)}`);

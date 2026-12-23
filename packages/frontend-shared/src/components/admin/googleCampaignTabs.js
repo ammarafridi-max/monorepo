@@ -70,7 +70,7 @@ function Status({ data, error, children }) {
   return <p className="py-10 text-center text-sm text-gray-500">{error ? error.message : 'Loading…'}</p>;
 }
 
-export function GoogleKeywordsPanel({ campaignId, loadKeywordStats, range, onRangeChange, campaignName, groups, selectedGroup, onSelectGroup }) {
+function GoogleKeywordsPanel({ campaignId, loadKeywordStats, range, onRangeChange, campaignName, groups, selectedGroup, onSelectGroup }) {
   const { data, error, isFetching } = useRangeQuery(['google-keyword-stats', campaignId], (r) => loadKeywordStats(campaignId, r), range);
   const shown = (selectedGroup ? [selectedGroup] : groups).filter((g) => g.id);
   const stats = new Map((data?.keywords ?? []).map((k) => [keywordKey(k.adGroupId, k), k]));
@@ -119,7 +119,7 @@ export function GoogleKeywordsPanel({ campaignId, loadKeywordStats, range, onRan
 
 const TERM_LABELS = { added: 'Keyword', excluded: 'Excluded' };
 
-export function GoogleSearchTermsPanel({
+function GoogleSearchTermsPanel({
   campaignId,
   loadSearchTerms,
   excludeSearch,

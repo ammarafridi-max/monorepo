@@ -1,4 +1,6 @@
-export const NEW_CAMPAIGN_OPTIONS = {
+import { sampleCopyPicker } from '@travel-suite/frontend-shared/components/admin/adsSampleCopy';
+
+export const GOOGLE_CAMPAIGN_OPTIONS = {
   objectives: [
     { value: 'sales', label: 'Sales', body: 'People book and pay on the website' },
     { value: 'traffic', label: 'Website visits', body: 'People land on the page' },
@@ -7,7 +9,7 @@ export const NEW_CAMPAIGN_OPTIONS = {
   languages: ['English', 'Arabic'],
 };
 
-export const NEW_CAMPAIGN_DEFAULTS = {
+export const GOOGLE_CAMPAIGN_DEFAULTS = {
   countries: ['United Arab Emirates'],
   languages: ['English'],
   ad: {
@@ -42,14 +44,4 @@ const SAMPLE_AD_COPY = {
   ],
 };
 
-export function generateSampleAdCopy({ field, landingPage, existing, maxLength }) {
-  const taken = new Set(existing.map((x) => x.toLowerCase()));
-  const pick = SAMPLE_AD_COPY[field].find((item) => {
-    const text = typeof item === 'string' ? item : item.text;
-    return !taken.has(text.toLowerCase()) && text.length <= maxLength;
-  });
-  if (!pick) return null;
-  if (typeof pick === 'string') return pick;
-  const base = landingPage.trim().replace(/#.*$/, '').replace(/\/$/, '');
-  return { text: pick.text, url: base ? `${base}${pick.path}` : '' };
-}
+export const generateGoogleCopy = sampleCopyPicker(SAMPLE_AD_COPY);

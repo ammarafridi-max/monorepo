@@ -3,6 +3,7 @@
 import AdsOverview from '../../components/admin/AdsOverview';
 import GoogleAdsIcon from '../../components/admin/GoogleAdsIcon';
 import GoogleCampaignSettingsModal from '../../components/admin/GoogleCampaignSettingsModal';
+import { getGoogleAdsOverviewApi, googleCampaignActions } from '../../services/apiGoogleAds';
 
 export default function AdminGoogleAdsPage({ basePath = '/admin/google-ads', ...props }) {
   return (
@@ -14,6 +15,8 @@ export default function AdminGoogleAdsPage({ basePath = '/admin/google-ads', ...
       icon={GoogleAdsIcon}
       settingsModal={GoogleCampaignSettingsModal}
       basePath={basePath}
+      loadOverview={getGoogleAdsOverviewApi}
+      actions={googleCampaignActions}
       {...props}
     />
   );

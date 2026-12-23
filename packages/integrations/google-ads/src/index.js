@@ -40,9 +40,9 @@ export function createGoogleAdsClient({
   const isConfigured = () => Boolean(account && developerToken && clientId && clientSecret && refreshToken);
 
   let cachedToken = null;
+  let refreshing = null;
 
-  const accessToken = async () => {
-    if (cachedToken && cachedToken.expiresAt > Date.now() + TOKEN_SKEW_MS) return cachedToken.value;
+  const refreshAccessToken = async () => {
     const res = await fetch(TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -62,6 +62,12 @@ export function createGoogleAdsClient({
     }
     cachedToken = { value: json.access_token, expiresAt: Date.now() + Number(json.expires_in ?? 3600) * 1000 };
     return cachedToken.value;
+  };
+
+  const accessToken = async () => {
+    if (cachedToken && cachedToken.expiresAt > Date.now() + TOKEN_SKEW_MS) return cachedToken.value;
+    refreshing ??= refreshAccessToken().finally(() => { refreshing = null; });
+    return refreshing;
   };
 
   const request = async (httpMethod, method, { body, query } = {}) => {

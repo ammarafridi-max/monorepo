@@ -1,6 +1,5 @@
-import { fromMicros, readBidding } from './mapping.js';
+import { fromMicros, MATCH_KEYS, readBidding } from './mapping.js';
 
-const MATCH_BY_TYPE = { BROAD: 'broad', PHRASE: 'phrase', EXACT: 'exact' };
 export const statusOf = (status) => (status === 'ENABLED' ? 'active' : 'paused');
 export const googleStatus = (status) => (status === 'active' ? 'ENABLED' : 'PAUSED');
 export const keywordKey = (k) => `${k.match}:${k.text.toLowerCase()}`;
@@ -81,8 +80,8 @@ export function buildStructure({ campaignRow, targeting, groups, keywords, ads, 
         name: row.adGroup.name,
         status: statusOf(row.adGroup.status),
         keywords: keywords
-          .filter((k) => String(k.adGroup.id) === id && MATCH_BY_TYPE[k.adGroupCriterion?.keyword?.matchType])
-          .map((k) => ({ text: k.adGroupCriterion.keyword.text, match: MATCH_BY_TYPE[k.adGroupCriterion.keyword.matchType] })),
+          .filter((k) => String(k.adGroup.id) === id && MATCH_KEYS[k.adGroupCriterion?.keyword?.matchType])
+          .map((k) => ({ text: k.adGroupCriterion.keyword.text, match: MATCH_KEYS[k.adGroupCriterion.keyword.matchType] })),
         ads: ads
           .filter((a) => String(a.adGroup.id) === id)
           .map((a, index) => {

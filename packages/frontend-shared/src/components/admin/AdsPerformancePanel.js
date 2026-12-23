@@ -3,28 +3,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import AdsDateRangeMenu from './AdsDateRangeMenu';
 import { AdsDailyCharts } from './AdsStatsMenu';
-import { costPerSale } from './adsMetrics';
-import { fmtInt, fmtMoneyCompact as fmtMoney } from './format';
+import { fmtCostPerSale } from './adsMetrics';
+import { fmtInt, fmtMoneyCompact as fmtMoney, fmtPct } from './format';
+import { AdsStat } from './AdsCampaignParts';
 
-const statLabel = 'text-[11px] font-bold text-gray-400 uppercase tracking-wide';
 const EMPTY_TOTALS = { spent: 0, results: 0, clicks: 0, impressions: 0, ownSales: 0 };
 
-function Stat({ label, value, sub }) {
-  return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-4 min-w-0">
-      <p className={statLabel}>{label}</p>
-      <p className="text-2xl font-extrabold text-gray-900 mt-1 truncate">{value}</p>
-      {sub && <p className="text-xs text-gray-500 mt-0.5 truncate">{sub}</p>}
-    </div>
-  );
-}
-
 const count = (value) => fmtInt(Math.round(value));
-const costPer = (spent, n, currency) => {
-  const cost = costPerSale(spent, n);
-  return cost == null ? '—' : fmtMoney(cost, currency);
-};
-const clickRate = (t) => (t.impressions ? `${((t.clicks / t.impressions) * 100).toFixed(2)}%` : '—');
 
 export default function AdsPerformancePanel({
   queryKey,
@@ -84,14 +69,14 @@ export default function AdsPerformancePanel({
       {header}
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        <Stat label="Spent" value={fmtMoney(totals.spent, currency)} sub={`${fmtInt(totals.clicks)} clicks, ${clickRate(totals)} click rate`} />
-        <Stat label={resultLabel} value={count(totals.results)} sub={`${costPer(totals.spent, totals.results, currency)} each`} />
-        <Stat
+        <AdsStat label="Spent" value={fmtMoney(totals.spent, currency)} sub={`${fmtInt(totals.clicks)} clicks, ${fmtPct(totals.impressions ? totals.clicks / totals.impressions : null)} click rate`} />
+        <AdsStat label={resultLabel} value={count(totals.results)} sub={`${fmtCostPerSale(totals.spent, totals.results, currency)} each`} />
+        <AdsStat
           label="Our sales"
           value={totals.ownSales == null ? '—' : count(totals.ownSales)}
-          sub={totals.ownSales == null ? 'Counted on the campaign only' : `${costPer(totals.spent, totals.ownSales, currency)} each`}
+          sub={totals.ownSales == null ? 'Counted on the campaign only' : `${fmtCostPerSale(totals.spent, totals.ownSales, currency)} each`}
         />
-        <Stat label="Shown" value={fmtInt(totals.impressions)} sub="Times the ads appeared" />
+        <AdsStat label="Shown" value={fmtInt(totals.impressions)} sub="Times the ads appeared" />
       </div>
 
       {totals.daily?.length > 0 && (
@@ -133,7 +118,7 @@ export default function AdsPerformancePanel({
                         <>
                           <td className="px-4 py-3 text-gray-900 whitespace-nowrap">{fmtMoney(t.spent, currency)}</td>
                           <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{count(t.results)}</td>
-                          <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{costPer(t.spent, t.results, currency)}</td>
+                          <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{fmtCostPerSale(t.spent, t.results, currency)}</td>
                           <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{fmtInt(t.clicks)}</td>
                           <td className="px-4 py-3 text-gray-900 whitespace-nowrap">{t.ownSales == null ? '—' : count(t.ownSales)}</td>
                         </>
