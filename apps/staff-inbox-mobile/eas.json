@@ -39,6 +39,13 @@
         "EXPO_PUBLIC_MDT_API_URL": "https://api.mydummyticket.ae"
       },
       "channel": "pilot"
+    },
+    "simulator-ios": {
+      "extends": "pilot-ios",
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "cli": {
